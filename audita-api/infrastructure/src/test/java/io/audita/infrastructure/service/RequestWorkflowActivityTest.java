@@ -9,6 +9,8 @@ import io.audita.infrastructure.persistence.entity.RequestUatApproverEntity;
 import io.audita.infrastructure.persistence.entity.RequestUatEntity;
 import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
+import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
+import io.audita.infrastructure.persistence.repository.OrgSettingRepository;
 import io.audita.infrastructure.persistence.repository.RequestDeploymentCommentRepository;
 import io.audita.infrastructure.persistence.repository.RequestDeploymentRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatApproverRepository;
@@ -30,6 +32,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -48,6 +52,10 @@ class RequestWorkflowActivityTest {
     RequestUatCommentRepository requestUatCommentRepository;
     @Mock
     UserRepository userRepository;
+    @Mock
+    GroupMemberRepository groupMemberRepository;
+    @Mock
+    OrgSettingRepository orgSettingRepository;
     @Mock
     RequestDeploymentService deploymentService;
     @Mock
@@ -77,13 +85,16 @@ class RequestWorkflowActivityTest {
                 requestUatWatcherRepository,
                 requestUatCommentRepository,
                 userRepository,
+                groupMemberRepository,
+                orgSettingRepository,
                 deploymentService,
                 auditLogService,
                 activityStreamRepository,
                 notificationService,
                 emailService,
-                mentionNotifier
-        );
+                mentionNotifier);
+
+        lenient().when(orgSettingRepository.findById(anyString())).thenReturn(Optional.empty());
 
         requestDeploymentService = new RequestDeploymentService(
                 deploymentRepository,
@@ -93,8 +104,7 @@ class RequestWorkflowActivityTest {
                 activityStreamRepository,
                 changeRequestRepository,
                 notificationService,
-                mentionNotifier
-        );
+                mentionNotifier);
     }
 
     @Test

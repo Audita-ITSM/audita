@@ -10,12 +10,15 @@ import io.audita.infrastructure.persistence.entity.RequestUatApproverEntity;
 import io.audita.infrastructure.persistence.entity.RequestUatEntity;
 import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
+import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
+import io.audita.infrastructure.persistence.repository.OrgSettingRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatApproverRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatCommentRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatWatcherRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -30,6 +33,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -48,6 +53,10 @@ class RequestUatServiceTest {
     @Mock
     UserRepository userRepository;
     @Mock
+    GroupMemberRepository groupMemberRepository;
+    @Mock
+    OrgSettingRepository orgSettingRepository;
+    @Mock
     RequestDeploymentService deploymentService;
     @Mock
     AuditLogService auditLogService;
@@ -64,6 +73,11 @@ class RequestUatServiceTest {
 
     @InjectMocks
     RequestUatService requestUatService;
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(orgSettingRepository.findById(anyString())).thenReturn(Optional.empty());
+    }
 
     @Test
     void createUatSucceedsWhenRequestApprovedAndDeliveryPipeline() {
@@ -186,7 +200,7 @@ class RequestUatServiceTest {
         RequestUatEntity uat = buildInProgressUat(uatId, requestId);
         ChangeRequestEntity cr = buildApprovedDeliveryPipelineRequest(requestId);
 
-        RequestUatApproverEntity approver = buildApprovedApprover(uatId, true);
+        RequestUatApproverEntity approver = buildApprovedApprover(uatId);
 
         when(requestUatRepository.findById(uatId)).thenReturn(Optional.of(uat));
         when(changeRequestRepository.findById(requestId)).thenReturn(Optional.of(cr));
@@ -234,8 +248,8 @@ class RequestUatServiceTest {
         RequestUatEntity uat = buildInProgressUat(uatId, requestId);
         ChangeRequestEntity cr = buildApprovedDeliveryPipelineRequest(requestId);
 
-        RequestUatApproverEntity a1 = buildApprovedApprover(uatId, true);
-        RequestUatApproverEntity a2 = buildApprovedApprover(uatId, false);
+        RequestUatApproverEntity a1 = buildApprovedApprover(uatId);
+        RequestUatApproverEntity a2 = buildApprovedApprover(uatId);
 
         when(requestUatRepository.findById(uatId)).thenReturn(Optional.of(uat));
         when(changeRequestRepository.findById(requestId)).thenReturn(Optional.of(cr));
@@ -297,7 +311,7 @@ class RequestUatServiceTest {
         return uat;
     }
 
-    private RequestUatApproverEntity buildApprovedApprover(UUID uatId, boolean required) {
+    private RequestUatApproverEntity buildApprovedApprover(UUID uatId) {
         RequestUatApproverEntity approver = new RequestUatApproverEntity();
         ReflectionTestUtils.setField(approver, "id", UUID.randomUUID());
         approver.setUatId(uatId);

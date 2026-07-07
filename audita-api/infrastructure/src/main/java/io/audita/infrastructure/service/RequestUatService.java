@@ -7,6 +7,7 @@ import io.audita.domain.model.ApproverStatus;
 import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.CompletionStatus;
 import io.audita.domain.model.RequestWorkflowMode;
+import io.audita.domain.model.UserStatus;
 import io.audita.infrastructure.persistence.entity.ActivityStreamEntity;
 import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
 import io.audita.infrastructure.persistence.entity.RequestUatApproverEntity;
@@ -16,6 +17,8 @@ import io.audita.infrastructure.persistence.entity.RequestUatWatcherEntity;
 import io.audita.infrastructure.persistence.entity.UserEntity;
 import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
+import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
+import io.audita.infrastructure.persistence.repository.OrgSettingRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatApproverRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatCommentRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatRepository;
@@ -29,6 +32,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +49,8 @@ public class RequestUatService {
         private static final Logger log = LoggerFactory.getLogger(RequestUatService.class);
         private static final Set<String> ELEVATED_ROLES = Set.of("ADMIN", "SUPER_ADMIN");
         private static final String ENTITY_UAT = "request_uat";
+        private static final String WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY = "workflow.default_watcher_user_ids";
+        private static final String WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY = "workflow.default_watcher_group_ids";
 
         private final ChangeRequestRepository changeRequestRepository;
         private final RequestUatRepository requestUatRepository;
@@ -51,6 +58,8 @@ public class RequestUatService {
         private final RequestUatWatcherRepository requestUatWatcherRepository;
         private final RequestUatCommentRepository requestUatCommentRepository;
         private final UserRepository userRepository;
+        private final GroupMemberRepository groupMemberRepository;
+        private final OrgSettingRepository orgSettingRepository;
         private final RequestDeploymentService deploymentService;
         private final AuditLogService auditLogService;
         private final ActivityStreamRepository activityStreamRepository;
@@ -64,6 +73,8 @@ public class RequestUatService {
                         RequestUatWatcherRepository requestUatWatcherRepository,
                         RequestUatCommentRepository requestUatCommentRepository,
                         UserRepository userRepository,
+                        GroupMemberRepository groupMemberRepository,
+                        OrgSettingRepository orgSettingRepository,
                         RequestDeploymentService deploymentService,
                         AuditLogService auditLogService,
                         ActivityStreamRepository activityStreamRepository,
@@ -76,6 +87,8 @@ public class RequestUatService {
                 this.requestUatWatcherRepository = requestUatWatcherRepository;
                 this.requestUatCommentRepository = requestUatCommentRepository;
                 this.userRepository = userRepository;
+                this.groupMemberRepository = groupMemberRepository;
+                this.orgSettingRepository = orgSettingRepository;
                 this.deploymentService = deploymentService;
                 this.auditLogService = auditLogService;
                 this.activityStreamRepository = activityStreamRepository;
@@ -111,6 +124,7 @@ public class RequestUatService {
                 uat.setCreatedBy(actorUserId);
 
                 RequestUatEntity saved = requestUatRepository.save(uat);
+                ensureDefaultWatchers(saved, cr);
                 auditLogService.log("UAT_CREATED", ENTITY_UAT, saved.getId(),
                                 actorUserId, resolveActorEmail(actorUserId),
                                 Map.of("requestId", requestId.toString(), "title", title),
@@ -343,11 +357,13 @@ public class RequestUatService {
 
         @Transactional
         public List<RequestUatWatcherEntity> addUatWatchers(UUID requestId, List<UUID> userIds,
+                        List<UUID> groupIds,
                         UUID actorUserId, Set<String> actorPermissions) {
-                if (userIds == null || userIds.isEmpty()) {
+                if ((userIds == null || userIds.isEmpty()) && (groupIds == null || groupIds.isEmpty())) {
                         return List.of();
                 }
-                log.debug("addUatWatchers: requestId={}, count={}, actor={}", requestId, userIds.size(), actorUserId);
+                int totalCandidates = (userIds == null ? 0 : userIds.size()) + (groupIds == null ? 0 : groupIds.size());
+                log.debug("addUatWatchers: requestId={}, count={}, actor={}", requestId, totalCandidates, actorUserId);
                 RequestUatEntity uat = loadUatByRequestId(requestId);
                 ChangeRequestEntity cr = loadRequest(requestId);
                 assertCanMutate(cr, actorUserId, actorPermissions);
@@ -358,8 +374,11 @@ public class RequestUatService {
                                         "Cannot add watchers to a read-only UAT.");
                 }
 
+                List<UserEntity> requestedUsers = resolveActiveWatcherUsers(userIds, groupIds);
+
                 List<RequestUatWatcherEntity> added = new ArrayList<>();
-                for (UUID userId : userIds) {
+                for (UserEntity user : requestedUsers) {
+                        UUID userId = user.getId();
                         if (requestUatWatcherRepository.existsByUatIdAndUserId(uat.getId(), userId)) {
                                 continue;
                         }
@@ -367,8 +386,6 @@ public class RequestUatService {
                                 throw new DomainNotPermittedException("CONFLICT",
                                                 "User is already an approver on this UAT and cannot be a watcher.");
                         }
-                        UserEntity user = userRepository.findById(userId)
-                                        .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND", "User not found"));
                         if (isAuditor(user)) {
                                 throw new DomainNotPermittedException("FORBIDDEN",
                                                 "Auditors cannot be added as UAT watchers.");
@@ -390,6 +407,75 @@ public class RequestUatService {
                 logActivity(cr, actor, "UAT_WATCHER_ADDED", Map.of("count", added.size()));
                 log.info("Added {} UAT watchers to UAT {} (request {})", added.size(), uat.getId(), requestId);
                 return added;
+        }
+
+        private void ensureDefaultWatchers(RequestUatEntity uat, ChangeRequestEntity cr) {
+                List<UUID> configuredUserIds = resolveUuidListSetting(WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY);
+                List<UUID> configuredGroupIds = resolveUuidListSetting(WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY);
+                if (configuredUserIds.isEmpty() && configuredGroupIds.isEmpty()) {
+                        return;
+                }
+
+                Set<UUID> existingWatcherIds = requestUatWatcherRepository.findByUatId(uat.getId()).stream()
+                                .map(watcher -> watcher.getUser().getId())
+                                .collect(Collectors.toSet());
+                Set<UUID> existingApproverIds = requestUatApproverRepository.findByUatIdOrderByPositionAsc(uat.getId())
+                                .stream()
+                                .map(RequestUatApproverEntity::getUserId)
+                                .collect(Collectors.toSet());
+
+                List<UserEntity> requestedUsers = resolveActiveWatcherUsers(configuredUserIds, configuredGroupIds);
+                List<RequestUatWatcherEntity> additions = new ArrayList<>();
+                for (UserEntity user : requestedUsers) {
+                        UUID userId = user.getId();
+                        boolean shouldSkip = existingWatcherIds.contains(userId)
+                                        || existingApproverIds.contains(userId)
+                                        || isAuditor(user);
+                        if (shouldSkip) {
+                                continue;
+                        }
+                        additions.add(new RequestUatWatcherEntity(uat, user));
+                }
+                if (additions.isEmpty()) {
+                        return;
+                }
+
+                requestUatWatcherRepository.saveAll(additions);
+                UserEntity actor = userRepository.findById(uat.getCreatedBy()).orElse(null);
+                logActivity(cr, actor, "UAT_WATCHERS_AUTO_ADDED", Map.of("count", additions.size()));
+        }
+
+        private List<UserEntity> resolveActiveWatcherUsers(List<UUID> userIds, List<UUID> groupIds) {
+                List<UUID> safeUserIds = userIds == null ? List.of() : userIds;
+                List<UUID> safeGroupIds = groupIds == null ? List.of() : groupIds;
+
+                List<UserEntity> usersFromIds = safeUserIds.isEmpty()
+                                ? List.of()
+                                : userRepository.findByIdInAndStatusOrderByFullNameAsc(safeUserIds, UserStatus.ACTIVE);
+                List<UserEntity> usersFromGroups = safeGroupIds.isEmpty()
+                                ? List.of()
+                                : groupMemberRepository.findDistinctUsersByGroupIdInAndUserStatus(safeGroupIds,
+                                                UserStatus.ACTIVE);
+
+                Map<UUID, UserEntity> uniqueUsers = new LinkedHashMap<>();
+                usersFromIds.forEach(user -> uniqueUsers.put(user.getId(), user));
+                usersFromGroups.forEach(user -> uniqueUsers.put(user.getId(), user));
+
+                return uniqueUsers.values().stream()
+                                .sorted(Comparator.comparing(UserEntity::getFullName, String.CASE_INSENSITIVE_ORDER))
+                                .toList();
+        }
+
+        private List<UUID> resolveUuidListSetting(String key) {
+                return orgSettingRepository.findById(key)
+                                .map(setting -> setting.getValue() == null ? "" : setting.getValue())
+                                .stream()
+                                .flatMap(value -> java.util.Arrays.stream(value.split(",")))
+                                .map(String::trim)
+                                .filter(value -> !value.isEmpty())
+                                .map(UUID::fromString)
+                                .distinct()
+                                .toList();
         }
 
         @Transactional
@@ -568,7 +654,7 @@ public class RequestUatService {
         public Map<UUID, UserEntity> loadAuthors(List<RequestUatCommentEntity> comments) {
                 List<UUID> authorIds = comments.stream()
                                 .map(RequestUatCommentEntity::getAuthorId)
-                                .filter(id -> id != null)
+                                .filter(java.util.Objects::nonNull)
                                 .distinct()
                                 .toList();
                 List<UserEntity> users = userRepository.findAllById(authorIds);

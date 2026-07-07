@@ -47,372 +47,382 @@ import java.util.UUID;
 @RequestMapping("/api/v1/change-requests")
 public class ChangeRequestController {
 
-    private static final String OPERATION_CREATE = "cr:create";
-    private static final String OPERATION_SUBMIT_PREFIX = "cr:submit:";
+        private static final String OPERATION_CREATE = "cr:create";
+        private static final String OPERATION_SUBMIT_PREFIX = "cr:submit:";
 
-    private final ChangeRequestService changeRequestService;
-    private final IdempotencyService idempotencyService;
-    private final RequestLinkService requestLinkService;
+        private final ChangeRequestService changeRequestService;
+        private final IdempotencyService idempotencyService;
+        private final RequestLinkService requestLinkService;
 
-    public ChangeRequestController(ChangeRequestService changeRequestService,
-                                   IdempotencyService idempotencyService,
-                                   RequestLinkService requestLinkService) {
-        this.changeRequestService = changeRequestService;
-        this.idempotencyService = idempotencyService;
-        this.requestLinkService = requestLinkService;
-    }
-
-    @PostMapping
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.create')")
-    public ResponseEntity<ChangeRequestResponse> create(
-            @Valid @RequestBody CreateChangeRequestRequest req,
-            @RequestHeader(value = "X-Idempotency-Key", required = false) String idempotencyKey,
-            @AuthenticationPrincipal UserPrincipal principal) {
-
-        UUID createdById = principal.userId();
-        var claimed = idempotencyService.claimIdempotencyKey(createdById, OPERATION_CREATE, idempotencyKey);
-        if (claimed.isPresent()) {
-            ChangeRequestResponse replay = ChangeRequestResponse.from(
-                    changeRequestService.getById(claimed.get(), createdById, principal.role()));
-            return ResponseEntity.ok(replay);
+        public ChangeRequestController(ChangeRequestService changeRequestService,
+                        IdempotencyService idempotencyService,
+                        RequestLinkService requestLinkService) {
+                this.changeRequestService = changeRequestService;
+                this.idempotencyService = idempotencyService;
+                this.requestLinkService = requestLinkService;
         }
 
-        var created = changeRequestService.create(new ChangeRequestService.CreateRequest(
-                req.title(),
-                req.description(),
-                req.priority(),
-                req.riskLevel(),
-                req.category(),
-                req.approvalType() != null ? req.approvalType() : ApprovalType.NON_LINEAR,
-                req.scheduledStart(),
-                req.scheduledEnd(),
-                req.affectedSystems(),
-                createdById,
-                req.workflowMode(),
-                req.requestDepartmentId(),
-                req.destinationDepartmentId(),
-                req.requestGroupId(),
-                req.destinationGroupId()));
-        idempotencyService.recordResource(createdById, OPERATION_CREATE, idempotencyKey, created.getId());
-        return new ResponseEntity<>(ChangeRequestResponse.from(created), HttpStatus.CREATED);
-    }
+        @PostMapping
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.create')")
+        public ResponseEntity<ChangeRequestResponse> create(
+                        @Valid @RequestBody CreateChangeRequestRequest req,
+                        @RequestHeader(value = "X-Idempotency-Key", required = false) String idempotencyKey,
+                        @AuthenticationPrincipal UserPrincipal principal) {
 
-    @PatchMapping("/{id}")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
-    public ChangeRequestResponse update(@PathVariable UUID id,
-            @Valid @RequestBody UpdateChangeRequestRequest req,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        return ChangeRequestResponse.from(changeRequestService.update(new ChangeRequestService.UpdateRequest(
-                id,
-                req.title(),
-                req.description(),
-                req.priority(),
-                req.riskLevel(),
-                req.category(),
-                req.approvalType(),
-                req.scheduledStart(),
-                req.scheduledEnd(),
-                req.affectedSystems(),
-                principal.userId(),
-                principal.role(),
-                req.workflowMode(),
-                req.requestDepartmentId(),
-                req.destinationDepartmentId(),
-                req.requestGroupId(),
-                req.destinationGroupId())));
-    }
+                UUID createdById = principal.userId();
+                var claimed = idempotencyService.claimIdempotencyKey(createdById, OPERATION_CREATE, idempotencyKey);
+                if (claimed.isPresent()) {
+                        ChangeRequestResponse replay = ChangeRequestResponse.from(
+                                        changeRequestService.getById(claimed.get(), createdById, principal.role()));
+                        return ResponseEntity.ok(replay);
+                }
 
-    @PostMapping("/{id}/submit")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.submit')")
-    public ChangeRequestResponse submit(@PathVariable UUID id,
-            @RequestHeader(value = "X-Idempotency-Key", required = false) String idempotencyKey,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        String operation = OPERATION_SUBMIT_PREFIX + id;
-        var claimed = idempotencyService.claimIdempotencyKey(principal.userId(), operation, idempotencyKey);
-        if (claimed.isPresent()) {
-            return ChangeRequestResponse.from(
-                    changeRequestService.getById(claimed.get(), principal.userId(), principal.role()));
+                var created = changeRequestService.create(new ChangeRequestService.CreateRequest(
+                                req.title(),
+                                req.description(),
+                                req.priority(),
+                                req.riskLevel(),
+                                req.category(),
+                                req.approvalType() != null ? req.approvalType() : ApprovalType.NON_LINEAR,
+                                req.scheduledStart(),
+                                req.scheduledEnd(),
+                                req.affectedSystems(),
+                                createdById,
+                                req.workflowMode(),
+                                req.requestDepartmentId(),
+                                req.destinationDepartmentId(),
+                                req.requestGroupId(),
+                                req.destinationGroupId()));
+                idempotencyService.recordResource(createdById, OPERATION_CREATE, idempotencyKey, created.getId());
+                return new ResponseEntity<>(ChangeRequestResponse.from(created), HttpStatus.CREATED);
         }
 
-        ChangeRequestResponse submitted = ChangeRequestResponse.from(
-                changeRequestService.submit(id, principal.userId(), principal.role()));
-        idempotencyService.recordResource(principal.userId(), operation, idempotencyKey, id);
-        return submitted;
-    }
+        @PatchMapping("/{id}")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
+        public ChangeRequestResponse update(@PathVariable UUID id,
+                        @Valid @RequestBody UpdateChangeRequestRequest req,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                return ChangeRequestResponse.from(changeRequestService.update(new ChangeRequestService.UpdateRequest(
+                                id,
+                                req.title(),
+                                req.description(),
+                                req.priority(),
+                                req.riskLevel(),
+                                req.category(),
+                                req.approvalType(),
+                                req.scheduledStart(),
+                                req.scheduledEnd(),
+                                req.affectedSystems(),
+                                principal.userId(),
+                                principal.role(),
+                                req.workflowMode(),
+                                req.requestDepartmentId(),
+                                req.destinationDepartmentId(),
+                                req.requestGroupId(),
+                                req.destinationGroupId())));
+        }
 
-    @PostMapping("/{id}/cancel")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.cancel')")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void cancel(@PathVariable UUID id,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        changeRequestService.cancel(id, principal.userId(), principal.role());
-    }
+        @PostMapping("/{id}/submit")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.submit')")
+        public ChangeRequestResponse submit(@PathVariable UUID id,
+                        @RequestHeader(value = "X-Idempotency-Key", required = false) String idempotencyKey,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                String operation = OPERATION_SUBMIT_PREFIX + id;
+                var claimed = idempotencyService.claimIdempotencyKey(principal.userId(), operation, idempotencyKey);
+                if (claimed.isPresent()) {
+                        return ChangeRequestResponse.from(
+                                        changeRequestService.getById(claimed.get(), principal.userId(),
+                                                        principal.role()));
+                }
 
-    @PostMapping("/{id}/complete")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
-    public ChangeRequestResponse complete(@PathVariable UUID id,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        return ChangeRequestResponse.from(
-                changeRequestService.completeRequest(id, principal.userId(), principal.role()));
-    }
+                ChangeRequestResponse submitted = ChangeRequestResponse.from(
+                                changeRequestService.submit(id, principal.userId(), principal.role()));
+                idempotencyService.recordResource(principal.userId(), operation, idempotencyKey, id);
+                return submitted;
+        }
 
-    @PatchMapping("/{id}/workflow-mode")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
-    public ChangeRequestResponse setWorkflowMode(@PathVariable UUID id,
-            @Valid @RequestBody SetWorkflowModeRequest req,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        return ChangeRequestResponse.from(
-                changeRequestService.setWorkflowMode(id, req.workflowMode(), principal.userId(), principal.role()));
-    }
+        @PostMapping("/{id}/cancel")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.cancel')")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        public void cancel(@PathVariable UUID id,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                changeRequestService.cancel(id, principal.userId(), principal.role());
+        }
 
-    @GetMapping
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public PageResponse<ChangeRequestResponse> list(
-            @RequestParam(required = false) ChangeRequestStatus status,
-            @RequestParam(required = false) Priority priority,
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) UUID createdBy,
-            @PageableDefault(size = 20) Pageable pageable,
-            @AuthenticationPrincipal UserPrincipal principal) {
+        @PostMapping("/{id}/complete")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
+        public ChangeRequestResponse complete(@PathVariable UUID id,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                return ChangeRequestResponse.from(
+                                changeRequestService.completeRequest(id, principal.userId(), principal.role()));
+        }
 
-        return PageResponse.from(
-                changeRequestService.list(status, priority, category, createdBy, principal.userId(), principal.role(), pageable),
-                ChangeRequestResponse::from);
-    }
+        @PatchMapping("/{id}/workflow-mode")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
+        public ChangeRequestResponse setWorkflowMode(@PathVariable UUID id,
+                        @Valid @RequestBody SetWorkflowModeRequest req,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                return ChangeRequestResponse.from(
+                                changeRequestService.setWorkflowMode(id, req.workflowMode(), principal.userId(),
+                                                principal.role()));
+        }
 
-    @GetMapping("/categories")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public List<String> listCategories() {
-        return changeRequestService.listCategories();
-    }
+        @GetMapping
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public PageResponse<ChangeRequestResponse> list(
+                        @RequestParam(required = false) ChangeRequestStatus status,
+                        @RequestParam(required = false) Priority priority,
+                        @RequestParam(required = false) String category,
+                        @RequestParam(required = false) UUID createdBy,
+                        @PageableDefault(size = 20) Pageable pageable,
+                        @AuthenticationPrincipal UserPrincipal principal) {
 
-    @GetMapping("/{id}")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public ChangeRequestResponse get(@PathVariable UUID id,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        return ChangeRequestResponse.from(changeRequestService.getById(id, principal.userId(), principal.role()));
-    }
+                return PageResponse.from(
+                                changeRequestService.list(status, priority, category, createdBy, principal.userId(),
+                                                principal.role(), pageable),
+                                ChangeRequestResponse::from);
+        }
 
-    @GetMapping("/{id}/approvers")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public List<CrApproverResponse> listApprovers(@PathVariable UUID id) {
-        return changeRequestService.listApprovers(id).stream()
-                .map(CrApproverResponse::from)
-                .toList();
-    }
+        @GetMapping("/categories")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public List<String> listCategories() {
+                return changeRequestService.listCategories();
+        }
 
-    @GetMapping("/approver-candidates")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public List<ApproverCandidateResponse> searchApproverCandidates(
-            @RequestParam(required = false) String query,
-            @RequestParam(defaultValue = "10") int limit) {
-        return changeRequestService.searchApproverCandidates(query, limit).stream()
-                .map(ApproverCandidateResponse::from)
-                .toList();
-    }
+        @GetMapping("/{id}")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public ChangeRequestResponse get(@PathVariable UUID id,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                return ChangeRequestResponse
+                                .from(changeRequestService.getById(id, principal.userId(), principal.role()));
+        }
 
-    @PostMapping("/{id}/approvers")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
-    public ResponseEntity<CrApproverResponse> addApprover(@PathVariable UUID id,
-            @Valid @RequestBody AddApproverRequest req,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        var created = changeRequestService.addApprover(
-                id,
-                req.userId(),
-                principal.userId(),
-                principal.role());
-        return new ResponseEntity<>(CrApproverResponse.from(created), HttpStatus.CREATED);
-    }
+        @GetMapping("/{id}/approvers")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public List<CrApproverResponse> listApprovers(@PathVariable UUID id) {
+                return changeRequestService.listApprovers(id).stream()
+                                .map(CrApproverResponse::from)
+                                .toList();
+        }
 
-    @PostMapping("/{id}/approvers/groups")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
-    public ResponseEntity<List<CrApproverResponse>> addApproverGroup(@PathVariable UUID id,
-            @Valid @RequestBody AddApproverGroupRequest req,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        List<CrApproverResponse> created = changeRequestService.addApproverGroup(
-                id,
-                req.groupId(),
-                req.isRequired(),
-                principal.userId(),
-                principal.role()).stream().map(CrApproverResponse::from).toList();
-        return new ResponseEntity<>(created, HttpStatus.CREATED);
-    }
+        @GetMapping("/approver-candidates")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public List<ApproverCandidateResponse> searchApproverCandidates(
+                        @RequestParam(required = false) String query,
+                        @RequestParam(defaultValue = "10") int limit) {
+                return changeRequestService.searchApproverCandidates(query, limit).stream()
+                                .map(ApproverCandidateResponse::from)
+                                .toList();
+        }
 
-    @PatchMapping("/{id}/approvers/reorder")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
-    public List<CrApproverResponse> reorderApprovers(@PathVariable UUID id,
-            @Valid @RequestBody ReorderApproversRequest req,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        return changeRequestService.reorderApprovers(id, req.approverIds(), principal.userId(), principal.role())
-                .stream()
-                .map(CrApproverResponse::from)
-                .toList();
-    }
+        @PostMapping("/{id}/approvers")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
+        public ResponseEntity<CrApproverResponse> addApprover(@PathVariable UUID id,
+                        @Valid @RequestBody AddApproverRequest req,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                var created = changeRequestService.addApprover(
+                                id,
+                                req.userId(),
+                                principal.userId(),
+                                principal.role());
+                return new ResponseEntity<>(CrApproverResponse.from(created), HttpStatus.CREATED);
+        }
 
-    @DeleteMapping("/{id}/approvers/{approverId}")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void removeApprover(@PathVariable UUID id,
-            @PathVariable UUID approverId,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        changeRequestService.removeApprover(id, approverId, principal.userId(), principal.role());
-    }
+        @PostMapping("/{id}/approvers/groups")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
+        public ResponseEntity<List<CrApproverResponse>> addApproverGroup(@PathVariable UUID id,
+                        @Valid @RequestBody AddApproverGroupRequest req,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                List<CrApproverResponse> created = changeRequestService.addApproverGroup(
+                                id,
+                                req.groupId(),
+                                req.isRequired(),
+                                principal.userId(),
+                                principal.role()).stream().map(CrApproverResponse::from).toList();
+                return new ResponseEntity<>(created, HttpStatus.CREATED);
+        }
 
-    @PostMapping("/{id}/approvers/{approverId}/demote")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void demoteApprover(@PathVariable UUID id,
-            @PathVariable UUID approverId,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        changeRequestService.moveApproverToWatcher(
-                id, approverId, principal.userId(), principal.effectivePermissions());
-    }
+        @PatchMapping("/{id}/approvers/reorder")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
+        public List<CrApproverResponse> reorderApprovers(@PathVariable UUID id,
+                        @Valid @RequestBody ReorderApproversRequest req,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                return changeRequestService
+                                .reorderApprovers(id, req.approverIds(), principal.userId(), principal.role())
+                                .stream()
+                                .map(CrApproverResponse::from)
+                                .toList();
+        }
 
-    @GetMapping("/{id}/watchers")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public List<CrWatcherResponse> listWatchers(@PathVariable UUID id) {
-        return changeRequestService.listWatchers(id).stream()
-                .map(CrWatcherResponse::from)
-                .toList();
-    }
+        @DeleteMapping("/{id}/approvers/{approverId}")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        public void removeApprover(@PathVariable UUID id,
+                        @PathVariable UUID approverId,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                changeRequestService.removeApprover(id, approverId, principal.userId(), principal.role());
+        }
 
-    @PostMapping("/{id}/watchers")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
-    public ResponseEntity<List<CrWatcherResponse>> addWatchers(@PathVariable UUID id,
-            @Valid @RequestBody AddWatchersRequest request,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        var added = changeRequestService.addWatchers(
-                id, request.userIds(), principal.userId(), principal.effectivePermissions());
-        return new ResponseEntity<>(
-                added.stream().map(CrWatcherResponse::from).toList(),
-                HttpStatus.CREATED);
-    }
+        @PostMapping("/{id}/approvers/{approverId}/demote")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        public void demoteApprover(@PathVariable UUID id,
+                        @PathVariable UUID approverId,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                changeRequestService.moveApproverToWatcher(
+                                id, approverId, principal.userId(), principal.effectivePermissions());
+        }
 
-    @DeleteMapping("/{id}/watchers/{userId}")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void removeWatcher(@PathVariable UUID id,
-            @PathVariable UUID userId,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        changeRequestService.removeWatcher(
-                id, userId, principal.userId(), principal.effectivePermissions());
-    }
+        @GetMapping("/{id}/watchers")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public List<CrWatcherResponse> listWatchers(@PathVariable UUID id) {
+                return changeRequestService.listWatchers(id).stream()
+                                .map(CrWatcherResponse::from)
+                                .toList();
+        }
 
-    @PostMapping("/{id}/watchers/{userId}/promote")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void promoteWatcher(@PathVariable UUID id,
-            @PathVariable UUID userId,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        changeRequestService.moveWatcherToApprover(
-                id, userId, principal.userId(), principal.effectivePermissions());
-    }
+        @PostMapping("/{id}/watchers")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
+        public ResponseEntity<List<CrWatcherResponse>> addWatchers(@PathVariable UUID id,
+                        @Valid @RequestBody AddWatchersRequest request,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                var added = changeRequestService.addWatchers(
+                                id,
+                                request.userIds(),
+                                request.groupIds(),
+                                principal.userId(),
+                                principal.effectivePermissions());
+                return new ResponseEntity<>(
+                                added.stream().map(CrWatcherResponse::from).toList(),
+                                HttpStatus.CREATED);
+        }
 
-    @PostMapping("/{id}/approve")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.approve')")
-    public ChangeRequestResponse approve(@PathVariable UUID id,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        return ChangeRequestResponse.from(changeRequestService.approve(id, principal.userId()));
-    }
+        @DeleteMapping("/{id}/watchers/{userId}")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        public void removeWatcher(@PathVariable UUID id,
+                        @PathVariable UUID userId,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                changeRequestService.removeWatcher(
+                                id, userId, principal.userId(), principal.effectivePermissions());
+        }
 
-    @PostMapping("/{id}/reject")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.approve')")
-    public ChangeRequestResponse reject(@PathVariable UUID id,
-            @Valid @RequestBody RejectChangeRequestRequest req,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        return ChangeRequestResponse.from(changeRequestService.reject(id, principal.userId(), req.reason()));
-    }
+        @PostMapping("/{id}/watchers/{userId}/promote")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        public void promoteWatcher(@PathVariable UUID id,
+                        @PathVariable UUID userId,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                changeRequestService.moveWatcherToApprover(
+                                id, userId, principal.userId(), principal.effectivePermissions());
+        }
 
-    @GetMapping("/{id}/custom-fields")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public List<ChangeRequestCustomFieldResponse> listCustomFields(@PathVariable UUID id) {
-        return changeRequestService.listCustomFields(id).stream()
-                .map(ChangeRequestCustomFieldResponse::from)
-                .toList();
-    }
+        @PostMapping("/{id}/approve")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.approve')")
+        public ChangeRequestResponse approve(@PathVariable UUID id,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                return ChangeRequestResponse.from(changeRequestService.approve(id, principal.userId()));
+        }
 
-    @PutMapping("/{id}/custom-fields")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
-    public List<ChangeRequestCustomFieldResponse> upsertCustomFields(
-            @PathVariable UUID id,
-            @Valid @RequestBody UpsertChangeRequestCustomFieldsRequest req,
-            @AuthenticationPrincipal UserPrincipal principal) {
+        @PostMapping("/{id}/reject")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.approve')")
+        public ChangeRequestResponse reject(@PathVariable UUID id,
+                        @Valid @RequestBody RejectChangeRequestRequest req,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                return ChangeRequestResponse.from(changeRequestService.reject(id, principal.userId(), req.reason()));
+        }
 
-        List<ChangeRequestService.FieldValue> fields = req.fields().stream()
-                .map(f -> new ChangeRequestService.FieldValue(f.fieldId(), f.value()))
-                .toList();
+        @GetMapping("/{id}/custom-fields")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public List<ChangeRequestCustomFieldResponse> listCustomFields(@PathVariable UUID id) {
+                return changeRequestService.listCustomFields(id).stream()
+                                .map(ChangeRequestCustomFieldResponse::from)
+                                .toList();
+        }
 
-        return changeRequestService.upsertCustomFields(id, fields, principal.userId(), principal.role()).stream()
-                .map(ChangeRequestCustomFieldResponse::from)
-                .toList();
-    }
+        @PutMapping("/{id}/custom-fields")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
+        public List<ChangeRequestCustomFieldResponse> upsertCustomFields(
+                        @PathVariable UUID id,
+                        @Valid @RequestBody UpsertChangeRequestCustomFieldsRequest req,
+                        @AuthenticationPrincipal UserPrincipal principal) {
 
-    @GetMapping("/{id}/activity")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public List<ActivityStreamResponse> activity(@PathVariable UUID id) {
-        return changeRequestService.listActivity(id).stream()
-                .map(ActivityStreamResponse::from)
-                .toList();
-    }
+                List<ChangeRequestService.FieldValue> fields = req.fields().stream()
+                                .map(f -> new ChangeRequestService.FieldValue(f.fieldId(), f.value()))
+                                .toList();
 
-    @GetMapping("/{id}/attachments")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public List<AttachmentResponse> attachments(@PathVariable UUID id) {
-        return changeRequestService.listAttachments(id).stream()
-                .map(AttachmentResponse::from)
-                .toList();
-    }
+                return changeRequestService.upsertCustomFields(id, fields, principal.userId(), principal.role())
+                                .stream()
+                                .map(ChangeRequestCustomFieldResponse::from)
+                                .toList();
+        }
 
-    @PostMapping(value = "/{id}/attachments", consumes = "multipart/form-data")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
-    public ResponseEntity<AttachmentResponse> uploadAttachment(
-            @PathVariable UUID id,
-            @RequestPart("file") MultipartFile file,
-            @AuthenticationPrincipal UserPrincipal principal) {
+        @GetMapping("/{id}/activity")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public List<ActivityStreamResponse> activity(@PathVariable UUID id) {
+                return changeRequestService.listActivity(id).stream()
+                                .map(ActivityStreamResponse::from)
+                                .toList();
+        }
 
-        var saved = changeRequestService.uploadAttachment(id, principal.userId(), principal.role(), file);
-        return new ResponseEntity<>(AttachmentResponse.from(saved), HttpStatus.CREATED);
-    }
+        @GetMapping("/{id}/attachments")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public List<AttachmentResponse> attachments(@PathVariable UUID id) {
+                return changeRequestService.listAttachments(id).stream()
+                                .map(AttachmentResponse::from)
+                                .toList();
+        }
 
-    @GetMapping("/{id}/attachments/{attachmentId}/download")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public ResponseEntity<InputStreamResource> downloadAttachment(
-            @PathVariable UUID id,
-            @PathVariable UUID attachmentId) {
+        @PostMapping(value = "/{id}/attachments", consumes = "multipart/form-data")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
+        public ResponseEntity<AttachmentResponse> uploadAttachment(
+                        @PathVariable UUID id,
+                        @RequestPart("file") MultipartFile file,
+                        @AuthenticationPrincipal UserPrincipal principal) {
 
-        var dl = changeRequestService.downloadAttachment(id, attachmentId);
+                var saved = changeRequestService.uploadAttachment(id, principal.userId(), principal.role(), file);
+                return new ResponseEntity<>(AttachmentResponse.from(saved), HttpStatus.CREATED);
+        }
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.parseMediaType(dl.mimeType()));
-        headers.setContentDisposition(
-                ContentDisposition.attachment().filename(dl.fileName()).build());
-        headers.setContentLength(dl.sizeBytes());
+        @GetMapping("/{id}/attachments/{attachmentId}/download")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public ResponseEntity<InputStreamResource> downloadAttachment(
+                        @PathVariable UUID id,
+                        @PathVariable UUID attachmentId) {
 
-        return new ResponseEntity<>(new InputStreamResource(dl.stream()), headers, HttpStatus.OK);
-    }
+                var dl = changeRequestService.downloadAttachment(id, attachmentId);
 
-    @GetMapping("/search")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public List<RequestLinkSearchResponse> searchRequests(
-            @RequestParam(required = false) String query,
-            @RequestParam(defaultValue = "10") int limit) {
-        return requestLinkService.searchRequests(query, limit).stream()
-                .map(RequestLinkSearchResponse::from)
-                .toList();
-    }
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.parseMediaType(dl.mimeType()));
+                headers.setContentDisposition(
+                                ContentDisposition.attachment().filename(dl.fileName()).build());
+                headers.setContentLength(dl.sizeBytes());
 
-    @GetMapping("/{id}/links")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-    public List<UUID> getLinkedRequests(@PathVariable UUID id) {
-        return requestLinkService.getLinkedRequests(id);
-    }
+                return new ResponseEntity<>(new InputStreamResource(dl.stream()), headers, HttpStatus.OK);
+        }
 
-    @PutMapping("/{id}/links")
-    @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void upsertLinks(@PathVariable UUID id,
-            @Valid @RequestBody UpsertLinksRequest req,
-            @AuthenticationPrincipal UserPrincipal principal) {
-        requestLinkService.upsertLinks(id, req.linkedRequestIds(), principal.userId());
-    }
+        @GetMapping("/search")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public List<RequestLinkSearchResponse> searchRequests(
+                        @RequestParam(required = false) String query,
+                        @RequestParam(defaultValue = "10") int limit) {
+                return requestLinkService.searchRequests(query, limit).stream()
+                                .map(RequestLinkSearchResponse::from)
+                                .toList();
+        }
+
+        @GetMapping("/{id}/links")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        public List<UUID> getLinkedRequests(@PathVariable UUID id) {
+                return requestLinkService.getLinkedRequests(id);
+        }
+
+        @PutMapping("/{id}/links")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        public void upsertLinks(@PathVariable UUID id,
+                        @Valid @RequestBody UpsertLinksRequest req,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                requestLinkService.upsertLinks(id, req.linkedRequestIds(), principal.userId());
+        }
 }

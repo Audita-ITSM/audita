@@ -8,6 +8,8 @@ import io.audita.infrastructure.persistence.entity.RequestDeploymentEntity;
 import io.audita.infrastructure.persistence.entity.RequestUatCommentEntity;
 import io.audita.infrastructure.persistence.entity.RequestUatEntity;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
+import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
+import io.audita.infrastructure.persistence.repository.OrgSettingRepository;
 import io.audita.infrastructure.persistence.repository.RequestDeploymentCommentRepository;
 import io.audita.infrastructure.persistence.repository.RequestDeploymentRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatApproverRepository;
@@ -18,6 +20,7 @@ import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.CrApproverRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -32,7 +35,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -44,20 +49,42 @@ class RequestWorkflowAuditTest {
     @Nested
     class UatAuditTests {
 
-        @Mock ChangeRequestRepository changeRequestRepository;
-        @Mock RequestUatRepository requestUatRepository;
-        @Mock RequestUatApproverRepository requestUatApproverRepository;
-        @Mock RequestUatWatcherRepository requestUatWatcherRepository;
-        @Mock RequestUatCommentRepository requestUatCommentRepository;
-        @Mock UserRepository userRepository;
-        @Mock RequestDeploymentService deploymentService;
-        @Mock AuditLogService auditLogService;
-        @Mock ActivityStreamRepository activityStreamRepository;
-        @Mock NotificationService notificationService;
-        @Mock EmailService emailService;
-        @Mock MentionNotifier mentionNotifier;
+        @Mock
+        ChangeRequestRepository changeRequestRepository;
+        @Mock
+        RequestUatRepository requestUatRepository;
+        @Mock
+        RequestUatApproverRepository requestUatApproverRepository;
+        @Mock
+        RequestUatWatcherRepository requestUatWatcherRepository;
+        @Mock
+        RequestUatCommentRepository requestUatCommentRepository;
+        @Mock
+        UserRepository userRepository;
+        @Mock
+        GroupMemberRepository groupMemberRepository;
+        @Mock
+        OrgSettingRepository orgSettingRepository;
+        @Mock
+        RequestDeploymentService deploymentService;
+        @Mock
+        AuditLogService auditLogService;
+        @Mock
+        ActivityStreamRepository activityStreamRepository;
+        @Mock
+        NotificationService notificationService;
+        @Mock
+        EmailService emailService;
+        @Mock
+        MentionNotifier mentionNotifier;
 
-        @InjectMocks RequestUatService requestUatService;
+        @InjectMocks
+        RequestUatService requestUatService;
+
+        @BeforeEach
+        void setUp() {
+            lenient().when(orgSettingRepository.findById(anyString())).thenReturn(Optional.empty());
+        }
 
         @Test
         void createCommentLogsUatCommentAdded() {
@@ -169,16 +196,25 @@ class RequestWorkflowAuditTest {
     @Nested
     class DeploymentAuditTests {
 
-        @Mock RequestDeploymentRepository deploymentRepository;
-        @Mock RequestDeploymentCommentRepository deploymentCommentRepository;
-        @Mock UserRepository userRepository;
-        @Mock ChangeRequestRepository changeRequestRepository;
-        @Mock ActivityStreamRepository activityStreamRepository;
-        @Mock AuditLogService auditLogService;
-        @Mock NotificationService notificationService;
-        @Mock MentionNotifier mentionNotifier;
+        @Mock
+        RequestDeploymentRepository deploymentRepository;
+        @Mock
+        RequestDeploymentCommentRepository deploymentCommentRepository;
+        @Mock
+        UserRepository userRepository;
+        @Mock
+        ChangeRequestRepository changeRequestRepository;
+        @Mock
+        ActivityStreamRepository activityStreamRepository;
+        @Mock
+        AuditLogService auditLogService;
+        @Mock
+        NotificationService notificationService;
+        @Mock
+        MentionNotifier mentionNotifier;
 
-        @InjectMocks RequestDeploymentService requestDeploymentService;
+        @InjectMocks
+        RequestDeploymentService requestDeploymentService;
 
         @Test
         void createCommentLogsDeploymentCommentAdded() {
