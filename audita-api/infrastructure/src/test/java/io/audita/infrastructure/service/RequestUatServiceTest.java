@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -246,6 +247,29 @@ class RequestUatServiceTest {
         assertThat(result.isReadOnly()).isTrue();
         assertThat(result.getStatus()).isEqualTo("PROMOTED");
         verify(requestUatRepository).save(uat);
+    }
+
+    @Test
+    void loadApproverUsersInitializesRoleRelationships() {
+        UUID userId = UUID.randomUUID();
+
+        RequestUatApproverEntity approver = new RequestUatApproverEntity();
+        approver.setUserId(userId);
+
+        @SuppressWarnings("unchecked")
+        io.audita.infrastructure.persistence.entity.UserEntity user = org.mockito.Mockito
+                .mock(io.audita.infrastructure.persistence.entity.UserEntity.class);
+        when(user.getId()).thenReturn(userId);
+        when(user.getRole()).thenReturn(null);
+        when(user.getRoles()).thenReturn(Set.of());
+
+        when(userRepository.findAllById(List.of(userId))).thenReturn(List.of(user));
+
+        var users = requestUatService.loadApproverUsers(List.of(approver));
+
+        assertThat(users).containsKey(userId);
+        verify(user).getRole();
+        verify(user).getRoles();
     }
 
     private ChangeRequestEntity buildApprovedDeliveryPipelineRequest(UUID requestId) {
