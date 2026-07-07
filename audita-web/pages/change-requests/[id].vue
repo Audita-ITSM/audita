@@ -2,9 +2,7 @@
   <div v-if="changeRequest" class="space-y-6">
     <div class="flex items-start justify-between">
       <div>
-        <p class="text-xs text-muted uppercase tracking-widest mb-1">
-          Request
-        </p>
+        <p class="text-xs text-muted uppercase tracking-widest mb-1">Request</p>
         <h1
           class="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100"
         >
@@ -101,7 +99,8 @@
         v-if="changeRequest.status === 'DRAFT'"
         class="mt-3 flex flex-wrap items-center gap-2 text-xs"
       >
-        <span class="rounded-full px-2 py-1 bg-primary/10 text-primary font-medium"
+        <span
+          class="rounded-full px-2 py-1 bg-primary/10 text-primary font-medium"
           >Step 1: Draft Details</span
         >
         <span
@@ -184,7 +183,11 @@
               <p class="field-label">Request Group</p>
               <select v-model="editForm.requestGroupId" class="input mt-1">
                 <option value="">— None —</option>
-                <option v-for="group in activeGroups" :key="group.id" :value="group.id">
+                <option
+                  v-for="group in activeGroups"
+                  :key="group.id"
+                  :value="group.id"
+                >
                   {{ group.name }}
                 </option>
               </select>
@@ -195,7 +198,11 @@
               <p class="field-label">Destination Group</p>
               <select v-model="editForm.destinationGroupId" class="input mt-1">
                 <option value="">— None —</option>
-                <option v-for="group in activeGroups" :key="group.id" :value="group.id">
+                <option
+                  v-for="group in activeGroups"
+                  :key="group.id"
+                  :value="group.id"
+                >
                   {{ group.name }}
                 </option>
               </select>
@@ -287,7 +294,9 @@
                 v-model="editLinkedRequestIds"
                 :current-request-id="id"
               />
-              <p class="field-hint">Search and select related change requests to link.</p>
+              <p class="field-hint">
+                Search and select related change requests to link.
+              </p>
             </div>
 
             <!-- Description -->
@@ -305,7 +314,9 @@
 
           <!-- Custom fields in edit mode -->
           <template v-if="fieldDefinitions.length">
-            <hr class="border-outline-variant/40 dark:border-[var(--c-border)]" />
+            <hr
+              class="border-outline-variant/40 dark:border-[var(--c-border)]"
+            />
             <h4 class="font-medium text-sm">Custom Fields</h4>
             <div class="space-y-3">
               <div
@@ -364,7 +375,10 @@
                   />
                 </div>
                 <p
-                  v-if="def.fieldType === 'NUMBER' && (def.minValue != null || def.maxValue != null)"
+                  v-if="
+                    def.fieldType === 'NUMBER' &&
+                    (def.minValue != null || def.maxValue != null)
+                  "
                   class="text-xs text-muted ml-[200px]"
                 >
                   <template v-if="def.minValue != null && def.maxValue != null">
@@ -373,9 +387,7 @@
                   <template v-else-if="def.minValue != null">
                     Min: {{ def.minValue }}
                   </template>
-                  <template v-else>
-                    Max: {{ def.maxValue }}
-                  </template>
+                  <template v-else> Max: {{ def.maxValue }} </template>
                 </p>
               </div>
             </div>
@@ -574,7 +586,8 @@
             <div class="flex-1 min-w-0">
               <p class="font-medium truncate">{{ candidate.label }}</p>
               <p class="text-xs text-muted">
-                {{ candidate.kind }}{{ candidate.secondary ? ` • ${candidate.secondary}` : "" }}
+                {{ candidate.kind
+                }}{{ candidate.secondary ? ` • ${candidate.secondary}` : "" }}
               </p>
             </div>
           </label>
@@ -599,7 +612,9 @@
               :key="cid"
               class="inline-flex items-center gap-1.5 rounded-md bg-white dark:bg-[var(--c-surface)] border border-primary/20 text-xs px-2 py-1 shadow-sm"
             >
-              <span class="font-medium">{{ pendingSelection[cid]?.label }}</span>
+              <span class="font-medium">{{
+                pendingSelection[cid]?.label
+              }}</span>
               <span
                 v-if="pendingSelection[cid]?.role === 'Auditor'"
                 class="text-[10px] px-1 rounded bg-surface-container-high text-muted"
@@ -623,22 +638,19 @@
             :disabled="!selectedCandidateIds.length || isSavingApprovers"
             @click="batchAddApprovers"
           >
-            {{ isSavingApprovers ? "Adding…" : `Add ${selectedCandidateIds.length} Approver${selectedCandidateIds.length === 1 ? "" : "s"}` }}
+            {{
+              isSavingApprovers
+                ? "Adding…"
+                : `Add ${selectedCandidateIds.length} Approver${selectedCandidateIds.length === 1 ? "" : "s"}`
+            }}
           </button>
-          <button
-            class="btn-ghost btn-md"
-            @click="cancelAddApprover"
-          >
+          <button class="btn-ghost btn-md" @click="cancelAddApprover">
             Cancel
           </button>
         </div>
       </div>
 
-      <TransitionGroup
-        name="approver-list"
-        tag="div"
-        class="space-y-2"
-      >
+      <TransitionGroup name="approver-list" tag="div" class="space-y-2">
         <div
           v-for="a in sortedApprovers"
           :key="a.id"
@@ -656,7 +668,8 @@
               class="mt-0.5 text-muted cursor-grab active:cursor-grabbing transition-colors hover:text-on-surface"
               title="Drag to reorder"
               aria-hidden="true"
-              >::</span>
+              >::</span
+            >
             <p class="text-sm font-semibold">
               {{ a.userFullName }}
               <span class="text-xs text-muted">({{ a.userEmail }})</span>
@@ -685,7 +698,9 @@
               class="btn-ghost btn-md"
               :title="`Move ${a.userFullName} down`"
               @click="moveDown(a.id)"
-              :disabled="!canManageApprovers || a.position === sortedApprovers.length"
+              :disabled="
+                !canManageApprovers || a.position === sortedApprovers.length
+              "
             >
               ↓
             </button>
@@ -716,16 +731,15 @@
           <p class="text-sm text-primary font-medium">
             Approver changes applied
           </p>
-          <button
-            class="btn-ghost btn-sm"
-            @click="snapshotApproverState()"
-          >
+          <button class="btn-ghost btn-sm" @click="snapshotApproverState()">
             Done
           </button>
         </div>
       </Transition>
 
-      <div class="border-t border-border dark:border-[var(--c-border)] pt-4 mt-4 space-y-3">
+      <div
+        class="border-t border-border dark:border-[var(--c-border)] pt-4 mt-4 space-y-3"
+      >
         <div class="flex items-center justify-between">
           <h3 class="font-semibold">Watchers</h3>
           <button
@@ -760,22 +774,35 @@
               />
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
-                <p class="text-xs text-muted">{{ candidate.secondary ?? "" }}</p>
+                <p class="text-xs text-muted">
+                  {{ candidate.secondary ?? "" }}
+                </p>
               </div>
             </label>
-            <div v-if="!filteredWatcherCandidates.length" class="px-3 py-4 text-center text-sm text-muted">
+            <div
+              v-if="!filteredWatcherCandidates.length"
+              class="px-3 py-4 text-center text-sm text-muted"
+            >
               No matching users found.
             </div>
           </div>
           <div class="flex items-center gap-2">
             <button
               class="btn-primary btn-md"
-              :disabled="!selectedWatcherCandidateIds.length || isAddingWatchers"
+              :disabled="
+                !selectedWatcherCandidateIds.length || isAddingWatchers
+              "
               @click="batchAddWatchers"
             >
-              {{ isAddingWatchers ? "Adding…" : `Add ${selectedWatcherCandidateIds.length}` }}
+              {{
+                isAddingWatchers
+                  ? "Adding…"
+                  : `Add ${selectedWatcherCandidateIds.length}`
+              }}
             </button>
-            <button class="btn-ghost btn-md" @click="cancelAddWatcher">Cancel</button>
+            <button class="btn-ghost btn-md" @click="cancelAddWatcher">
+              Cancel
+            </button>
           </div>
         </div>
 
@@ -790,10 +817,16 @@
               <p class="text-xs text-muted">{{ w.userEmail }}</p>
             </div>
             <div v-if="canManageApprovers" class="flex items-center gap-2">
-              <button class="btn-ghost btn-sm" @click="promoteWatcherAction(w.userId)">
+              <button
+                class="btn-ghost btn-sm"
+                @click="promoteWatcherAction(w.userId)"
+              >
                 Promote to Approver
               </button>
-              <button class="btn-ghost btn-sm" @click="removeWatcherAction(w.userId)">
+              <button
+                class="btn-ghost btn-sm"
+                @click="removeWatcherAction(w.userId)"
+              >
                 Remove
               </button>
             </div>
@@ -865,7 +898,10 @@
     </section>
 
     <section v-else-if="tab === 'deployment'" class="card p-5">
-      <CrDeploymentPanel :request-id="id" :created-by="changeRequest.createdBy ?? null" />
+      <CrDeploymentPanel
+        :request-id="id"
+        :created-by="changeRequest.createdBy ?? null"
+      />
     </section>
 
     <section v-else class="card p-5 space-y-4">
@@ -876,7 +912,10 @@
           :key="comment.id"
           :id="`comment-${comment.id}`"
           class="border border-border dark:border-[var(--c-border)] rounded-lg p-3"
-          :class="{ 'ring-2 ring-primary/50 bg-primary/5': highlightedCommentId === comment.id }"
+          :class="{
+            'ring-2 ring-primary/50 bg-primary/5':
+              highlightedCommentId === comment.id,
+          }"
         >
           <p class="text-xs text-muted">
             {{ comment.author?.fullName ?? "Unknown" }} •
@@ -893,7 +932,9 @@
       </div>
 
       <div class="space-y-2">
-        <div class="border border-border dark:border-[var(--c-border)] rounded-lg overflow-hidden">
+        <div
+          class="border border-border dark:border-[var(--c-border)] rounded-lg overflow-hidden"
+        >
           <SharedRichTextToolbar :editor="commentEditor" />
           <EditorContent
             :editor="commentEditor"
@@ -1070,7 +1111,6 @@ const highlightedCommentId = ref<string | null>(null);
 const editLinkedRequestIds = ref<string[]>([]);
 const linkedRequestIds = ref<string[]>([]);
 
-
 const commentEditor = useEditor({
   extensions: [
     ...buildRichTextExtensions("Add a comment. Type @ to mention someone…"),
@@ -1194,8 +1234,7 @@ const approvalDisabledReason = computed(() => {
 });
 
 const needsApproverAttention = computed(
-  () =>
-    changeRequest.value?.status === "DRAFT" && approvers.value.length < 1,
+  () => changeRequest.value?.status === "DRAFT" && approvers.value.length < 1,
 );
 
 const canSubmitDraft = computed(
@@ -1304,7 +1343,9 @@ const availableCandidates = computed(() =>
   approverCandidates.value.filter(
     (c) =>
       c.kind === "GROUP" ||
-      (!existingApproverIds.value.has(c.id) && c.id !== auth.userId && c.role !== "Auditor"),
+      (!existingApproverIds.value.has(c.id) &&
+        c.id !== auth.userId &&
+        c.role !== "Auditor"),
   ),
 );
 
@@ -1341,11 +1382,11 @@ const existingWatcherUserIds = computed(() => {
 const filteredWatcherCandidates = computed(() => {
   const available = watcherCandidates.value.filter(
     (c) =>
-      c.kind === "USER" &&
-      !existingApproverIds.value.has(c.id) &&
-      !existingWatcherUserIds.value.has(c.id) &&
-      c.id !== auth.userId &&
-      c.role !== "Auditor",
+      c.kind === "GROUP" ||
+      (!existingApproverIds.value.has(c.id) &&
+        !existingWatcherUserIds.value.has(c.id) &&
+        c.id !== auth.userId &&
+        c.role !== "Auditor"),
   );
   const q = watcherSearchQuery.value.trim().toLowerCase();
   if (!q) return available;
@@ -1749,7 +1790,10 @@ async function uploadSelected(file: File | null) {
     attachments.value = await listAttachments(id.value);
     activity.value = await listActivity(id.value);
   } catch (err: unknown) {
-    const message = resolveApiErrorMessage(err, "Upload failed. Please try again.");
+    const message = resolveApiErrorMessage(
+      err,
+      "Upload failed. Please try again.",
+    );
     uploadError.value = message;
     toastError(message);
   } finally {
@@ -1801,8 +1845,7 @@ async function submitCr() {
       tab.value = "approvers";
     }
     toastError(
-      submitDisabledReason.value ??
-        "Unable to submit this change request.",
+      submitDisabledReason.value ?? "Unable to submit this change request.",
     );
     return;
   }
@@ -1870,7 +1913,10 @@ async function batchAddApprovers() {
       if (sel.kind === "USER") {
         await addApprover(id.value, { userId: sel.id });
       } else {
-        await addApproverGroup(id.value, { groupId: sel.id, isRequired: false });
+        await addApproverGroup(id.value, {
+          groupId: sel.id,
+          isRequired: false,
+        });
       }
     }
 
@@ -1929,7 +1975,10 @@ function removePendingSelection(candidateId: string) {
 
 async function removeApproverAction(approverId: string) {
   if (!canManageApprovers.value) {
-    toastError(approverManagementDisabledReason.value ?? "Approvers cannot be changed right now.");
+    toastError(
+      approverManagementDisabledReason.value ??
+        "Approvers cannot be changed right now.",
+    );
     return;
   }
   try {
@@ -1944,7 +1993,10 @@ async function removeApproverAction(approverId: string) {
 
 async function demoteApproverAction(approverId: string) {
   if (!canManageApprovers.value) {
-    toastError(approverManagementDisabledReason.value ?? "Approvers cannot be changed right now.");
+    toastError(
+      approverManagementDisabledReason.value ??
+        "Approvers cannot be changed right now.",
+    );
     return;
   }
   try {
@@ -1961,10 +2013,15 @@ async function demoteApproverAction(approverId: string) {
 function toggleWatcherCandidate(candidate: ApproverCandidate, event: Event) {
   const checked = (event.target as HTMLInputElement).checked;
   if (checked) {
-    pendingWatcherIds.value = { ...pendingWatcherIds.value, [candidate.id]: candidate };
+    pendingWatcherIds.value = {
+      ...pendingWatcherIds.value,
+      [candidate.id]: candidate,
+    };
   } else {
     pendingWatcherIds.value = Object.fromEntries(
-      Object.entries(pendingWatcherIds.value).filter(([key]) => key !== candidate.id),
+      Object.entries(pendingWatcherIds.value).filter(
+        ([key]) => key !== candidate.id,
+      ),
     );
   }
 }
@@ -1979,9 +2036,17 @@ async function batchAddWatchers() {
   if (!selectedWatcherCandidateIds.value.length || !canManageApprovers.value) {
     return;
   }
+  const selections = Object.values(pendingWatcherIds.value);
+  const userIds = selections
+    .filter((candidate) => candidate.kind === "USER")
+    .map((candidate) => candidate.id);
+  const groupIds = selections
+    .filter((candidate) => candidate.kind === "GROUP")
+    .map((candidate) => candidate.id);
+
   isAddingWatchers.value = true;
   try {
-    watchers.value = await addWatchers(id.value, selectedWatcherCandidateIds.value);
+    watchers.value = await addWatchers(id.value, userIds, groupIds);
     activity.value = await listActivity(id.value);
     cancelAddWatcher();
   } catch (error: unknown) {
@@ -2021,7 +2086,10 @@ async function promoteWatcherAction(userId: string) {
 
 async function moveUp(approverId: string) {
   if (!canManageApprovers.value) {
-    toastError(approverManagementDisabledReason.value ?? "Approvers cannot be changed right now.");
+    toastError(
+      approverManagementDisabledReason.value ??
+        "Approvers cannot be changed right now.",
+    );
     return;
   }
   const order = [...approvers.value]
@@ -2039,7 +2107,10 @@ async function moveUp(approverId: string) {
 
 async function moveDown(approverId: string) {
   if (!canManageApprovers.value) {
-    toastError(approverManagementDisabledReason.value ?? "Approvers cannot be changed right now.");
+    toastError(
+      approverManagementDisabledReason.value ??
+        "Approvers cannot be changed right now.",
+    );
     return;
   }
   const order = [...approvers.value]

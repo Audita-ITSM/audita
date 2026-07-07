@@ -3,7 +3,8 @@
     <div v-if="!isUatAvailable" class="text-center py-8 text-sm text-muted">
       <p class="font-medium">UAT is not available for this request.</p>
       <p class="mt-1">
-        UAT requires the request to be approved and using the Delivery Pipeline workflow.
+        UAT requires the request to be approved and using the Delivery Pipeline
+        workflow.
       </p>
     </div>
 
@@ -24,7 +25,10 @@
       </button>
     </div>
 
-    <div v-else-if="showCreateForm || (uat && !uat.readOnly && isEditing)" class="card p-5 space-y-4">
+    <div
+      v-else-if="showCreateForm || (uat && !uat.readOnly && isEditing)"
+      class="card p-5 space-y-4"
+    >
       <h3 class="font-semibold">{{ uat ? "Edit UAT" : "Initiate UAT" }}</h3>
       <div>
         <p class="field-label">Title <span class="text-danger">*</span></p>
@@ -34,7 +38,10 @@
         <p class="field-label">Details</p>
         <div class="rich-editor-shell mt-1">
           <SharedRichTextToolbar :editor="formEditor" />
-          <EditorContent :editor="formEditor" class="rich-editor-content min-h-[120px]" />
+          <EditorContent
+            :editor="formEditor"
+            class="rich-editor-content min-h-[120px]"
+          />
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -43,7 +50,7 @@
           :disabled="!formTitle.trim() || isSaving"
           @click="saveUat"
         >
-          {{ isSaving ? "Saving…" : (uat ? "Update UAT" : "Create UAT") }}
+          {{ isSaving ? "Saving…" : uat ? "Update UAT" : "Create UAT" }}
         </button>
         <button class="btn-ghost btn-md" @click="cancelForm">Cancel</button>
       </div>
@@ -125,22 +132,35 @@
               />
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
-                <p class="text-xs text-muted">{{ candidate.secondary ?? "" }}</p>
+                <p class="text-xs text-muted">
+                  {{ candidate.secondary ?? "" }}
+                </p>
               </div>
             </label>
-            <div v-if="!filteredApproverCandidates.length" class="px-3 py-4 text-center text-sm text-muted">
+            <div
+              v-if="!filteredApproverCandidates.length"
+              class="px-3 py-4 text-center text-sm text-muted"
+            >
               No matching users found.
             </div>
           </div>
           <div class="flex items-center gap-2">
             <button
               class="btn-primary btn-md"
-              :disabled="!selectedApproverCandidateIds.length || isAddingApprovers"
+              :disabled="
+                !selectedApproverCandidateIds.length || isAddingApprovers
+              "
               @click="batchAddApprovers"
             >
-              {{ isAddingApprovers ? "Adding…" : `Add ${selectedApproverCandidateIds.length}` }}
+              {{
+                isAddingApprovers
+                  ? "Adding…"
+                  : `Add ${selectedApproverCandidateIds.length}`
+              }}
             </button>
-            <button class="btn-ghost btn-md" @click="cancelAddApprover">Cancel</button>
+            <button class="btn-ghost btn-md" @click="cancelAddApprover">
+              Cancel
+            </button>
           </div>
         </div>
 
@@ -156,19 +176,29 @@
             </div>
             <div class="flex items-center gap-2">
               <button
-                v-if="canManage && !uat.readOnly && approver.status === 'PENDING'"
+                v-if="
+                  canManage && !uat.readOnly && approver.status === 'PENDING'
+                "
                 class="btn-ghost btn-sm"
                 @click="demoteApproverAction(approver.id)"
               >
                 Demote to Watcher
               </button>
               <div class="flex items-center gap-2 mt-1">
-                <span class="text-xs px-2 py-0.5 rounded-md font-medium" :class="approverStatusClass(approver.status)">
+                <span
+                  class="text-xs px-2 py-0.5 rounded-md font-medium"
+                  :class="approverStatusClass(approver.status)"
+                >
                   {{ formatEnumLabel(approver.status) }}
                 </span>
-                <span v-if="approver.decidedAt" class="text-xs text-muted">{{ approver.decidedAt }}</span>
+                <span v-if="approver.decidedAt" class="text-xs text-muted">{{
+                  approver.decidedAt
+                }}</span>
               </div>
-              <div v-if="approver.rejectionReason" class="text-xs text-danger mt-1">
+              <div
+                v-if="approver.rejectionReason"
+                class="text-xs text-danger mt-1"
+              >
                 {{ approver.rejectionReason }}
               </div>
             </div>
@@ -213,22 +243,35 @@
               />
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
-                <p class="text-xs text-muted">{{ candidate.secondary ?? "" }}</p>
+                <p class="text-xs text-muted">
+                  {{ candidate.secondary ?? "" }}
+                </p>
               </div>
             </label>
-            <div v-if="!filteredWatcherCandidates.length" class="px-3 py-4 text-center text-sm text-muted">
+            <div
+              v-if="!filteredWatcherCandidates.length"
+              class="px-3 py-4 text-center text-sm text-muted"
+            >
               No matching users found.
             </div>
           </div>
           <div class="flex items-center gap-2">
             <button
               class="btn-primary btn-md"
-              :disabled="!selectedWatcherCandidateIds.length || isAddingWatchers"
+              :disabled="
+                !selectedWatcherCandidateIds.length || isAddingWatchers
+              "
               @click="batchAddWatchers"
             >
-              {{ isAddingWatchers ? "Adding…" : `Add ${selectedWatcherCandidateIds.length}` }}
+              {{
+                isAddingWatchers
+                  ? "Adding…"
+                  : `Add ${selectedWatcherCandidateIds.length}`
+              }}
             </button>
-            <button class="btn-ghost btn-md" @click="cancelAddWatcher">Cancel</button>
+            <button class="btn-ghost btn-md" @click="cancelAddWatcher">
+              Cancel
+            </button>
           </div>
         </div>
 
@@ -243,10 +286,16 @@
               <p class="text-xs text-muted">{{ w.userEmail }}</p>
             </div>
             <div v-if="canManage" class="flex items-center gap-2">
-              <button class="btn-ghost btn-sm" @click="promoteWatcherAction(w.userId)">
+              <button
+                class="btn-ghost btn-sm"
+                @click="promoteWatcherAction(w.userId)"
+              >
                 Promote to Approver
               </button>
-              <button class="btn-ghost btn-sm" @click="removeWatcherAction(w.userId)">
+              <button
+                class="btn-ghost btn-sm"
+                @click="removeWatcherAction(w.userId)"
+              >
                 Remove
               </button>
             </div>
@@ -267,7 +316,10 @@
         </button>
       </div>
 
-      <div v-if="currentApprover" class="border-t border-border dark:border-[var(--c-border)] pt-4 mt-4">
+      <div
+        v-if="currentApprover"
+        class="border-t border-border dark:border-[var(--c-border)] pt-4 mt-4"
+      >
         <p class="text-sm font-medium mb-2">Your Sign-Off</p>
         <div class="flex flex-wrap gap-2">
           <button
@@ -292,16 +344,29 @@
             placeholder="Reason for rejection"
             @keydown.enter="doReject"
           />
-          <button class="btn-danger btn-md" :disabled="!rejectionReason.trim()" @click="doReject">
+          <button
+            class="btn-danger btn-md"
+            :disabled="!rejectionReason.trim()"
+            @click="doReject"
+          >
             Confirm
           </button>
-          <button class="btn-ghost btn-md" @click="showRejectForm = false; rejectionReason = ''">
+          <button
+            class="btn-ghost btn-md"
+            @click="
+              showRejectForm = false;
+              rejectionReason = '';
+            "
+          >
             Cancel
           </button>
         </div>
       </div>
 
-      <div v-if="canRequesterSignOff" class="border-t border-border dark:border-[var(--c-border)] pt-4 mt-4">
+      <div
+        v-if="canRequesterSignOff"
+        class="border-t border-border dark:border-[var(--c-border)] pt-4 mt-4"
+      >
         <p class="text-sm font-medium mb-2">Requester Sign-Off</p>
         <p class="text-xs text-muted mb-2">
           Sign-off to acknowledge your satisfaction with the UAT results.
@@ -315,10 +380,18 @@
         </button>
       </div>
 
-      <div v-if="uat?.requesterSignedOff" class="border-t border-border dark:border-[var(--c-border)] pt-4 mt-4">
+      <div
+        v-if="uat?.requesterSignedOff"
+        class="border-t border-border dark:border-[var(--c-border)] pt-4 mt-4"
+      >
         <div class="flex items-center gap-2">
-          <span class="text-xs px-2 py-1 rounded-md bg-success/15 text-success font-medium">Signed Off ✓</span>
-          <span class="text-xs text-muted">Requester has acknowledged the UAT results.</span>
+          <span
+            class="text-xs px-2 py-1 rounded-md bg-success/15 text-success font-medium"
+            >Signed Off ✓</span
+          >
+          <span class="text-xs text-muted"
+            >Requester has acknowledged the UAT results.</span
+          >
         </div>
       </div>
 
@@ -345,7 +418,9 @@
         </div>
 
         <div class="space-y-2">
-          <div class="border border-border dark:border-[var(--c-border)] rounded-lg overflow-hidden">
+          <div
+            class="border border-border dark:border-[var(--c-border)] rounded-lg overflow-hidden"
+          >
             <SharedRichTextToolbar :editor="commentEditor" />
             <EditorContent
               :editor="commentEditor"
@@ -371,11 +446,16 @@
       @close="showPromoteConfirm = false"
     >
       <p class="text-sm text-muted">
-        This will finalize the UAT and promote it to deployment. This action cannot be undone.
+        This will finalize the UAT and promote it to deployment. This action
+        cannot be undone.
       </p>
       <template #footer>
-        <button class="btn-ghost btn-md" @click="showPromoteConfirm = false">Cancel</button>
-        <button class="btn-primary btn-md" @click="doPromote">Confirm Promote</button>
+        <button class="btn-ghost btn-md" @click="showPromoteConfirm = false">
+          Cancel
+        </button>
+        <button class="btn-primary btn-md" @click="doPromote">
+          Confirm Promote
+        </button>
       </template>
     </SharedAppModal>
   </div>
@@ -384,7 +464,10 @@
 <script setup lang="ts">
 import type { Uat, UatWatcher, ApproverCandidate, Comment } from "~/types";
 import { EditorContent, useEditor } from "@tiptap/vue-3";
-import { buildRichTextExtensions, normalizeRichTextHtml } from "~/composables/richText";
+import {
+  buildRichTextExtensions,
+  normalizeRichTextHtml,
+} from "~/composables/richText";
 import { buildMentionExtension } from "~/composables/useMentions";
 
 const props = defineProps<{
@@ -438,25 +521,34 @@ const uatComments = ref<Comment[]>([]);
 const isPostingComment = ref(false);
 
 const formEditor = useEditor({
-  extensions: buildRichTextExtensions("Describe UAT plan, test cases, and acceptance criteria…"),
+  extensions: buildRichTextExtensions(
+    "Describe UAT plan, test cases, and acceptance criteria…",
+  ),
   editorProps: {
     attributes: {
-      class: "prose dark:prose-invert max-w-none focus:outline-none min-h-[8rem]",
+      class:
+        "prose dark:prose-invert max-w-none focus:outline-none min-h-[8rem]",
     },
   },
 });
 
 const commentEditor = useEditor({
-  extensions: [...buildRichTextExtensions("Add a comment. Type @ to mention someone…"), buildMentionExtension()],
+  extensions: [
+    ...buildRichTextExtensions("Add a comment. Type @ to mention someone…"),
+    buildMentionExtension(),
+  ],
   editorProps: {
     attributes: {
-      class: "prose dark:prose-invert max-w-none focus:outline-none min-h-[4rem]",
+      class:
+        "prose dark:prose-invert max-w-none focus:outline-none min-h-[4rem]",
     },
   },
 });
 
 const isUatAvailable = computed(
-  () => props.approvalStatus === "APPROVED" && props.workflowMode === "DELIVERY_PIPELINE",
+  () =>
+    props.approvalStatus === "APPROVED" &&
+    props.workflowMode === "DELIVERY_PIPELINE",
 );
 
 const canCreateUat = computed(() => {
@@ -466,19 +558,21 @@ const canCreateUat = computed(() => {
 const canManage = computed(() => {
   if (!uat.value || uat.value.readOnly) return false;
   if (!auth.hasPermission("cr.manage_participants")) return false;
-  return auth.isSuperAdmin || auth.isAdmin || uat.value.createdBy === auth.userId;
+  return (
+    auth.isSuperAdmin || auth.isAdmin || uat.value.createdBy === auth.userId
+  );
 });
 
 const currentApprover = computed(() => {
   if (!uat.value) return null;
   return uat.value.approvers.find(
-    (a) => a.userId === auth.userId && a.status === 'PENDING'
+    (a) => a.userId === auth.userId && a.status === "PENDING",
   );
 });
 
 const canRequesterSignOff = computed(() => {
   if (!uat.value || uat.value.readOnly) return false;
-  if (auth.role === 'Auditor') return false;
+  if (auth.role === "Auditor") return false;
   if (uat.value.requesterSignedOff) return false;
   return uat.value.createdBy === auth.userId;
 });
@@ -507,7 +601,11 @@ const existingApproverUserIds = computed(() => {
 
 const filteredApproverCandidates = computed(() => {
   const available = approverCandidates.value.filter(
-    (c) => c.kind === "USER" && !existingApproverUserIds.value.has(c.id) && c.id !== auth.userId && c.role !== "Auditor",
+    (c) =>
+      c.kind === "USER" &&
+      !existingApproverUserIds.value.has(c.id) &&
+      c.id !== auth.userId &&
+      c.role !== "Auditor",
   );
   const q = approverSearchQuery.value.trim().toLowerCase();
   if (!q) return available;
@@ -518,13 +616,18 @@ const filteredApproverCandidates = computed(() => {
   );
 });
 
-const selectedApproverCandidateIds = computed(() => Object.keys(pendingApproverIds.value));
+const selectedApproverCandidateIds = computed(() =>
+  Object.keys(pendingApproverIds.value),
+);
 
 function approverStatusClass(status: string) {
   switch (status) {
-    case "APPROVED": return "bg-success/15 text-success";
-    case "REJECTED": return "bg-danger/15 text-danger";
-    default: return "bg-warning/15 text-warning";
+    case "APPROVED":
+      return "bg-success/15 text-success";
+    case "REJECTED":
+      return "bg-danger/15 text-danger";
+    default:
+      return "bg-warning/15 text-warning";
   }
 }
 
@@ -564,11 +667,11 @@ const existingUatWatcherUserIds = computed(() => {
 const filteredWatcherCandidates = computed(() => {
   const available = watcherCandidates.value.filter(
     (c) =>
-      c.kind === "USER" &&
-      !existingApproverUserIds.value.has(c.id) &&
-      !existingUatWatcherUserIds.value.has(c.id) &&
-      c.id !== auth.userId &&
-      c.role !== "Auditor",
+      c.kind === "GROUP" ||
+      (!existingApproverUserIds.value.has(c.id) &&
+        !existingUatWatcherUserIds.value.has(c.id) &&
+        c.id !== auth.userId &&
+        c.role !== "Auditor"),
   );
   const q = watcherSearchQuery.value.trim().toLowerCase();
   if (!q) return available;
@@ -579,7 +682,9 @@ const filteredWatcherCandidates = computed(() => {
   );
 });
 
-const selectedWatcherCandidateIds = computed(() => Object.keys(pendingWatcherIds.value));
+const selectedWatcherCandidateIds = computed(() =>
+  Object.keys(pendingWatcherIds.value),
+);
 
 async function loadWatchers() {
   try {
@@ -592,10 +697,15 @@ async function loadWatchers() {
 function toggleWatcherCandidate(candidate: ApproverCandidate, event: Event) {
   const checked = (event.target as HTMLInputElement).checked;
   if (checked) {
-    pendingWatcherIds.value = { ...pendingWatcherIds.value, [candidate.id]: candidate };
+    pendingWatcherIds.value = {
+      ...pendingWatcherIds.value,
+      [candidate.id]: candidate,
+    };
   } else {
     pendingWatcherIds.value = Object.fromEntries(
-      Object.entries(pendingWatcherIds.value).filter(([key]) => key !== candidate.id),
+      Object.entries(pendingWatcherIds.value).filter(
+        ([key]) => key !== candidate.id,
+      ),
     );
   }
 }
@@ -608,9 +718,17 @@ function cancelAddWatcher() {
 
 async function batchAddWatchers() {
   if (!selectedWatcherCandidateIds.value.length) return;
+  const selections = Object.values(pendingWatcherIds.value);
+  const userIds = selections
+    .filter((candidate) => candidate.kind === "USER")
+    .map((candidate) => candidate.id);
+  const groupIds = selections
+    .filter((candidate) => candidate.kind === "GROUP")
+    .map((candidate) => candidate.id);
+
   isAddingWatchers.value = true;
   try {
-    watchers.value = await addUatWatchers(props.requestId, selectedWatcherCandidateIds.value);
+    watchers.value = await addUatWatchers(props.requestId, userIds, groupIds);
     cancelAddWatcher();
     emit("updated");
   } catch (err: unknown) {
@@ -757,7 +875,10 @@ async function onApproverSearch() {
 function toggleApproverCandidate(candidate: ApproverCandidate, event: Event) {
   const checked = (event.target as HTMLInputElement).checked;
   if (checked) {
-    pendingApproverIds.value = { ...pendingApproverIds.value, [candidate.id]: candidate };
+    pendingApproverIds.value = {
+      ...pendingApproverIds.value,
+      [candidate.id]: candidate,
+    };
   } else {
     const copy = { ...pendingApproverIds.value };
     delete copy[candidate.id];

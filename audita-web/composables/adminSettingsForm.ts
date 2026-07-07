@@ -16,6 +16,11 @@ export type AutoApproverDefaults = {
   groupIds: string[];
 };
 
+export type AutoWatcherDefaults = {
+  userIds: string[];
+  groupIds: string[];
+};
+
 export type AuditDefaults = {
   exportLinkExpiryHours: number;
 };
@@ -31,6 +36,7 @@ export type SettingsPatchPayload = {
   workflowDefaults: WorkflowDefaults;
   slaDefaults: SlaDefaults;
   autoApproverDefaults: AutoApproverDefaults;
+  autoWatcherDefaults: AutoWatcherDefaults;
   auditDefaults: AuditDefaults;
 };
 
@@ -39,16 +45,24 @@ export function createSettingsSnapshot(
   workflowDefaults: WorkflowDefaults,
   slaDefaults: SlaDefaults,
   autoApproverDefaults: AutoApproverDefaults,
+  autoWatcherDefaults: AutoWatcherDefaults,
   auditDefaults: AuditDefaults,
 ): string {
+  const sortStrings = (values: string[]) =>
+    [...values].sort((left, right) => left.localeCompare(right));
+
   return JSON.stringify({
     profile,
     workflowDefaults,
     slaDefaults,
     auditDefaults,
     autoApproverDefaults: {
-      userIds: [...autoApproverDefaults.userIds].sort(),
-      groupIds: [...autoApproverDefaults.groupIds].sort(),
+      userIds: sortStrings(autoApproverDefaults.userIds),
+      groupIds: sortStrings(autoApproverDefaults.groupIds),
+    },
+    autoWatcherDefaults: {
+      userIds: sortStrings(autoWatcherDefaults.userIds),
+      groupIds: sortStrings(autoWatcherDefaults.groupIds),
     },
   });
 }
@@ -59,6 +73,7 @@ export function isSettingsDirty(
   workflowDefaults: WorkflowDefaults,
   slaDefaults: SlaDefaults,
   autoApproverDefaults: AutoApproverDefaults,
+  autoWatcherDefaults: AutoWatcherDefaults,
   auditDefaults: AuditDefaults,
 ): boolean {
   return (
@@ -68,6 +83,7 @@ export function isSettingsDirty(
       workflowDefaults,
       slaDefaults,
       autoApproverDefaults,
+      autoWatcherDefaults,
       auditDefaults,
     )
   );
@@ -92,6 +108,7 @@ export function buildSettingsPatchPayload(
   workflowDefaults: WorkflowDefaults,
   slaDefaults: SlaDefaults,
   autoApproverDefaults: AutoApproverDefaults,
+  autoWatcherDefaults: AutoWatcherDefaults,
   auditDefaults: AuditDefaults,
 ): SettingsPatchPayload {
   return {
@@ -114,6 +131,10 @@ export function buildSettingsPatchPayload(
     autoApproverDefaults: {
       userIds: autoApproverDefaults.userIds,
       groupIds: autoApproverDefaults.groupIds,
+    },
+    autoWatcherDefaults: {
+      userIds: autoWatcherDefaults.userIds,
+      groupIds: autoWatcherDefaults.groupIds,
     },
     auditDefaults: {
       exportLinkExpiryHours: auditDefaults.exportLinkExpiryHours,
