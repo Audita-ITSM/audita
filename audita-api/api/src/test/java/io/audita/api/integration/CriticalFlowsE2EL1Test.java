@@ -26,8 +26,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {"spring.task.scheduling.enabled=false"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "spring.task.scheduling.enabled=false" })
 @Tag("Layer1")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CriticalFlowsE2EL1Test {
@@ -98,7 +98,8 @@ class CriticalFlowsE2EL1Test {
         String rawToken = UUID.randomUUID().toString();
         insertInviteToken(slug, userId, rawToken);
 
-        String acceptPayload = objectMapper.writeValueAsString(new AcceptInvitePayload(rawToken, "Accepted User", password));
+        String acceptPayload = objectMapper
+                .writeValueAsString(new AcceptInvitePayload(rawToken, "Accepted User", password));
         HttpResponse<String> accept = postJson("/api/v1/auth/accept-invite", slug, acceptPayload, null, null);
         assertThat(accept.statusCode()).isEqualTo(200);
 
@@ -127,28 +128,32 @@ class CriticalFlowsE2EL1Test {
         UUID requesterId = findUserIdByEmail(slug, requesterEmail);
         String crId = insertDraftChangeRequest(slug, requesterId).toString();
 
-        String addApproverPayload = objectMapper.writeValueAsString(new AddApproverPayload(approverId.toString(), true));
-        HttpResponse<String> addApprover = postJson("/api/v1/change-requests/" + crId + "/approvers", slug, addApproverPayload, adminToken, null);
+        String addApproverPayload = objectMapper
+                .writeValueAsString(new AddApproverPayload(approverId.toString(), true));
+        HttpResponse<String> addApprover = postJson("/api/v1/change-requests/" + crId + "/approvers", slug,
+                addApproverPayload, adminToken, null);
         assertThat(addApprover.statusCode())
-            .withFailMessage("Add approver failed: status=%s body=%s", addApprover.statusCode(), addApprover.body())
-            .isEqualTo(201);
+                .withFailMessage("Add approver failed: status=%s body=%s", addApprover.statusCode(), addApprover.body())
+                .isEqualTo(201);
 
-        HttpResponse<String> submit = postJson("/api/v1/change-requests/" + crId + "/submit", slug, "{}", requesterToken, null);
+        HttpResponse<String> submit = postJson("/api/v1/change-requests/" + crId + "/submit", slug, "{}",
+                requesterToken, null);
         assertThat(submit.statusCode())
-            .withFailMessage("Submit CR failed: status=%s body=%s", submit.statusCode(), submit.body())
-            .isEqualTo(200);
+                .withFailMessage("Submit CR failed: status=%s body=%s", submit.statusCode(), submit.body())
+                .isEqualTo(200);
         assertThat(objectMapper.readTree(submit.body()).get("status").asText()).isEqualTo("PENDING_APPROVAL");
 
-        HttpResponse<String> approve = postJson("/api/v1/change-requests/" + crId + "/approve", slug, "{}", approverToken, null);
+        HttpResponse<String> approve = postJson("/api/v1/change-requests/" + crId + "/approve", slug, "{}",
+                approverToken, null);
         assertThat(approve.statusCode())
-            .withFailMessage("Approve CR failed: status=%s body=%s", approve.statusCode(), approve.body())
-            .isEqualTo(200);
+                .withFailMessage("Approve CR failed: status=%s body=%s", approve.statusCode(), approve.body())
+                .isEqualTo(200);
         assertThat(objectMapper.readTree(approve.body()).get("status").asText()).isEqualTo("APPROVED");
     }
 
     @Test
     void tenant_notification_stream_token_resilience_e2e() throws Exception {
-           String slug = uniqueSlug("e2esse");
+        String slug = uniqueSlug("e2esse");
         setupTenantSchema(slug);
         insertTenant(slug);
 
@@ -170,7 +175,43 @@ class CriticalFlowsE2EL1Test {
         assertThat(missing.statusCode()).isEqualTo(403);
     }
 
-    private HttpResponse<String> login(String tenantSlug, String email, String password) throws IOException, InterruptedException {
+    @Test
+    void tenant_group_members_includes_role_fields_e2e() throws Exception {
+        String slug = uniqueSlug("e2egroup");
+        setupTenantSchema(slug);
+        insertTenant(slug);
+
+        String adminEmail = "group-admin." + slug + "@audita.test";
+        String memberEmail = "group-member." + slug + "@audita.test";
+        String password = "StrongPass1!A";
+        UUID memberId = insertUser(slug, memberEmail, "Group Member", "REQUESTER", "ACTIVE", password);
+        insertUser(slug, adminEmail, "Group Admin", "ADMIN", "ACTIVE", password);
+
+        String adminToken = accessToken(login(slug, adminEmail, password));
+
+        String createGroupPayload = objectMapper.writeValueAsString(new CreateGroupPayload(
+                "Operations Team",
+                "Group members lazy-loading regression",
+                java.util.List.of(memberId)));
+        HttpResponse<String> createGroup = postJson("/api/v1/groups", slug, createGroupPayload, adminToken, null);
+        assertThat(createGroup.statusCode()).isEqualTo(201);
+        String groupId = objectMapper.readTree(createGroup.body()).get("id").asText();
+
+        HttpResponse<String> members = get("/api/v1/groups/" + groupId + "/members", slug, adminToken);
+        assertThat(members.statusCode())
+                .withFailMessage("List group members failed: status=%s body=%s", members.statusCode(), members.body())
+                .isEqualTo(200);
+
+        JsonNode body = objectMapper.readTree(members.body());
+        assertThat(body.get("content").isArray()).isTrue();
+        assertThat(body.get("content").size()).isEqualTo(1);
+        assertThat(body.get("content").get(0).get("id").asText()).isEqualTo(memberId.toString());
+        assertThat(body.get("content").get(0).get("roleId").isNull()).isFalse();
+        assertThat(body.get("content").get(0).get("roleName").asText()).isNotBlank();
+    }
+
+    private HttpResponse<String> login(String tenantSlug, String email, String password)
+            throws IOException, InterruptedException {
         String payload = objectMapper.writeValueAsString(new LoginPayload(email, password));
         return postJson("/api/v1/auth/login", tenantSlug, payload, null, null);
     }
@@ -189,10 +230,10 @@ class CriticalFlowsE2EL1Test {
     }
 
     private HttpResponse<String> postJson(String path,
-                                          String tenantSlug,
-                                          String body,
-                                          String bearerToken,
-                                          String cookie) throws IOException, InterruptedException {
+            String tenantSlug,
+            String body,
+            String bearerToken,
+            String cookie) throws IOException, InterruptedException {
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + path))
                 .header("Content-Type", "application/json")
@@ -210,10 +251,10 @@ class CriticalFlowsE2EL1Test {
     }
 
     private HttpResponse<String> get(String path,
-                                     String tenantSlug,
-                                     String bearer) throws IOException, InterruptedException {
+            String tenantSlug,
+            String bearer) throws IOException, InterruptedException {
         HttpRequest.Builder builder = HttpRequest.newBuilder()
-            .uri(URI.create("http://localhost:" + port + path))
+                .uri(URI.create("http://localhost:" + port + path))
                 .header("X-Tenant-Slug", tenantSlug)
                 .GET();
         if (bearer != null) {
@@ -221,6 +262,7 @@ class CriticalFlowsE2EL1Test {
         }
         return httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
+
     private void setupTenantSchema(String slug) {
         patchPublicCompatibilityColumns();
         Flyway.configure()
@@ -286,8 +328,10 @@ class CriticalFlowsE2EL1Test {
 
             exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS risklevel VARCHAR(20)");
             exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS \"riskLevel\" VARCHAR(20)");
-            exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS approvallocked BOOLEAN DEFAULT FALSE");
-            exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS \"approvalLocked\" BOOLEAN DEFAULT FALSE");
+            exec(c, "ALTER TABLE " + slug
+                    + ".change_requests ADD COLUMN IF NOT EXISTS approvallocked BOOLEAN DEFAULT FALSE");
+            exec(c, "ALTER TABLE " + slug
+                    + ".change_requests ADD COLUMN IF NOT EXISTS \"approvalLocked\" BOOLEAN DEFAULT FALSE");
             exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS approvaltype VARCHAR(20)");
             exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS \"approvalType\" VARCHAR(20)");
             exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS scheduledstart TIMESTAMPTZ");
@@ -298,12 +342,18 @@ class CriticalFlowsE2EL1Test {
             exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS \"affectedSystems\" TEXT[]");
             exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS sladeadline TIMESTAMPTZ");
             exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS \"slaDeadline\" TIMESTAMPTZ");
-            exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS slabreached BOOLEAN DEFAULT FALSE");
-            exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS \"slaBreached\" BOOLEAN DEFAULT FALSE");
-            exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS createdat TIMESTAMPTZ DEFAULT NOW()");
-            exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS \"createdAt\" TIMESTAMPTZ DEFAULT NOW()");
-            exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS updatedat TIMESTAMPTZ DEFAULT NOW()");
-            exec(c, "ALTER TABLE " + slug + ".change_requests ADD COLUMN IF NOT EXISTS \"updatedAt\" TIMESTAMPTZ DEFAULT NOW()");
+            exec(c, "ALTER TABLE " + slug
+                    + ".change_requests ADD COLUMN IF NOT EXISTS slabreached BOOLEAN DEFAULT FALSE");
+            exec(c, "ALTER TABLE " + slug
+                    + ".change_requests ADD COLUMN IF NOT EXISTS \"slaBreached\" BOOLEAN DEFAULT FALSE");
+            exec(c, "ALTER TABLE " + slug
+                    + ".change_requests ADD COLUMN IF NOT EXISTS createdat TIMESTAMPTZ DEFAULT NOW()");
+            exec(c, "ALTER TABLE " + slug
+                    + ".change_requests ADD COLUMN IF NOT EXISTS \"createdAt\" TIMESTAMPTZ DEFAULT NOW()");
+            exec(c, "ALTER TABLE " + slug
+                    + ".change_requests ADD COLUMN IF NOT EXISTS updatedat TIMESTAMPTZ DEFAULT NOW()");
+            exec(c, "ALTER TABLE " + slug
+                    + ".change_requests ADD COLUMN IF NOT EXISTS \"updatedAt\" TIMESTAMPTZ DEFAULT NOW()");
             exec(c, "ALTER TABLE " + slug + ".change_requests ALTER COLUMN risk_level DROP NOT NULL");
             exec(c, "ALTER TABLE " + slug + ".change_requests ALTER COLUMN approval_type DROP NOT NULL");
             exec(c, "ALTER TABLE " + slug + ".change_requests ALTER COLUMN approval_locked DROP NOT NULL");
@@ -315,20 +365,24 @@ class CriticalFlowsE2EL1Test {
             exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS \"changeRequest\" UUID");
             exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS userid UUID");
             exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS isrequired BOOLEAN DEFAULT TRUE");
-            exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS \"isRequired\" BOOLEAN DEFAULT TRUE");
+            exec(c, "ALTER TABLE " + slug
+                    + ".cr_approvers ADD COLUMN IF NOT EXISTS \"isRequired\" BOOLEAN DEFAULT TRUE");
             exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS rejectionreason TEXT");
             exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS \"rejectionReason\" TEXT");
             exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS decidedat TIMESTAMPTZ");
             exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS \"decidedAt\" TIMESTAMPTZ");
             exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS isadhoc BOOLEAN DEFAULT FALSE");
             exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS \"isAdHoc\" BOOLEAN DEFAULT FALSE");
-            exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS createdat TIMESTAMPTZ DEFAULT NOW()");
-            exec(c, "ALTER TABLE " + slug + ".cr_approvers ADD COLUMN IF NOT EXISTS \"createdAt\" TIMESTAMPTZ DEFAULT NOW()");
+            exec(c, "ALTER TABLE " + slug
+                    + ".cr_approvers ADD COLUMN IF NOT EXISTS createdat TIMESTAMPTZ DEFAULT NOW()");
+            exec(c, "ALTER TABLE " + slug
+                    + ".cr_approvers ADD COLUMN IF NOT EXISTS \"createdAt\" TIMESTAMPTZ DEFAULT NOW()");
             exec(c, "ALTER TABLE " + slug + ".cr_approvers ALTER COLUMN created_at DROP NOT NULL");
 
             exec(c, "ALTER TABLE " + slug + ".notifications ADD COLUMN IF NOT EXISTS recipientid UUID");
             exec(c, "ALTER TABLE " + slug + ".notifications ADD COLUMN IF NOT EXISTS isread BOOLEAN DEFAULT FALSE");
-            exec(c, "ALTER TABLE " + slug + ".notifications ADD COLUMN IF NOT EXISTS createdat TIMESTAMPTZ DEFAULT NOW()");
+            exec(c, "ALTER TABLE " + slug
+                    + ".notifications ADD COLUMN IF NOT EXISTS createdat TIMESTAMPTZ DEFAULT NOW()");
 
             exec(c, "ALTER TABLE " + slug + ".activity_stream ADD COLUMN IF NOT EXISTS changerequestid UUID");
             exec(c, "ALTER TABLE " + slug + ".activity_stream ADD COLUMN IF NOT EXISTS \"changeRequest\" UUID");
@@ -336,8 +390,10 @@ class CriticalFlowsE2EL1Test {
             exec(c, "ALTER TABLE " + slug + ".activity_stream ADD COLUMN IF NOT EXISTS \"actor\" UUID");
             exec(c, "ALTER TABLE " + slug + ".activity_stream ADD COLUMN IF NOT EXISTS actiontype VARCHAR(100)");
             exec(c, "ALTER TABLE " + slug + ".activity_stream ADD COLUMN IF NOT EXISTS \"actionType\" VARCHAR(100)");
-            exec(c, "ALTER TABLE " + slug + ".activity_stream ADD COLUMN IF NOT EXISTS createdat TIMESTAMPTZ DEFAULT NOW()");
-            exec(c, "ALTER TABLE " + slug + ".activity_stream ADD COLUMN IF NOT EXISTS \"createdAt\" TIMESTAMPTZ DEFAULT NOW()");
+            exec(c, "ALTER TABLE " + slug
+                    + ".activity_stream ADD COLUMN IF NOT EXISTS createdat TIMESTAMPTZ DEFAULT NOW()");
+            exec(c, "ALTER TABLE " + slug
+                    + ".activity_stream ADD COLUMN IF NOT EXISTS \"createdAt\" TIMESTAMPTZ DEFAULT NOW()");
             exec(c, "ALTER TABLE " + slug + ".activity_stream ALTER COLUMN action_type DROP NOT NULL");
             exec(c, "ALTER TABLE " + slug + ".activity_stream ALTER COLUMN change_request_id DROP NOT NULL");
             exec(c, "ALTER TABLE " + slug + ".activity_stream ALTER COLUMN created_at DROP NOT NULL");
@@ -372,16 +428,17 @@ class CriticalFlowsE2EL1Test {
     }
 
     private UUID insertUser(String slug,
-                            String email,
-                            String fullName,
-                            String roleName,
-                            String status,
-                            String rawPassword) throws Exception {
+            String email,
+            String fullName,
+            String roleName,
+            String status,
+            String rawPassword) throws Exception {
         try (Connection c = connection()) {
             UUID roleId = findRoleId(c, slug, roleName);
             UUID userId = UUID.randomUUID();
 
-            String sql = "INSERT INTO " + slug + ".users (id, email, password_hash, passwordhash, \"passwordHash\", full_name, fullname, \"fullName\", role_id, status, created_at, createdat, \"createdAt\", updated_at, updatedat, \"updatedAt\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), NOW(), NOW(), NOW(), NOW())";
+            String sql = "INSERT INTO " + slug
+                    + ".users (id, email, password_hash, passwordhash, \"passwordHash\", full_name, fullname, \"fullName\", role_id, status, created_at, createdat, \"createdAt\", updated_at, updatedat, \"updatedAt\") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), NOW(), NOW(), NOW(), NOW())";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setObject(1, userId);
                 ps.setString(2, email);
@@ -454,8 +511,8 @@ class CriticalFlowsE2EL1Test {
             ps.setString(10, "LINEAR");
             ps.setBoolean(11, false);
             ps.setBoolean(12, false);
-            ps.setArray(13, c.createArrayOf("text", new String[]{"network"}));
-            ps.setArray(14, c.createArrayOf("text", new String[]{"network"}));
+            ps.setArray(13, c.createArrayOf("text", new String[] { "network" }));
+            ps.setArray(14, c.createArrayOf("text", new String[] { "network" }));
             ps.setObject(15, createdById);
             ps.executeUpdate();
         }
@@ -464,7 +521,8 @@ class CriticalFlowsE2EL1Test {
 
     private void insertInviteToken(String slug, UUID userId, String rawToken) throws Exception {
         String tokenHash = sha256Base64(rawToken);
-        String sql = "INSERT INTO " + slug + ".invite_tokens (id, user_id, token_hash, tokenhash, \"tokenHash\", expires_at, expiresat, \"expiresAt\", used) VALUES (?, ?, ?, ?, ?, NOW() + interval '1 hour', NOW() + interval '1 hour', NOW() + interval '1 hour', false)";
+        String sql = "INSERT INTO " + slug
+                + ".invite_tokens (id, user_id, token_hash, tokenhash, \"tokenHash\", expires_at, expiresat, \"expiresAt\", used) VALUES (?, ?, ?, ?, ?, NOW() + interval '1 hour', NOW() + interval '1 hour', NOW() + interval '1 hour', false)";
         try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setObject(1, UUID.randomUUID());
             ps.setObject(2, userId);
@@ -477,7 +535,8 @@ class CriticalFlowsE2EL1Test {
 
     private String sha256Base64(String input) {
         try {
-            byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             return java.util.Base64.getEncoder().encodeToString(hash);
         } catch (Exception e) {
             throw new IllegalStateException("Unable to hash token", e);
@@ -492,9 +551,15 @@ class CriticalFlowsE2EL1Test {
         return DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
     }
 
-    private record LoginPayload(String email, String password) {}
+    private record LoginPayload(String email, String password) {
+    }
 
-    private record AcceptInvitePayload(String token, String fullName, String password) {}
+    private record AcceptInvitePayload(String token, String fullName, String password) {
+    }
 
-    private record AddApproverPayload(String userId, boolean isRequired) {}
+    private record AddApproverPayload(String userId, boolean isRequired) {
+    }
+
+    private record CreateGroupPayload(String name, String description, java.util.List<UUID> memberIds) {
+    }
 }
