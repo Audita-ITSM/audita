@@ -204,10 +204,16 @@ Important backend variables:
 
 Important frontend variables:
 
-| Variable               | Purpose                                          |
-| ---------------------- | ------------------------------------------------ |
-| NUXT_PUBLIC_API_BASE   | Browser-visible API base path or URL             |
-| NUXT_API_INTERNAL_BASE | Internal server-side API target for proxy routes |
+| Variable               | Purpose                                                                                                                                                                                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NUXT_PUBLIC_API_BASE   | Public base URL used by browser-side direct calls. For Cloudflare Pages with a separate backend deployment, set this to your backend public URL (for example, https://api.example.com). If you route browser API traffic through same-origin proxy paths only, this can be empty. |
+| NUXT_API_INTERNAL_BASE | Upstream target used by server-side proxy routes at /api/\*\*. In split Cloudflare deployment, set this to your backend public URL (for example, https://api.example.com). Do not use Docker-only hosts like http://api:8080 outside Docker networks.                             |
+
+For Cloudflare Pages + Workers split deployment:
+
+- Set `NUXT_API_INTERNAL_BASE` to your Worker/API public origin.
+- Set `NUXT_PUBLIC_API_BASE` to the same API origin unless you intentionally keep browser traffic same-origin via frontend proxy only.
+- Ensure backend `CORS_ALLOWED_ORIGINS` includes your Pages domain.
 
 ## Versioning and release process
 
