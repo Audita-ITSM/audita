@@ -4,6 +4,7 @@ import io.audita.domain.model.UserStatus;
 import io.audita.infrastructure.persistence.entity.GroupMemberEntity;
 import io.audita.infrastructure.persistence.entity.GroupMemberId;
 import io.audita.infrastructure.persistence.entity.UserEntity;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,6 +19,7 @@ import java.util.UUID;
 @Repository
 public interface GroupMemberRepository extends JpaRepository<GroupMemberEntity, GroupMemberId> {
 
+    @EntityGraph(attributePaths = {"user", "user.role", "user.roles"})
     @Query("SELECT m FROM GroupMemberEntity m WHERE m.group.id = :groupId")
     Page<GroupMemberEntity> findByGroupId(@Param("groupId") UUID groupId, Pageable pageable);
 
