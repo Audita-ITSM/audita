@@ -3,30 +3,28 @@ name: audita
 services:
   # ── PostgreSQL ──
   db:
-    image: postgres:18.3-alpine
+    image: dhi.io/postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USERNAME}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: ${TIMEZONE}
     volumes:
       - db_data:/var/lib/postgresql
     ports:
-      - "127.0.0.1:7432:5432"
+      - "7432:5432"
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "PGPASSWORD=${DB_PASSWORD} psql -U ${DB_USERNAME} -d ${DB_NAME} -h localhost -p 5432 -c 'SELECT 1'",
-        ]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME}"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
     deploy:
       resources:
         limits:
-          cpus: "2.0"
-          memory: 2G
+          cpus: "0.50"
+          memory: 1G
         reservations:
           cpus: "0.25"
           memory: 256M
@@ -47,13 +45,15 @@ services:
 
   # ── Spring Boot API ──
   api:
-    image: skylarng89/audita-api:1.0.0
+    image: skylarng89/audita-api:${IMAGE_TAG}
     restart: unless-stopped
-    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    user: "${UID}:${GID}"
     depends_on:
       db:
         condition: service_healthy
     environment:
+      TZ: ${TIMEZONE}
+      JAVA_OPTS: ${JAVA_OPTS}
       DATABASE_URL: ${DB_URL}
       DATABASE_USERNAME: ${DB_USERNAME}
       DATABASE_PASSWORD: ${DB_PASSWORD}
@@ -92,6 +92,7 @@ services:
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE}
       AUDITA_AUTH_REFRESH_COOKIE_ENCRYPTION_KEY: ${AUDITA_AUTH_REFRESH_COOKIE_ENCRYPTION_KEY}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      AUDIT_EXPORT_STORAGE_PATH: ${AUDIT_EXPORT_STORAGE_PATH}
       LOG_LEVEL_ROOT: ${LOG_LEVEL_ROOT}
       LOG_LEVEL_APP: ${LOG_LEVEL_APP}
       LOG_LEVEL_FLYWAY: ${LOG_LEVEL_FLYWAY}
@@ -104,11 +105,17 @@ services:
       - ./uploads:/tmp/uploads
     ports:
       - "7080:8080"
+    healthcheck:
+      test:
+        ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     deploy:
       resources:
         limits:
-          cpus: "2.0"
-          memory: 2G
+          cpus: "0.50"
+          memory: 1G
         reservations:
           cpus: "0.25"
           memory: 256M
@@ -126,45 +133,26 @@ services:
       - SETGID
     security_opt:
       - no-new-privileges:true
-    # Healthcheck: the hardened JVM image has no shell, curl, or wget.
-    # API health should be monitored at the orchestrator level (Kubernetes,
-    # Docker Swarm, Nomad) via the actuator /actuator/health endpoint.
-    # Docker compose native healthcheck is not feasible with this image.
 
   # ── Nuxt 3 Frontend ──
   web:
-    build:
-      context: ./audita-web
-      dockerfile: Dockerfile
-    image: skylarng89/audita-web:1.0.0
+    image: skylarng89/audita-web:${IMAGE_TAG}
     restart: unless-stopped
     depends_on:
-      api:
-        condition: service_started
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "node",
-          "-e",
-          "require('http').get('http://localhost:3000/', function(r){process.exit(r.statusCode===200?0:1)}).on('error', function(){process.exit(1)})",
-        ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
+      - api
     environment:
+      TZ: ${TIMEZONE}
+      NODE_ENV: ${NODE_ENV}
       NUXT_PUBLIC_API_BASE: ${APP_BASE_PATH}
       NUXT_API_INTERNAL_BASE: ${APP_INTERNAL_BASE_PATH}
-      NUXT_PUBLIC_APP_VERSION: ${APP_VERSION:-latest}
       NUXT_SETUP_TOKEN: ${BOOTSTRAP_SETUP_TOKEN}
     ports:
-      - "7001:3000"
+      - "7000:3000"
     deploy:
       resources:
         limits:
-          cpus: "2.0"
-          memory: 2G
+          cpus: "0.50"
+          memory: 1G
         reservations:
           cpus: "0.25"
           memory: 256M
