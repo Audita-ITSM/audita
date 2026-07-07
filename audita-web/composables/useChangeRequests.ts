@@ -243,10 +243,9 @@ export function useChangeRequests() {
     query: string,
     limit = 10,
   ): Promise<ChangeRequestSearchResult[]> {
-    return api<ChangeRequestSearchResult[]>(
-      "/api/v1/change-requests/search",
-      { query: { query, limit } },
-    );
+    return api<ChangeRequestSearchResult[]>("/api/v1/change-requests/search", {
+      query: { query, limit },
+    });
   }
 
   async function getLinkedRequests(id: string): Promise<string[]> {
@@ -264,16 +263,13 @@ export function useChangeRequests() {
   }
 
   async function markComplete(requestId: string): Promise<ChangeRequest> {
-    return api<ChangeRequest>(
-      `/api/v1/change-requests/${requestId}/complete`,
-      { method: "POST" },
-    );
+    return api<ChangeRequest>(`/api/v1/change-requests/${requestId}/complete`, {
+      method: "POST",
+    });
   }
 
   async function getDeployment(requestId: string): Promise<Deployment> {
-    return api<Deployment>(
-      `/api/v1/change-requests/${requestId}/deployment`,
-    );
+    return api<Deployment>(`/api/v1/change-requests/${requestId}/deployment`);
   }
 
   async function approveDeployment(requestId: string): Promise<void> {
@@ -335,7 +331,9 @@ export function useChangeRequests() {
   }
 
   async function listUatApprovers(requestId: string): Promise<UatApprover[]> {
-    return api<UatApprover[]>(`/api/v1/change-requests/${requestId}/uat/approvers`);
+    return api<UatApprover[]>(
+      `/api/v1/change-requests/${requestId}/uat/approvers`,
+    );
   }
 
   async function approveUat(requestId: string): Promise<void> {
@@ -361,7 +359,10 @@ export function useChangeRequests() {
     return api<Comment[]>(`/api/v1/change-requests/${requestId}/uat/comments`);
   }
 
-  async function postUatComment(requestId: string, body: string): Promise<Comment> {
+  async function postUatComment(
+    requestId: string,
+    body: string,
+  ): Promise<Comment> {
     return api<Comment>(`/api/v1/change-requests/${requestId}/uat/comments`, {
       method: "POST",
       body: { body },
@@ -369,24 +370,36 @@ export function useChangeRequests() {
   }
 
   async function listDeploymentComments(requestId: string): Promise<Comment[]> {
-    return api<Comment[]>(`/api/v1/change-requests/${requestId}/deployment/comments`);
+    return api<Comment[]>(
+      `/api/v1/change-requests/${requestId}/deployment/comments`,
+    );
   }
 
-  async function postDeploymentComment(requestId: string, body: string): Promise<Comment> {
-    return api<Comment>(`/api/v1/change-requests/${requestId}/deployment/comments`, {
-      method: "POST",
-      body: { body },
-    });
+  async function postDeploymentComment(
+    requestId: string,
+    body: string,
+  ): Promise<Comment> {
+    return api<Comment>(
+      `/api/v1/change-requests/${requestId}/deployment/comments`,
+      {
+        method: "POST",
+        body: { body },
+      },
+    );
   }
 
   async function listWatchers(id: string): Promise<CrWatcher[]> {
     return api<CrWatcher[]>(`/api/v1/change-requests/${id}/watchers`);
   }
 
-  async function addWatchers(id: string, userIds: string[]): Promise<CrWatcher[]> {
+  async function addWatchers(
+    id: string,
+    userIds: string[],
+    groupIds: string[] = [],
+  ): Promise<CrWatcher[]> {
     return api<CrWatcher[]>(`/api/v1/change-requests/${id}/watchers`, {
       method: "POST",
-      body: { userIds },
+      body: { userIds, groupIds },
     });
   }
 
@@ -396,7 +409,10 @@ export function useChangeRequests() {
     });
   }
 
-  async function promoteWatcher(id: string, userId: string): Promise<CrApprover> {
+  async function promoteWatcher(
+    id: string,
+    userId: string,
+  ): Promise<CrApprover> {
     return api<CrApprover>(
       `/api/v1/change-requests/${id}/watchers/${userId}/promote`,
       { method: "POST" },
@@ -422,10 +438,11 @@ export function useChangeRequests() {
   async function addUatWatchers(
     requestId: string,
     userIds: string[],
+    groupIds: string[] = [],
   ): Promise<UatWatcher[]> {
     return api<UatWatcher[]>(
       `/api/v1/change-requests/${requestId}/uat/watchers`,
-      { method: "POST", body: { userIds } },
+      { method: "POST", body: { userIds, groupIds } },
     );
   }
 
@@ -433,10 +450,9 @@ export function useChangeRequests() {
     requestId: string,
     userId: string,
   ): Promise<void> {
-    await api(
-      `/api/v1/change-requests/${requestId}/uat/watchers/${userId}`,
-      { method: "DELETE" },
-    );
+    await api(`/api/v1/change-requests/${requestId}/uat/watchers/${userId}`, {
+      method: "DELETE",
+    });
   }
 
   async function promoteUatWatcher(

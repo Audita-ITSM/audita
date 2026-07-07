@@ -12,6 +12,7 @@ public record TenantAdminSettingsResponse(
                 WorkflowDefaults workflowDefaults,
                 SlaDefaults slaDefaults,
                 AutoApproverDefaults autoApproverDefaults,
+                AutoWatcherDefaults autoWatcherDefaults,
                 AuditDefaults auditDefaults,
                 boolean sampleDataImported) {
         public record OrganizationProfile(
@@ -49,6 +50,11 @@ public record TenantAdminSettingsResponse(
         }
 
         public record AutoApproverDefaults(
+                        List<UUID> userIds,
+                        List<UUID> groupIds) {
+        }
+
+        public record AutoWatcherDefaults(
                         List<UUID> userIds,
                         List<UUID> groupIds) {
         }

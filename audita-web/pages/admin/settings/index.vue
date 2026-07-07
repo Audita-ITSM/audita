@@ -1,6 +1,8 @@
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div>
         <p
           class="text-xs font-semibold uppercase tracking-[0.16em] text-primary/70 mb-1"
@@ -70,11 +72,7 @@
           </div>
           <div>
             <label class="field-label" for="org-timezone">Time Zone</label>
-            <select
-              id="org-timezone"
-              class="input"
-              v-model="settings.timezone"
-            >
+            <select id="org-timezone" class="input" v-model="settings.timezone">
               <option
                 v-for="timezone in timezoneOptions"
                 :key="timezone"
@@ -189,9 +187,99 @@
       </div>
     </section>
 
+    <section class="card p-5 shadow-card-hover space-y-4">
+      <h2 class="text-lg font-semibold">Default Watcher Sources</h2>
+      <p class="text-sm text-muted">
+        Configure users and groups automatically added as watchers when a change
+        request or UAT is created.
+      </p>
+
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div class="space-y-2">
+          <label class="field-label" for="default-watcher-users">Users</label>
+          <input
+            id="default-watcher-users"
+            v-model="watcherUserSearchQuery"
+            type="text"
+            class="input"
+            placeholder="Search by user name or email"
+            @input="searchUsersForAutoWatchers"
+          />
+          <div
+            v-if="watcherUserSearchResults.length"
+            class="max-h-40 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)]"
+          >
+            <button
+              v-for="candidate in watcherUserSearchResults"
+              :key="candidate.id"
+              type="button"
+              class="w-full px-3 py-2 text-left text-sm hover:bg-surface-container-low dark:hover:bg-[var(--c-surface)] border-b border-border/60 last:border-b-0 dark:border-[var(--c-border)]/60"
+              @click="addAutoWatcherUser(candidate)"
+            >
+              <p class="font-medium">{{ candidate.label }}</p>
+              <p class="text-xs text-muted">{{ candidate.secondary }}</p>
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="userId in settings.autoWatcherDefaults.userIds"
+              :key="userId"
+              type="button"
+              class="rounded-full bg-primary/10 px-3 py-1 text-xs text-primary"
+              @click="removeAutoWatcherUser(userId)"
+            >
+              {{ selectedAutoWatcherUsers[userId]?.label ?? userId }} ×
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="field-label" for="default-watcher-groups">Groups</label>
+          <input
+            id="default-watcher-groups"
+            v-model="watcherGroupSearchQuery"
+            type="text"
+            class="input"
+            placeholder="Search by group name"
+            @input="searchGroupsForAutoWatchers"
+          />
+          <div
+            v-if="watcherGroupSearchResults.length"
+            class="max-h-40 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)]"
+          >
+            <button
+              v-for="candidate in watcherGroupSearchResults"
+              :key="candidate.id"
+              type="button"
+              class="w-full px-3 py-2 text-left text-sm hover:bg-surface-container-low dark:hover:bg-[var(--c-surface)] border-b border-border/60 last:border-b-0 dark:border-[var(--c-border)]/60"
+              @click="addAutoWatcherGroup(candidate)"
+            >
+              <p class="font-medium">{{ candidate.label }}</p>
+              <p class="text-xs text-muted">{{ candidate.secondary }}</p>
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="groupId in settings.autoWatcherDefaults.groupIds"
+              :key="groupId"
+              type="button"
+              class="rounded-full bg-secondary/20 px-3 py-1 text-xs text-on-surface"
+              @click="removeAutoWatcherGroup(groupId)"
+            >
+              {{ selectedAutoWatcherGroups[groupId]?.label ?? groupId }} ×
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <AdminSettingsWorkflow
       :model-value="settings.workflowDefaults"
-      @update:approval-type-default="settings.workflowDefaults.approvalTypeDefault = $event as 'LINEAR' | 'NON_LINEAR'"
+      @update:approval-type-default="
+        settings.workflowDefaults.approvalTypeDefault = $event as
+          | 'LINEAR'
+          | 'NON_LINEAR'
+      "
     />
 
     <section class="card p-5 shadow-card-hover space-y-4">
@@ -290,23 +378,60 @@
       <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
         <div>
           <label class="field-label" for="sla-low">Low (hours)</label>
-          <input id="sla-low" v-model.number="settings.slaDefaults.lowHours" type="number" min="1" max="720" class="input" />
+          <input
+            id="sla-low"
+            v-model.number="settings.slaDefaults.lowHours"
+            type="number"
+            min="1"
+            max="720"
+            class="input"
+          />
         </div>
         <div>
           <label class="field-label" for="sla-medium">Medium (hours)</label>
-          <input id="sla-medium" v-model.number="settings.slaDefaults.mediumHours" type="number" min="1" max="720" class="input" />
+          <input
+            id="sla-medium"
+            v-model.number="settings.slaDefaults.mediumHours"
+            type="number"
+            min="1"
+            max="720"
+            class="input"
+          />
         </div>
         <div>
           <label class="field-label" for="sla-high">High (hours)</label>
-          <input id="sla-high" v-model.number="settings.slaDefaults.highHours" type="number" min="1" max="720" class="input" />
+          <input
+            id="sla-high"
+            v-model.number="settings.slaDefaults.highHours"
+            type="number"
+            min="1"
+            max="720"
+            class="input"
+          />
         </div>
         <div>
           <label class="field-label" for="sla-critical">Critical (hours)</label>
-          <input id="sla-critical" v-model.number="settings.slaDefaults.criticalHours" type="number" min="1" max="720" class="input" />
+          <input
+            id="sla-critical"
+            v-model.number="settings.slaDefaults.criticalHours"
+            type="number"
+            min="1"
+            max="720"
+            class="input"
+          />
         </div>
         <div>
-          <label class="field-label" for="sla-warning">Warning Before (hours)</label>
-          <input id="sla-warning" v-model.number="settings.slaDefaults.warningBeforeHours" type="number" min="1" max="168" class="input" />
+          <label class="field-label" for="sla-warning"
+            >Warning Before (hours)</label
+          >
+          <input
+            id="sla-warning"
+            v-model.number="settings.slaDefaults.warningBeforeHours"
+            type="number"
+            min="1"
+            max="168"
+            class="input"
+          />
         </div>
       </div>
     </section>
@@ -317,7 +442,9 @@
         Configure how long emailed audit export download links stay valid.
       </p>
       <div class="mt-4 max-w-sm">
-        <label class="field-label" for="audit-export-expiry-hours">Export link expiry (hours)</label>
+        <label class="field-label" for="audit-export-expiry-hours"
+          >Export link expiry (hours)</label
+        >
         <input
           id="audit-export-expiry-hours"
           v-model.number="settings.auditDefaults.exportLinkExpiryHours"
@@ -424,9 +551,9 @@
     <section class="card p-5 shadow-card-hover">
       <h2 class="text-lg font-semibold">Sample Data</h2>
       <p class="text-sm text-muted mt-0.5">
-        Import demo data to explore the application with realistic change requests,
-        users, and activity. Sample data can be removed at any time without
-        affecting real data.
+        Import demo data to explore the application with realistic change
+        requests, users, and activity. Sample data can be removed at any time
+        without affecting real data.
       </p>
 
       <div class="mt-4">
@@ -438,7 +565,9 @@
               class="inline-block h-2 w-2 rounded-full bg-green-500"
               aria-hidden="true"
             ></span>
-            <span class="text-sm font-medium text-green-800 dark:text-green-300">
+            <span
+              class="text-sm font-medium text-green-800 dark:text-green-300"
+            >
               Sample data is currently imported.
             </span>
           </div>
@@ -492,9 +621,9 @@
       <div class="space-y-4">
         <p v-if="sampleDataAction === 'import'" class="text-sm text-muted">
           This will create demo data including 8 users (password:
-          <strong>Password@2026</strong>), 4 groups, 15 change requests,
-          custom fields, comments, and activity stream entries. Are you sure you
-          want to proceed?
+          <strong>Password@2026</strong>), 4 groups, 15 change requests, custom
+          fields, comments, and activity stream entries. Are you sure you want
+          to proceed?
         </p>
         <p v-else class="text-sm text-muted">
           This will permanently remove all sample data from your organization.
@@ -573,7 +702,10 @@
             placeholder="Option A&#10;Option B&#10;Option C"
           />
         </div>
-        <div v-if="cfForm.fieldType === 'NUMBER'" class="grid grid-cols-2 gap-3">
+        <div
+          v-if="cfForm.fieldType === 'NUMBER'"
+          class="grid grid-cols-2 gap-3"
+        >
           <div>
             <label class="field-label" for="cf-min-value">Min Value</label>
             <input
@@ -669,8 +801,7 @@
 </template>
 
 <script setup lang="ts">
-import type { CustomFieldDefinition } from "~/types";
-import type { ApproverCandidate } from "~/types";
+import type { ApproverCandidate, CustomFieldDefinition } from "~/types";
 import {
   buildSettingsPatchPayload,
   createSettingsSnapshot,
@@ -728,6 +859,10 @@ interface TenantAdminSettingsResponse {
     userIds: string[];
     groupIds: string[];
   };
+  autoWatcherDefaults: {
+    userIds: string[];
+    groupIds: string[];
+  };
   auditDefaults: {
     exportLinkExpiryHours: number;
   };
@@ -782,6 +917,10 @@ const settings = reactive({
     userIds: [] as string[],
     groupIds: [] as string[],
   },
+  autoWatcherDefaults: {
+    userIds: [] as string[],
+    groupIds: [] as string[],
+  },
   auditDefaults: {
     exportLinkExpiryHours: 24,
   },
@@ -789,10 +928,16 @@ const settings = reactive({
 
 const selectedAutoApproverUsers = ref<Record<string, { label: string }>>({});
 const selectedAutoApproverGroups = ref<Record<string, { label: string }>>({});
+const selectedAutoWatcherUsers = ref<Record<string, { label: string }>>({});
+const selectedAutoWatcherGroups = ref<Record<string, { label: string }>>({});
 const userSearchQuery = ref("");
 const groupSearchQuery = ref("");
 const userSearchResults = ref<ApproverCandidate[]>([]);
 const groupSearchResults = ref<ApproverCandidate[]>([]);
+const watcherUserSearchQuery = ref("");
+const watcherGroupSearchQuery = ref("");
+const watcherUserSearchResults = ref<ApproverCandidate[]>([]);
+const watcherGroupSearchResults = ref<ApproverCandidate[]>([]);
 
 const isDirty = computed(() => {
   return isSettingsDirty(
@@ -805,6 +950,7 @@ const isDirty = computed(() => {
     settings.workflowDefaults,
     settings.slaDefaults,
     settings.autoApproverDefaults,
+    settings.autoWatcherDefaults,
     settings.auditDefaults,
   );
 });
@@ -834,8 +980,34 @@ async function hydrateAutoApproverLabels() {
     }),
   );
 
+  const watcherUserPairs = await Promise.all(
+    settings.autoWatcherDefaults.userIds.map(async (userId) => {
+      try {
+        const user = await api<UserLookupResponse>(`/api/v1/users/${userId}`);
+        return [userId, { label: `${user.fullName} (${user.email})` }] as const;
+      } catch {
+        return [userId, { label: userId }] as const;
+      }
+    }),
+  );
+
+  const watcherGroupPairs = await Promise.all(
+    settings.autoWatcherDefaults.groupIds.map(async (groupId) => {
+      try {
+        const group = await api<GroupLookupResponse>(
+          `/api/v1/groups/${groupId}`,
+        );
+        return [groupId, { label: group.name }] as const;
+      } catch {
+        return [groupId, { label: groupId }] as const;
+      }
+    }),
+  );
+
   selectedAutoApproverUsers.value = Object.fromEntries(userPairs);
   selectedAutoApproverGroups.value = Object.fromEntries(groupPairs);
+  selectedAutoWatcherUsers.value = Object.fromEntries(watcherUserPairs);
+  selectedAutoWatcherGroups.value = Object.fromEntries(watcherGroupPairs);
 }
 
 async function loadSettings() {
@@ -874,6 +1046,10 @@ async function loadSettings() {
       response.autoApproverDefaults?.userIds ?? [];
     settings.autoApproverDefaults.groupIds =
       response.autoApproverDefaults?.groupIds ?? [];
+    settings.autoWatcherDefaults.userIds =
+      response.autoWatcherDefaults?.userIds ?? [];
+    settings.autoWatcherDefaults.groupIds =
+      response.autoWatcherDefaults?.groupIds ?? [];
     settings.auditDefaults.exportLinkExpiryHours =
       response.auditDefaults?.exportLinkExpiryHours ?? 24;
     setSampleDataImported(response.sampleDataImported ?? false);
@@ -887,6 +1063,7 @@ async function loadSettings() {
       settings.workflowDefaults,
       settings.slaDefaults,
       settings.autoApproverDefaults,
+      settings.autoWatcherDefaults,
       settings.auditDefaults,
     );
   } catch (error: unknown) {
@@ -927,6 +1104,7 @@ async function saveSettings() {
         settings.workflowDefaults,
         settings.slaDefaults,
         settings.autoApproverDefaults,
+        settings.autoWatcherDefaults,
         settings.auditDefaults,
       ),
     });
@@ -934,7 +1112,8 @@ async function saveSettings() {
     settings.slaDefaults.mediumHours = patched.slaDefaults.mediumHours;
     settings.slaDefaults.highHours = patched.slaDefaults.highHours;
     settings.slaDefaults.criticalHours = patched.slaDefaults.criticalHours;
-    settings.slaDefaults.warningBeforeHours = patched.slaDefaults.warningBeforeHours;
+    settings.slaDefaults.warningBeforeHours =
+      patched.slaDefaults.warningBeforeHours;
     setTenantTimezone(normalizedTimezone);
     settingsSnapshot.value = createSettingsSnapshot(
       {
@@ -945,6 +1124,7 @@ async function saveSettings() {
       settings.workflowDefaults,
       settings.slaDefaults,
       settings.autoApproverDefaults,
+      settings.autoWatcherDefaults,
       settings.auditDefaults,
     );
   } catch (error: unknown) {
@@ -1017,6 +1197,68 @@ function removeAutoApproverGroup(groupId: string) {
   settings.autoApproverDefaults.groupIds =
     settings.autoApproverDefaults.groupIds.filter((id) => id !== groupId);
   delete selectedAutoApproverGroups.value[groupId];
+}
+
+async function searchUsersForAutoWatchers() {
+  const query = watcherUserSearchQuery.value.trim();
+  if (!query) {
+    watcherUserSearchResults.value = [];
+    return;
+  }
+
+  const candidates = await searchApproverCandidates(query, 12);
+  watcherUserSearchResults.value = candidates.filter(
+    (candidate) => candidate.kind === "USER",
+  );
+}
+
+async function searchGroupsForAutoWatchers() {
+  const query = watcherGroupSearchQuery.value.trim();
+  if (!query) {
+    watcherGroupSearchResults.value = [];
+    return;
+  }
+
+  const candidates = await searchApproverCandidates(query, 12);
+  watcherGroupSearchResults.value = candidates.filter(
+    (candidate) => candidate.kind === "GROUP",
+  );
+}
+
+function addAutoWatcherUser(candidate: ApproverCandidate) {
+  if (settings.autoWatcherDefaults.userIds.includes(candidate.id)) {
+    return;
+  }
+  settings.autoWatcherDefaults.userIds.push(candidate.id);
+  selectedAutoWatcherUsers.value[candidate.id] = {
+    label: `${candidate.label} (${candidate.secondary ?? ""})`.trim(),
+  };
+  watcherUserSearchQuery.value = "";
+  watcherUserSearchResults.value = [];
+}
+
+function addAutoWatcherGroup(candidate: ApproverCandidate) {
+  if (settings.autoWatcherDefaults.groupIds.includes(candidate.id)) {
+    return;
+  }
+  settings.autoWatcherDefaults.groupIds.push(candidate.id);
+  selectedAutoWatcherGroups.value[candidate.id] = {
+    label: candidate.label,
+  };
+  watcherGroupSearchQuery.value = "";
+  watcherGroupSearchResults.value = [];
+}
+
+function removeAutoWatcherUser(userId: string) {
+  settings.autoWatcherDefaults.userIds =
+    settings.autoWatcherDefaults.userIds.filter((id) => id !== userId);
+  delete selectedAutoWatcherUsers.value[userId];
+}
+
+function removeAutoWatcherGroup(groupId: string) {
+  settings.autoWatcherDefaults.groupIds =
+    settings.autoWatcherDefaults.groupIds.filter((id) => id !== groupId);
+  delete selectedAutoWatcherGroups.value[groupId];
 }
 
 onMounted(loadSettings);
@@ -1110,7 +1352,12 @@ function closeCfModal() {
 async function saveCfField() {
   cfSaving.value = true;
   cfSaveError.value = "";
-  if (cfForm.fieldType === "NUMBER" && cfForm.minValue != null && cfForm.maxValue != null && cfForm.minValue > cfForm.maxValue) {
+  if (
+    cfForm.fieldType === "NUMBER" &&
+    cfForm.minValue != null &&
+    cfForm.maxValue != null &&
+    cfForm.minValue > cfForm.maxValue
+  ) {
     cfSaveError.value = "Min value must be less than or equal to max value.";
     cfSaving.value = false;
     return;

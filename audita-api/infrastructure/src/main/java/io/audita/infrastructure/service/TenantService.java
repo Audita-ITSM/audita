@@ -58,6 +58,8 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
     private static final String SLA_WARNING_BEFORE_HOURS_KEY = "sla.warning_before_hours";
     private static final String WORKFLOW_DEFAULT_APPROVER_USER_IDS_KEY = "workflow.default_approver_user_ids";
     private static final String WORKFLOW_DEFAULT_APPROVER_GROUP_IDS_KEY = "workflow.default_approver_group_ids";
+    private static final String WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY = "workflow.default_watcher_user_ids";
+    private static final String WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY = "workflow.default_watcher_group_ids";
     private static final String ORG_PRIMARY_CONTACT_EMAIL_KEY = "org.primary_contact_email";
     private static final String ORG_TIMEZONE_KEY = "org.timezone";
     private static final String AUDIT_EXPORT_LINK_EXPIRY_HOURS_KEY = "audit.export_link_expiry_hours";
@@ -152,8 +154,12 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
         AutoApproverDefaults autoApproverDefaults = new AutoApproverDefaults(
                 readUuidListSetting(WORKFLOW_DEFAULT_APPROVER_USER_IDS_KEY),
                 readUuidListSetting(WORKFLOW_DEFAULT_APPROVER_GROUP_IDS_KEY));
+        AutoWatcherDefaults autoWatcherDefaults = new AutoWatcherDefaults(
+                readUuidListSetting(WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY),
+                readUuidListSetting(WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY));
         AuditDefaults auditDefaults = new AuditDefaults(readIntSetting(AUDIT_EXPORT_LINK_EXPIRY_HOURS_KEY, 24));
-        return new TenantSettings(profile, workflowDefaults, slaDefaults, autoApproverDefaults, auditDefaults);
+        return new TenantSettings(profile, workflowDefaults, slaDefaults, autoApproverDefaults, autoWatcherDefaults,
+                auditDefaults);
     }
 
     @Override
@@ -201,6 +207,13 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
         getTenantBySlug(tenantSlug);
         saveSetting(WORKFLOW_DEFAULT_APPROVER_USER_IDS_KEY, writeUuidListSetting(autoApproverDefaults.userIds()));
         saveSetting(WORKFLOW_DEFAULT_APPROVER_GROUP_IDS_KEY, writeUuidListSetting(autoApproverDefaults.groupIds()));
+    }
+
+    @Override
+    public void updateAutoWatcherDefaults(String tenantSlug, AutoWatcherDefaults autoWatcherDefaults) {
+        getTenantBySlug(tenantSlug);
+        saveSetting(WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY, writeUuidListSetting(autoWatcherDefaults.userIds()));
+        saveSetting(WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY, writeUuidListSetting(autoWatcherDefaults.groupIds()));
     }
 
     @Override
@@ -297,7 +310,8 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
 
         String normalisedSlug = slug.toLowerCase().replaceAll("[^a-z0-9-]", "-");
         String normalisedSubdomain = (subdomain != null && !subdomain.isBlank())
-                ? subdomain.trim().toLowerCase(Locale.ROOT) : null;
+                ? subdomain.trim().toLowerCase(Locale.ROOT)
+                : null;
 
         if (normalisedSubdomain != null && tenantRepository.existsBySubdomain(normalisedSubdomain)) {
             throw new DomainNotPermittedException("SUBDOMAIN_TAKEN",
@@ -306,7 +320,8 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
 
         // 1. Persist tenant record in public schema
         TenantEntity tenant = tenantRepository.save(new TenantEntity(orgName, normalisedSlug, normalisedSubdomain));
-        log.info("Single-tenant setup: tenant created id={} slug={} subdomain={}", tenant.getId(), normalisedSlug, normalisedSubdomain);
+        log.info("Single-tenant setup: tenant created id={} slug={} subdomain={}", tenant.getId(), normalisedSlug,
+                normalisedSubdomain);
 
         // 2. Run per-tenant Flyway migrations
         flywayTenantMigrator.migrate(normalisedSlug);

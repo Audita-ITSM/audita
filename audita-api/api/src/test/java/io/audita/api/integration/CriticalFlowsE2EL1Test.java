@@ -210,6 +210,127 @@ class CriticalFlowsE2EL1Test {
         assertThat(body.get("content").get(0).get("roleName").asText()).isNotBlank();
     }
 
+    @Test
+    void tenant_cr_submit_auto_adds_default_watchers_from_users_and_groups_e2e() throws Exception {
+        String slug = uniqueSlug("e2edwcr");
+        setupTenantSchema(slug);
+        insertTenant(slug);
+
+        String adminEmail = "dwcr-admin." + slug + "@audita.test";
+        String requesterEmail = "dwcr-requester." + slug + "@audita.test";
+        String approverEmail = "dwcr-approver." + slug + "@audita.test";
+        String defaultWatcherEmail = "dwcr-watcher-user." + slug + "@audita.test";
+        String groupWatcherEmail = "dwcr-watcher-group." + slug + "@audita.test";
+        String password = "StrongPass1!A";
+
+        insertUser(slug, adminEmail, "DWCR Admin", "ADMIN", "ACTIVE", password);
+        insertUser(slug, requesterEmail, "DWCR Requester", "REQUESTER", "ACTIVE", password);
+        UUID approverId = insertUser(slug, approverEmail, "DWCR Approver", "REQUESTER", "ACTIVE", password);
+        UUID watcherUserId = insertUser(slug, defaultWatcherEmail, "DWCR Watcher User", "REQUESTER", "ACTIVE",
+                password);
+        UUID watcherGroupMemberId = insertUser(slug, groupWatcherEmail, "DWCR Watcher Group", "REQUESTER",
+                "ACTIVE", password);
+
+        String adminToken = accessToken(login(slug, adminEmail, password));
+        String requesterToken = accessToken(login(slug, requesterEmail, password));
+
+        UUID watcherGroupId = createGroup(slug, adminToken, "DWCR Default Watchers", watcherGroupMemberId);
+        patchWatcherDefaults(slug, adminToken, approverId, watcherUserId, watcherGroupId);
+
+        String crId = createChangeRequest(
+                slug,
+                requesterToken,
+                "Default watcher CR",
+                "Validate watcher defaults on submit",
+                "APPROVAL_ONLY");
+
+        HttpResponse<String> submit = postJson("/api/v1/change-requests/" + crId + "/submit", slug, "{}",
+                requesterToken, null);
+        assertThat(submit.statusCode())
+                .withFailMessage("Submit CR failed: status=%s body=%s", submit.statusCode(), submit.body())
+                .isEqualTo(200);
+
+        HttpResponse<String> watchers = get("/api/v1/change-requests/" + crId + "/watchers", slug, requesterToken);
+        assertThat(watchers.statusCode())
+                .withFailMessage("List CR watchers failed: status=%s body=%s", watchers.statusCode(), watchers.body())
+                .isEqualTo(200);
+
+        JsonNode watchersBody = objectMapper.readTree(watchers.body());
+        assertThat(watchersBody.isArray()).isTrue();
+        java.util.List<String> watcherUserIds = new java.util.ArrayList<>();
+        watchersBody.forEach(node -> watcherUserIds.add(node.get("userId").asText()));
+        assertThat(watcherUserIds).contains(watcherUserId.toString(), watcherGroupMemberId.toString());
+    }
+
+    @Test
+    void tenant_uat_create_auto_adds_default_watchers_from_users_and_groups_e2e() throws Exception {
+        String slug = uniqueSlug("e2edwuat");
+        setupTenantSchema(slug);
+        insertTenant(slug);
+
+        String adminEmail = "dwuat-admin." + slug + "@audita.test";
+        String requesterEmail = "dwuat-requester." + slug + "@audita.test";
+        String approverEmail = "dwuat-approver." + slug + "@audita.test";
+        String defaultWatcherEmail = "dwuat-watcher-user." + slug + "@audita.test";
+        String groupWatcherEmail = "dwuat-watcher-group." + slug + "@audita.test";
+        String password = "StrongPass1!A";
+
+        insertUser(slug, adminEmail, "DWUAT Admin", "ADMIN", "ACTIVE", password);
+        insertUser(slug, requesterEmail, "DWUAT Requester", "REQUESTER", "ACTIVE", password);
+        UUID approverId = insertUser(slug, approverEmail, "DWUAT Approver", "REQUESTER", "ACTIVE", password);
+        UUID watcherUserId = insertUser(slug, defaultWatcherEmail, "DWUAT Watcher User", "REQUESTER", "ACTIVE",
+                password);
+        UUID watcherGroupMemberId = insertUser(slug, groupWatcherEmail, "DWUAT Watcher Group", "REQUESTER",
+                "ACTIVE", password);
+
+        String adminToken = accessToken(login(slug, adminEmail, password));
+        String requesterToken = accessToken(login(slug, requesterEmail, password));
+        String approverToken = accessToken(login(slug, approverEmail, password));
+
+        UUID watcherGroupId = createGroup(slug, adminToken, "DWUAT Default Watchers", watcherGroupMemberId);
+        patchWatcherDefaults(slug, adminToken, approverId, watcherUserId, watcherGroupId);
+
+        String crId = createChangeRequest(
+                slug,
+                requesterToken,
+                "Default watcher UAT",
+                "Validate watcher defaults on UAT create",
+                "DELIVERY_PIPELINE");
+
+        HttpResponse<String> submit = postJson("/api/v1/change-requests/" + crId + "/submit", slug, "{}",
+                requesterToken, null);
+        assertThat(submit.statusCode())
+                .withFailMessage("Submit CR failed: status=%s body=%s", submit.statusCode(), submit.body())
+                .isEqualTo(200);
+
+        HttpResponse<String> approve = postJson("/api/v1/change-requests/" + crId + "/approve", slug, "{}",
+                approverToken, null);
+        assertThat(approve.statusCode())
+                .withFailMessage("Approve CR failed: status=%s body=%s", approve.statusCode(), approve.body())
+                .isEqualTo(200);
+
+        String createUatPayload = objectMapper.writeValueAsString(
+                java.util.Map.of("title", "UAT Default Watchers", "details", "<p>UAT details</p>"));
+        HttpResponse<String> createUat = postJson("/api/v1/change-requests/" + crId + "/uat", slug,
+                createUatPayload, requesterToken, null);
+        assertThat(createUat.statusCode())
+                .withFailMessage("Create UAT failed: status=%s body=%s", createUat.statusCode(), createUat.body())
+                .isEqualTo(201);
+
+        HttpResponse<String> uatWatchers = get("/api/v1/change-requests/" + crId + "/uat/watchers", slug,
+                requesterToken);
+        assertThat(uatWatchers.statusCode())
+                .withFailMessage("List UAT watchers failed: status=%s body=%s", uatWatchers.statusCode(),
+                        uatWatchers.body())
+                .isEqualTo(200);
+
+        JsonNode watchersBody = objectMapper.readTree(uatWatchers.body());
+        assertThat(watchersBody.isArray()).isTrue();
+        java.util.List<String> watcherUserIds = new java.util.ArrayList<>();
+        watchersBody.forEach(node -> watcherUserIds.add(node.get("userId").asText()));
+        assertThat(watcherUserIds).contains(watcherUserId.toString(), watcherGroupMemberId.toString());
+    }
+
     private HttpResponse<String> login(String tenantSlug, String email, String password)
             throws IOException, InterruptedException {
         String payload = objectMapper.writeValueAsString(new LoginPayload(email, password));
@@ -481,6 +602,91 @@ class CriticalFlowsE2EL1Test {
                 return rs.getObject(1, UUID.class);
             }
         }
+    }
+
+    private UUID createGroup(String slug, String adminToken, String name, UUID memberId) throws Exception {
+        String createGroupPayload = objectMapper.writeValueAsString(new CreateGroupPayload(
+                name,
+                "Default watcher expansion group",
+                java.util.List.of(memberId)));
+        HttpResponse<String> createGroup = postJson("/api/v1/groups", slug, createGroupPayload, adminToken, null);
+        assertThat(createGroup.statusCode())
+                .withFailMessage("Create group failed: status=%s body=%s", createGroup.statusCode(), createGroup.body())
+                .isEqualTo(201);
+        return UUID.fromString(objectMapper.readTree(createGroup.body()).get("id").asText());
+    }
+
+    private void patchWatcherDefaults(
+            String slug,
+            String adminToken,
+            UUID autoApproverUserId,
+            UUID defaultWatcherUserId,
+            UUID defaultWatcherGroupId) throws Exception {
+        String payload = objectMapper.writeValueAsString(java.util.Map.of(
+                "profile", java.util.Map.of(
+                        "name", "Tenant " + slug,
+                        "primaryContactEmail", "admin@" + slug + ".test",
+                        "timezone", "UTC"),
+                "workflowDefaults", java.util.Map.of(
+                        "approvalTypeDefault", "NON_LINEAR",
+                        "requireDefaultApprovers", true),
+                "slaDefaults", java.util.Map.of(
+                        "lowHours", 72,
+                        "mediumHours", 48,
+                        "highHours", 24,
+                        "criticalHours", 8,
+                        "warningBeforeHours", 1),
+                "autoApproverDefaults", java.util.Map.of(
+                        "userIds", java.util.List.of(autoApproverUserId.toString()),
+                        "groupIds", java.util.List.of()),
+                "autoWatcherDefaults", java.util.Map.of(
+                        "userIds", java.util.List.of(defaultWatcherUserId.toString()),
+                        "groupIds", java.util.List.of(defaultWatcherGroupId.toString())),
+                "auditDefaults", java.util.Map.of(
+                        "exportLinkExpiryHours", 24)));
+
+        HttpResponse<String> patch = patchJson("/api/v1/settings", slug, payload, adminToken);
+        assertThat(patch.statusCode())
+                .withFailMessage("Patch settings failed: status=%s body=%s", patch.statusCode(), patch.body())
+                .isEqualTo(200);
+    }
+
+    private String createChangeRequest(
+            String slug,
+            String requesterToken,
+            String title,
+            String description,
+            String workflowMode) throws Exception {
+        String createPayload = objectMapper.writeValueAsString(java.util.Map.of(
+                "title", title,
+                "description", description,
+                "priority", "HIGH",
+                "riskLevel", "MEDIUM",
+                "category", "Infrastructure",
+                "approvalType", "NON_LINEAR",
+                "workflowMode", workflowMode,
+                "affectedSystems", java.util.List.of("network")));
+
+        HttpResponse<String> create = postJson("/api/v1/change-requests", slug, createPayload, requesterToken, null);
+        assertThat(create.statusCode())
+                .withFailMessage("Create CR failed: status=%s body=%s", create.statusCode(), create.body())
+                .isEqualTo(201);
+        return objectMapper.readTree(create.body()).get("id").asText();
+    }
+
+    private HttpResponse<String> patchJson(String path,
+            String tenantSlug,
+            String body,
+            String bearerToken) throws IOException, InterruptedException {
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + path))
+                .header("Content-Type", "application/json")
+                .header("X-Tenant-Slug", tenantSlug)
+                .method("PATCH", HttpRequest.BodyPublishers.ofString(body));
+        if (bearerToken != null) {
+            builder.header("Authorization", "Bearer " + bearerToken);
+        }
+        return httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private UUID insertDraftChangeRequest(String slug, UUID createdById) throws Exception {

@@ -76,6 +76,8 @@ public class ChangeRequestService {
     private static final String PAYLOAD_APPROVER_ID = "approverId";
     private static final String WORKFLOW_DEFAULT_APPROVER_USER_IDS_KEY = "workflow.default_approver_user_ids";
     private static final String WORKFLOW_DEFAULT_APPROVER_GROUP_IDS_KEY = "workflow.default_approver_group_ids";
+    private static final String WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY = "workflow.default_watcher_user_ids";
+    private static final String WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY = "workflow.default_watcher_group_ids";
     private static final String REQUEST_ID_PREFIX_KEY = "request.id_prefix";
     private static final String REQUEST_ID_SEQUENCE_KEY = "request.id_sequence";
 
@@ -166,10 +168,12 @@ public class ChangeRequestService {
         changeRequest.setDestinationGroupId(request.destinationGroupId());
         ChangeRequestEntity created = changeRequestRepository.save(changeRequest);
         ensureDefaultApprovers(created);
+        ensureDefaultWatchers(created);
         logActivity(created, createdBy, "CR_CREATED", Map.of(PAYLOAD_STATUS, created.getStatus().name()));
         auditLogService.log("CR_CREATED", ENTITY_CHANGE_REQUEST, created.getId(),
                 createdBy.getId(), createdBy.getEmail(),
-                Map.of("title", created.getTitle(), "priority", created.getPriority().name()), RequestContext.getCurrentIp());
+                Map.of("title", created.getTitle(), "priority", created.getPriority().name()),
+                RequestContext.getCurrentIp());
         initializeCreator(created);
         return created;
     }
@@ -241,6 +245,7 @@ public class ChangeRequestService {
         assertCanMutate(changeRequest, actorUserId, actorRole);
         assertNotCompleted(changeRequest);
         ensureDefaultApprovers(changeRequest);
+        ensureDefaultWatchers(changeRequest);
         if (crApproverRepository.countByChangeRequestId(changeRequest.getId()) < 1) {
             throw new InvalidStateTransitionException("APPROVERS_REQUIRED",
                     "Add at least one approver before submitting this change request.");
@@ -253,7 +258,8 @@ public class ChangeRequestService {
         auditLogService.log("CR_SUBMITTED", ENTITY_CHANGE_REQUEST, submitted.getId(),
                 actorUserId, submitted.getCreatedBy() != null ? submitted.getCreatedBy().getEmail() : null,
                 Map.of(PAYLOAD_STATUS, "PENDING_APPROVAL"), RequestContext.getCurrentIp());
-        List<CrApproverEntity> submitApprovers = crApproverRepository.findByChangeRequestIdOrderByPositionAsc(submitted.getId());
+        List<CrApproverEntity> submitApprovers = crApproverRepository
+                .findByChangeRequestIdOrderByPositionAsc(submitted.getId());
         for (CrApproverEntity approver : submitApprovers) {
             notificationService.createAndPush(approver.getUser().getId(), "APPROVAL_REQUESTED",
                     "Approval needed: " + submitted.getTitle(),
@@ -278,7 +284,8 @@ public class ChangeRequestService {
         auditLogService.log("CR_CANCELLED", ENTITY_CHANGE_REQUEST, cancelled.getId(),
                 actorUserId, cancelled.getCreatedBy() != null ? cancelled.getCreatedBy().getEmail() : null,
                 Map.of(PAYLOAD_STATUS, "CANCELLED"), RequestContext.getCurrentIp());
-        List<CrApproverEntity> cancelApprovers = crApproverRepository.findByChangeRequestIdOrderByPositionAsc(cancelled.getId());
+        List<CrApproverEntity> cancelApprovers = crApproverRepository
+                .findByChangeRequestIdOrderByPositionAsc(cancelled.getId());
         for (CrApproverEntity approver : cancelApprovers) {
             notificationService.createAndPush(approver.getUser().getId(), "CR_CANCELLED",
                     "Request cancelled: " + cancelled.getTitle(),
@@ -319,8 +326,10 @@ public class ChangeRequestService {
                 Map.of("completionStatus", "COMPLETED"));
         auditLogService.log("REQ_COMPLETION_STATUS_CHANGED", ENTITY_CHANGE_REQUEST, updated.getId(),
                 actorUserId, resolveActorEmail(actorUserId),
-                Map.of("completionStatus", "COMPLETED", "workflowMode", updated.getWorkflowMode().name()), RequestContext.getCurrentIp());
-        List<CrApproverEntity> completeApprovers = crApproverRepository.findByChangeRequestIdOrderByPositionAsc(updated.getId());
+                Map.of("completionStatus", "COMPLETED", "workflowMode", updated.getWorkflowMode().name()),
+                RequestContext.getCurrentIp());
+        List<CrApproverEntity> completeApprovers = crApproverRepository
+                .findByChangeRequestIdOrderByPositionAsc(updated.getId());
         for (CrApproverEntity approver : completeApprovers) {
             notificationService.createAndPush(approver.getUser().getId(), "CR_COMPLETED",
                     "Request completed: " + updated.getTitle(),
@@ -445,18 +454,23 @@ public class ChangeRequestService {
     @Transactional
     public List<CrWatcherEntity> addWatchers(UUID crId,
             List<UUID> userIds,
+            List<UUID> groupIds,
             UUID actorUserId,
             Set<String> actorPermissions) {
-        if (userIds == null || userIds.isEmpty()) {
+        if ((userIds == null || userIds.isEmpty()) && (groupIds == null || groupIds.isEmpty())) {
             return List.of();
         }
-        log.debug("addWatchers: crId={}, count={}, actor={}", crId, userIds.size(), actorUserId);
+        int totalCandidates = (userIds == null ? 0 : userIds.size()) + (groupIds == null ? 0 : groupIds.size());
+        log.debug("addWatchers: crId={}, count={}, actor={}", crId, totalCandidates, actorUserId);
         ChangeRequestEntity cr = getById(crId, actorUserId, actorPermissions);
         assertCanMutate(cr, actorUserId, actorPermissions);
         assertNotCompleted(cr);
 
+        List<UserEntity> requestedUsers = resolveActiveWatcherUsers(userIds, groupIds);
+
         List<CrWatcherEntity> added = new ArrayList<>();
-        for (UUID userId : userIds) {
+        for (UserEntity user : requestedUsers) {
+            UUID userId = user.getId();
             if (crWatcherRepository.existsByChangeRequestIdAndUserId(crId, userId)) {
                 continue;
             }
@@ -464,8 +478,6 @@ public class ChangeRequestService {
                 throw new DomainNotPermittedException("CONFLICT",
                         "User is already an approver on this request and cannot be a watcher.");
             }
-            UserEntity user = userRepository.findById(userId)
-                    .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND", "User not found"));
             if (isAuditor(user)) {
                 throw new DomainNotPermittedException("FORBIDDEN",
                         "Auditors cannot be added as watchers.");
@@ -865,7 +877,8 @@ public class ChangeRequestService {
                 reason, PAYLOAD_STATUS, updated.getStatus().name()));
         auditLogService.log("CR_REJECTED", ENTITY_CHANGE_REQUEST, updated.getId(),
                 actorUserId, actor.getEmail(),
-                Map.of(PAYLOAD_APPROVER_ID, approver.getId().toString(), PAYLOAD_STATUS, updated.getStatus().name(), "reason", reason),
+                Map.of(PAYLOAD_APPROVER_ID, approver.getId().toString(), PAYLOAD_STATUS, updated.getStatus().name(),
+                        "reason", reason),
                 RequestContext.getCurrentIp());
         if (updated.getCreatedBy() != null) {
             notificationService.createAndPush(updated.getCreatedBy().getId(), "APPROVAL_DECIDED",
@@ -1054,12 +1067,14 @@ public class ChangeRequestService {
 
         if (def.getMinValue() != null && value.compareTo(def.getMinValue()) < 0) {
             throw new InvalidRequestException("INVALID_INPUT",
-                    "Value for '" + def.getLabel() + "' must be at least " + def.getMinValue().stripTrailingZeros().toPlainString() + ".");
+                    "Value for '" + def.getLabel() + "' must be at least "
+                            + def.getMinValue().stripTrailingZeros().toPlainString() + ".");
         }
 
         if (def.getMaxValue() != null && value.compareTo(def.getMaxValue()) > 0) {
             throw new InvalidRequestException("INVALID_INPUT",
-                    "Value for '" + def.getLabel() + "' must be at most " + def.getMaxValue().stripTrailingZeros().toPlainString() + ".");
+                    "Value for '" + def.getLabel() + "' must be at most "
+                            + def.getMaxValue().stripTrailingZeros().toPlainString() + ".");
         }
     }
 
@@ -1180,6 +1195,69 @@ public class ChangeRequestService {
         logActivity(changeRequest, changeRequest.getCreatedBy(), "CR_APPROVERS_AUTO_ADDED", Map.of(
                 PAYLOAD_COUNT, newApprovers.size(),
                 PAYLOAD_STATUS, changeRequest.getStatus().name()));
+    }
+
+    private void ensureDefaultWatchers(ChangeRequestEntity changeRequest) {
+        UUID changeRequestId = changeRequest.getId();
+        List<UUID> configuredUserIds = resolveUuidListSetting(WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY);
+        List<UUID> configuredGroupIds = resolveUuidListSetting(WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY);
+
+        if (configuredUserIds.isEmpty() && configuredGroupIds.isEmpty()) {
+            return;
+        }
+
+        Set<UUID> existingWatcherUserIds = crWatcherRepository.findByChangeRequestId(changeRequestId).stream()
+                .map(watcher -> watcher.getUser().getId())
+                .collect(Collectors.toSet());
+        Set<UUID> existingApproverUserIds = crApproverRepository
+                .findByChangeRequestIdOrderByPositionAsc(changeRequestId)
+                .stream()
+                .map(approver -> approver.getUser().getId())
+                .collect(Collectors.toSet());
+
+        List<UserEntity> requestedUsers = resolveActiveWatcherUsers(configuredUserIds, configuredGroupIds);
+
+        List<CrWatcherEntity> newWatchers = new ArrayList<>();
+        for (UserEntity user : requestedUsers) {
+            UUID userId = user.getId();
+            boolean shouldSkip = existingWatcherUserIds.contains(userId)
+                    || existingApproverUserIds.contains(userId)
+                    || isAuditor(user);
+            if (shouldSkip) {
+                continue;
+            }
+
+            newWatchers.add(new CrWatcherEntity(changeRequest, user));
+        }
+
+        if (newWatchers.isEmpty()) {
+            return;
+        }
+
+        crWatcherRepository.saveAll(newWatchers);
+        logActivity(changeRequest, changeRequest.getCreatedBy(), "CR_WATCHERS_AUTO_ADDED", Map.of(
+                PAYLOAD_COUNT, newWatchers.size(),
+                PAYLOAD_STATUS, changeRequest.getStatus().name()));
+    }
+
+    private List<UserEntity> resolveActiveWatcherUsers(List<UUID> userIds, List<UUID> groupIds) {
+        List<UUID> safeUserIds = userIds == null ? List.of() : userIds;
+        List<UUID> safeGroupIds = groupIds == null ? List.of() : groupIds;
+
+        List<UserEntity> usersFromSettings = safeUserIds.isEmpty()
+                ? List.of()
+                : userRepository.findByIdInAndStatusOrderByFullNameAsc(safeUserIds, UserStatus.ACTIVE);
+        List<UserEntity> usersFromGroups = safeGroupIds.isEmpty()
+                ? List.of()
+                : groupMemberRepository.findDistinctUsersByGroupIdInAndUserStatus(safeGroupIds, UserStatus.ACTIVE);
+
+        Map<UUID, UserEntity> usersById = new LinkedHashMap<>();
+        usersFromSettings.forEach(user -> usersById.put(user.getId(), user));
+        usersFromGroups.forEach(user -> usersById.put(user.getId(), user));
+
+        return usersById.values().stream()
+                .sorted(Comparator.comparing(UserEntity::getFullName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     private List<UUID> resolveUuidListSetting(String key) {
@@ -1343,12 +1421,12 @@ public class ChangeRequestService {
         }
         String lower = fileName.toLowerCase();
         return switch (mimeType.toLowerCase()) {
-            case "image/png" -> lower .endsWith(".png");
-            case "image/jpeg" -> lower .endsWith(".jpg") || lower.endsWith(".jpeg");
-            case "application/pdf" -> lower .endsWith(".pdf");
-            case "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> lower .endsWith(".docx");
-            case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> lower .endsWith(".xlsx");
-            default -> false ;
+            case "image/png" -> lower.endsWith(".png");
+            case "image/jpeg" -> lower.endsWith(".jpg") || lower.endsWith(".jpeg");
+            case "application/pdf" -> lower.endsWith(".pdf");
+            case "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> lower.endsWith(".docx");
+            case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> lower.endsWith(".xlsx");
+            default -> false;
         };
     }
 
@@ -1458,9 +1536,13 @@ public class ChangeRequestService {
         long sequence = orgSettingRepository.findById(REQUEST_ID_SEQUENCE_KEY)
                 .map(s -> {
                     String v = s.getValue();
-                    if (v == null || v.isBlank()) return 0L;
-                    try { return Long.parseLong(v.trim()); }
-                    catch (NumberFormatException e) { return 0L; }
+                    if (v == null || v.isBlank())
+                        return 0L;
+                    try {
+                        return Long.parseLong(v.trim());
+                    } catch (NumberFormatException e) {
+                        return 0L;
+                    }
                 })
                 .orElse(0L);
         long next = sequence + 1;
@@ -1473,16 +1555,16 @@ public class ChangeRequestService {
             return 48;
         }
         String key = switch (priority) {
-            case CRITICAL -> "sla.deadline_hours.critical" ;
-            case HIGH -> "sla.deadline_hours.high" ;
-            case MEDIUM -> "sla.deadline_hours.medium" ;
-            case LOW -> "sla.deadline_hours.low" ;
+            case CRITICAL -> "sla.deadline_hours.critical";
+            case HIGH -> "sla.deadline_hours.high";
+            case MEDIUM -> "sla.deadline_hours.medium";
+            case LOW -> "sla.deadline_hours.low";
         };
         long defaultHours = switch (priority) {
-            case CRITICAL -> 8 ;
-            case HIGH -> 24 ;
-            case MEDIUM -> 48 ;
-            case LOW -> 72 ;
+            case CRITICAL -> 8;
+            case HIGH -> 24;
+            case MEDIUM -> 48;
+            case LOW -> 72;
         };
         return orgSettingRepository.findById(key)
                 .map(setting -> setting.getValue().trim())

@@ -26,6 +26,9 @@ import java.util.UUID;
 @RequestMapping("/api/v1/settings")
 public class TenantSettingsController {
 
+        private static final String USER_IDS_FIELD = "userIds";
+        private static final String GROUP_IDS_FIELD = "groupIds";
+
         private final TenantSettingsPort tenantSettingsPort;
         private final SampleDataPort sampleDataPort;
 
@@ -79,20 +82,25 @@ public class TenantSettingsController {
                                 settings.autoApproverDefaults().userIds(),
                                 settings.autoApproverDefaults().groupIds());
 
-TenantAdminSettingsResponse.AuditDefaults auditDefaults = new TenantAdminSettingsResponse.AuditDefaults(
-                        settings.auditDefaults().exportLinkExpiryHours());
+                TenantAdminSettingsResponse.AutoWatcherDefaults autoWatcherDefaults = new TenantAdminSettingsResponse.AutoWatcherDefaults(
+                                settings.autoWatcherDefaults().userIds(),
+                                settings.autoWatcherDefaults().groupIds());
+
+                TenantAdminSettingsResponse.AuditDefaults auditDefaults = new TenantAdminSettingsResponse.AuditDefaults(
+                                settings.auditDefaults().exportLinkExpiryHours());
 
                 boolean sampleDataImported = sampleDataPort.isSampleDataImported(tenantSlug);
 
                 return new TenantAdminSettingsResponse(
-                        profile,
-                        featureFlags,
-                        securityDefaults,
-                        workflowDefaults,
-                        slaDefaults,
-                        autoApproverDefaults,
-                        auditDefaults,
-                        sampleDataImported);
+                                profile,
+                                featureFlags,
+                                securityDefaults,
+                                workflowDefaults,
+                                slaDefaults,
+                                autoApproverDefaults,
+                                autoWatcherDefaults,
+                                auditDefaults,
+                                sampleDataImported);
         }
 
         @PatchMapping
@@ -111,7 +119,8 @@ TenantAdminSettingsResponse.AuditDefaults auditDefaults = new TenantAdminSetting
                 String timezone = requireText(profile, "timezone");
 
                 Map<String, Object> workflowDefaults = requireObject(body, "workflowDefaults");
-                ApprovalType approvalTypeDefault = parseApprovalType(requireText(workflowDefaults, "approvalTypeDefault"));
+                ApprovalType approvalTypeDefault = parseApprovalType(
+                                requireText(workflowDefaults, "approvalTypeDefault"));
                 boolean requireDefaultApprovers = requireBoolean(workflowDefaults, "requireDefaultApprovers");
 
                 Map<String, Object> slaDefaults = requireObject(body, "slaDefaults");
@@ -122,8 +131,16 @@ TenantAdminSettingsResponse.AuditDefaults auditDefaults = new TenantAdminSetting
                 int warningBeforeHours = requireInt(slaDefaults, "warningBeforeHours");
 
                 Map<String, Object> autoApproverDefaults = optionalObject(body, "autoApproverDefaults");
-                List<UUID> autoApproverUserIds = parseUuidList(readStringList(autoApproverDefaults, "userIds"), "userIds");
-                List<UUID> autoApproverGroupIds = parseUuidList(readStringList(autoApproverDefaults, "groupIds"), "groupIds");
+                List<UUID> autoApproverUserIds = parseUuidList(readStringList(autoApproverDefaults, USER_IDS_FIELD),
+                                USER_IDS_FIELD);
+                List<UUID> autoApproverGroupIds = parseUuidList(readStringList(autoApproverDefaults, GROUP_IDS_FIELD),
+                                GROUP_IDS_FIELD);
+
+                Map<String, Object> autoWatcherDefaults = optionalObject(body, "autoWatcherDefaults");
+                List<UUID> autoWatcherUserIds = parseUuidList(readStringList(autoWatcherDefaults, USER_IDS_FIELD),
+                                USER_IDS_FIELD);
+                List<UUID> autoWatcherGroupIds = parseUuidList(readStringList(autoWatcherDefaults, GROUP_IDS_FIELD),
+                                GROUP_IDS_FIELD);
 
                 Map<String, Object> auditDefaults = optionalObject(body, "auditDefaults");
                 int exportLinkExpiryHours = optionalInt(auditDefaults, "exportLinkExpiryHours", 24);
@@ -162,6 +179,11 @@ TenantAdminSettingsResponse.AuditDefaults auditDefaults = new TenantAdminSetting
                                 new TenantSettingsPort.AutoApproverDefaults(
                                                 autoApproverUserIds,
                                                 autoApproverGroupIds));
+                tenantSettingsPort.updateAutoWatcherDefaults(
+                                tenantSlug,
+                                new TenantSettingsPort.AutoWatcherDefaults(
+                                                autoWatcherUserIds,
+                                                autoWatcherGroupIds));
                 tenantSettingsPort.updateAuditDefaults(
                                 tenantSlug,
                                 new TenantSettingsPort.AuditDefaults(exportLinkExpiryHours));
@@ -197,7 +219,8 @@ TenantAdminSettingsResponse.AuditDefaults auditDefaults = new TenantAdminSetting
                 }
                 String value = raw.toString().trim();
                 if (value.isEmpty()) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Field cannot be blank: " + fieldName);
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                        "Field cannot be blank: " + fieldName);
                 }
                 return value;
         }
@@ -228,6 +251,7 @@ TenantAdminSettingsResponse.AuditDefaults auditDefaults = new TenantAdminSetting
                         try {
                                 return Integer.parseInt(stringValue.trim());
                         } catch (NumberFormatException ignored) {
+                                // Ignore and return the standardized 400 response below.
                         }
                 }
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Field must be an integer: " + fieldName);
@@ -271,7 +295,8 @@ TenantAdminSettingsResponse.AuditDefaults auditDefaults = new TenantAdminSetting
                                         } catch (IllegalArgumentException ex) {
                                                 throw new ResponseStatusException(
                                                                 HttpStatus.BAD_REQUEST,
-                                                                "Invalid UUID in autoApproverDefaults." + fieldName + ": " + id);
+                                                                "Invalid UUID in autoApproverDefaults." + fieldName
+                                                                                + ": " + id);
                                         }
                                 })
                                 .distinct()

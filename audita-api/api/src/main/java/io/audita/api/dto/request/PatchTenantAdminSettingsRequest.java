@@ -13,6 +13,7 @@ public record PatchTenantAdminSettingsRequest(
                 @NotNull @Valid WorkflowDefaults workflowDefaults,
                 @NotNull @Valid SlaDefaults slaDefaults,
                 @NotNull @Valid AutoApproverDefaults autoApproverDefaults,
+                @NotNull @Valid AutoWatcherDefaults autoWatcherDefaults,
                 @NotNull @Valid AuditDefaults auditDefaults) {
         public record OrganizationProfile(
                         @NotNull String name,
@@ -34,6 +35,11 @@ public record PatchTenantAdminSettingsRequest(
         }
 
         public record AutoApproverDefaults(
+                        @NotNull List<String> userIds,
+                        @NotNull List<String> groupIds) {
+        }
+
+        public record AutoWatcherDefaults(
                         @NotNull List<String> userIds,
                         @NotNull List<String> groupIds) {
         }

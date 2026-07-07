@@ -4,6 +4,7 @@ import {
   isSettingsDirty,
   validateSlaDefaults,
   type AutoApproverDefaults,
+  type AutoWatcherDefaults,
   type AuditDefaults,
   type OrganizationProfile,
   type SlaDefaults,
@@ -30,6 +31,11 @@ describe("admin settings form interaction logic", () => {
     groupIds: ["22222222-2222-2222-2222-222222222222"],
   };
 
+  const autoWatcherDefaults: AutoWatcherDefaults = {
+    userIds: ["44444444-4444-4444-4444-444444444444"],
+    groupIds: ["55555555-5555-5555-5555-555555555555"],
+  };
+
   const profile: OrganizationProfile = {
     name: "Ronin Limited",
     primaryContactEmail: "admin@ronin.test",
@@ -46,6 +52,7 @@ describe("admin settings form interaction logic", () => {
       workflowDefaults,
       slaDefaults,
       autoApproverDefaults,
+      autoWatcherDefaults,
       auditDefaults,
     );
 
@@ -56,6 +63,7 @@ describe("admin settings form interaction logic", () => {
         workflowDefaults,
         slaDefaults,
         autoApproverDefaults,
+        autoWatcherDefaults,
         auditDefaults,
       ),
     ).toBe(false);
@@ -67,6 +75,7 @@ describe("admin settings form interaction logic", () => {
       workflowDefaults,
       slaDefaults,
       autoApproverDefaults,
+      autoWatcherDefaults,
       auditDefaults,
     );
 
@@ -77,6 +86,7 @@ describe("admin settings form interaction logic", () => {
         { ...workflowDefaults, approvalTypeDefault: "NON_LINEAR" },
         slaDefaults,
         autoApproverDefaults,
+        autoWatcherDefaults,
         auditDefaults,
       ),
     ).toBe(true);
@@ -88,17 +98,55 @@ describe("admin settings form interaction logic", () => {
       workflowDefaults,
       slaDefaults,
       autoApproverDefaults,
+      autoWatcherDefaults,
       auditDefaults,
     );
 
     expect(
-      isSettingsDirty(snapshot, profile, workflowDefaults, slaDefaults, {
-        ...autoApproverDefaults,
-        userIds: [
-          ...autoApproverDefaults.userIds,
-          "33333333-3333-3333-3333-333333333333",
-        ],
-      }, auditDefaults),
+      isSettingsDirty(
+        snapshot,
+        profile,
+        workflowDefaults,
+        slaDefaults,
+        {
+          ...autoApproverDefaults,
+          userIds: [
+            ...autoApproverDefaults.userIds,
+            "33333333-3333-3333-3333-333333333333",
+          ],
+        },
+        autoWatcherDefaults,
+        auditDefaults,
+      ),
+    ).toBe(true);
+  });
+
+  it("marks form as dirty when auto-watcher defaults change", () => {
+    const snapshot = createSettingsSnapshot(
+      profile,
+      workflowDefaults,
+      slaDefaults,
+      autoApproverDefaults,
+      autoWatcherDefaults,
+      auditDefaults,
+    );
+
+    expect(
+      isSettingsDirty(
+        snapshot,
+        profile,
+        workflowDefaults,
+        slaDefaults,
+        autoApproverDefaults,
+        {
+          ...autoWatcherDefaults,
+          groupIds: [
+            ...autoWatcherDefaults.groupIds,
+            "66666666-6666-6666-6666-666666666666",
+          ],
+        },
+        auditDefaults,
+      ),
     ).toBe(true);
   });
 
@@ -124,6 +172,7 @@ describe("admin settings form interaction logic", () => {
         workflowDefaults,
         slaDefaults,
         autoApproverDefaults,
+        autoWatcherDefaults,
         auditDefaults,
       ),
     ).toEqual({
@@ -131,6 +180,7 @@ describe("admin settings form interaction logic", () => {
       workflowDefaults,
       slaDefaults,
       autoApproverDefaults,
+      autoWatcherDefaults,
       auditDefaults,
     });
   });

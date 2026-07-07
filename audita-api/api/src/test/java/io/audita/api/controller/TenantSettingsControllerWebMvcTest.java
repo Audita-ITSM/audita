@@ -30,155 +30,168 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(MockitoExtension.class)
 class TenantSettingsControllerWebMvcTest {
 
-    MockMvc mockMvc;
+  MockMvc mockMvc;
 
-    @Mock
-    TenantSettingsPort tenantSettingsPort;
+  @Mock
+  TenantSettingsPort tenantSettingsPort;
 
-    @Mock
-    SampleDataPort sampleDataPort;
+  @Mock
+  SampleDataPort sampleDataPort;
 
-    @BeforeEach
-    void setUp() {
-        TenantSettingsController controller = new TenantSettingsController(tenantSettingsPort, sampleDataPort);
-        ReflectionTestUtils.setField(controller, "jwtExpirySeconds", 900);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller)
-                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
-                .build();
+  @BeforeEach
+  void setUp() {
+    TenantSettingsController controller = new TenantSettingsController(tenantSettingsPort, sampleDataPort);
+    ReflectionTestUtils.setField(controller, "jwtExpirySeconds", 900);
+    mockMvc = MockMvcBuilders.standaloneSetup(controller)
+        .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+        .build();
+  }
+
+  @Test
+  void get_settings_returns_workflow_and_sla_defaults() throws Exception {
+    UserPrincipal principal = authenticate();
+    when(tenantSettingsPort.getTenantSettings("acme")).thenReturn(
+        new TenantSettingsPort.TenantSettings(
+            new TenantSettingsPort.TenantProfile("Acme Corp", "acme", "cm", "admin@acme.com", "UTC", "ACTIVE"),
+            new TenantSettingsPort.WorkflowDefaults(ApprovalType.LINEAR, true),
+            new TenantSettingsPort.SlaDefaults(72, 48, 24, 8, 1),
+            new TenantSettingsPort.AutoApproverDefaults(java.util.List.of(), java.util.List.of()),
+            new TenantSettingsPort.AutoWatcherDefaults(java.util.List.of(), java.util.List.of()),
+            new TenantSettingsPort.AuditDefaults(24)));
+
+    try {
+      mockMvc.perform(get("/api/v1/settings"))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.profile.slug").value("acme"))
+          .andExpect(jsonPath("$.workflowDefaults.approvalTypeDefault").value("LINEAR"))
+          .andExpect(jsonPath("$.slaDefaults.criticalHours").value(8));
+    } finally {
+      SecurityContextHolder.clearContext();
     }
 
-    @Test
-    void get_settings_returns_workflow_and_sla_defaults() throws Exception {
-        UserPrincipal principal = authenticate();
-        when(tenantSettingsPort.getTenantSettings("acme")).thenReturn(
-                new TenantSettingsPort.TenantSettings(
-                        new TenantSettingsPort.TenantProfile("Acme Corp", "acme", "cm", "admin@acme.com", "UTC", "ACTIVE"),
-                        new TenantSettingsPort.WorkflowDefaults(ApprovalType.LINEAR, true),
-                        new TenantSettingsPort.SlaDefaults(72, 48, 24, 8, 1),
-                        new TenantSettingsPort.AutoApproverDefaults(java.util.List.of(), java.util.List.of()),
-                        new TenantSettingsPort.AuditDefaults(24)));
+    verify(tenantSettingsPort).getTenantSettings(principal.tenantSlug());
+  }
 
-        try {
-            mockMvc.perform(get("/api/v1/settings"))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.profile.slug").value("acme"))
-                    .andExpect(jsonPath("$.workflowDefaults.approvalTypeDefault").value("LINEAR"))
-                    .andExpect(jsonPath("$.slaDefaults.criticalHours").value(8));
-        } finally {
-            SecurityContextHolder.clearContext();
+  @Test
+  void patch_settings_updates_workflow_and_sla_defaults() throws Exception {
+    authenticate();
+    when(tenantSettingsPort.getTenantSettings("acme")).thenReturn(
+        new TenantSettingsPort.TenantSettings(
+            new TenantSettingsPort.TenantProfile("Acme Corp", "acme", "cm", "admin@acme.com", "UTC", "ACTIVE"),
+            new TenantSettingsPort.WorkflowDefaults(ApprovalType.NON_LINEAR, false),
+            new TenantSettingsPort.SlaDefaults(96, 72, 36, 12, 3),
+            new TenantSettingsPort.AutoApproverDefaults(java.util.List.of(), java.util.List.of()),
+            new TenantSettingsPort.AutoWatcherDefaults(java.util.List.of(), java.util.List.of()),
+            new TenantSettingsPort.AuditDefaults(24)));
+
+    String body = """
+        {
+          "profile": {
+            "name": "Acme Corp",
+            "primaryContactEmail": "admin@acme.com",
+            "timezone": "UTC"
+          },
+          "workflowDefaults": {
+            "approvalTypeDefault": "NON_LINEAR",
+            "requireDefaultApprovers": false
+          },
+          "autoApproverDefaults": {
+            "userIds": [],
+            "groupIds": []
+          },
+          "autoWatcherDefaults": {
+            "userIds": [],
+            "groupIds": []
+          },
+          "auditDefaults": {
+            "exportLinkExpiryHours": 24
+          },
+          "slaDefaults": {
+            "lowHours": 96,
+            "mediumHours": 72,
+            "highHours": 36,
+            "criticalHours": 12,
+            "warningBeforeHours": 3
+          }
         }
+        """;
 
-        verify(tenantSettingsPort).getTenantSettings(principal.tenantSlug());
+    try {
+      mockMvc.perform(patch("/api/v1/settings")
+          .contentType("application/json")
+          .content(body))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.workflowDefaults.approvalTypeDefault").value("NON_LINEAR"))
+          .andExpect(jsonPath("$.slaDefaults.warningBeforeHours").value(3));
+    } finally {
+      SecurityContextHolder.clearContext();
     }
 
-    @Test
-    void patch_settings_updates_workflow_and_sla_defaults() throws Exception {
-        authenticate();
-        when(tenantSettingsPort.getTenantSettings("acme")).thenReturn(
-                new TenantSettingsPort.TenantSettings(
-                        new TenantSettingsPort.TenantProfile("Acme Corp", "acme", "cm", "admin@acme.com", "UTC", "ACTIVE"),
-                        new TenantSettingsPort.WorkflowDefaults(ApprovalType.NON_LINEAR, false),
-                        new TenantSettingsPort.SlaDefaults(96, 72, 36, 12, 3),
-                        new TenantSettingsPort.AutoApproverDefaults(java.util.List.of(), java.util.List.of()),
-                        new TenantSettingsPort.AuditDefaults(24)));
+    verify(tenantSettingsPort).updateWorkflowDefaults(eq("acme"), any(TenantSettingsPort.WorkflowDefaults.class));
+    verify(tenantSettingsPort).updateProfile(eq("acme"), any(TenantSettingsPort.ProfileUpdate.class));
+    verify(tenantSettingsPort).updateSlaDefaults(eq("acme"), any(TenantSettingsPort.SlaDefaults.class));
+    verify(tenantSettingsPort).updateAutoApproverDefaults(eq("acme"),
+        any(TenantSettingsPort.AutoApproverDefaults.class));
+    verify(tenantSettingsPort).updateAutoWatcherDefaults(eq("acme"), any(TenantSettingsPort.AutoWatcherDefaults.class));
+    verify(tenantSettingsPort).updateAuditDefaults(eq("acme"), any(TenantSettingsPort.AuditDefaults.class));
+  }
 
-        String body = """
-                {
-                  "profile": {
-                    "name": "Acme Corp",
-                    "primaryContactEmail": "admin@acme.com",
-                    "timezone": "UTC"
-                  },
-                  "workflowDefaults": {
-                    "approvalTypeDefault": "NON_LINEAR",
-                    "requireDefaultApprovers": false
-                  },
-                  "autoApproverDefaults": {
-                    "userIds": [],
-                    "groupIds": []
-                  },
-                  "auditDefaults": {
-                    "exportLinkExpiryHours": 24
-                  },
-                  "slaDefaults": {
-                    "lowHours": 96,
-                    "mediumHours": 72,
-                    "highHours": 36,
-                    "criticalHours": 12,
-                    "warningBeforeHours": 3
-                  }
-                }
-                """;
+  @Test
+  void patch_settings_rejects_warning_hours_greater_than_deadline() throws Exception {
+    authenticate();
 
-        try {
-            mockMvc.perform(patch("/api/v1/settings")
-                    .contentType("application/json")
-                    .content(body))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.workflowDefaults.approvalTypeDefault").value("NON_LINEAR"))
-                    .andExpect(jsonPath("$.slaDefaults.warningBeforeHours").value(3));
-        } finally {
-            SecurityContextHolder.clearContext();
+    String body = """
+        {
+          "profile": {
+            "name": "Acme Corp",
+            "primaryContactEmail": "admin@acme.com",
+            "timezone": "UTC"
+          },
+          "workflowDefaults": {
+            "approvalTypeDefault": "LINEAR",
+            "requireDefaultApprovers": true
+          },
+          "autoApproverDefaults": {
+            "userIds": [],
+            "groupIds": []
+          },
+          "autoWatcherDefaults": {
+            "userIds": [],
+            "groupIds": []
+          },
+          "auditDefaults": {
+            "exportLinkExpiryHours": 24
+          },
+          "slaDefaults": {
+            "lowHours": 72,
+            "mediumHours": 48,
+            "highHours": 24,
+            "criticalHours": 8,
+            "warningBeforeHours": 8
+          }
         }
+        """;
 
-        verify(tenantSettingsPort).updateWorkflowDefaults(eq("acme"), any(TenantSettingsPort.WorkflowDefaults.class));
-        verify(tenantSettingsPort).updateProfile(eq("acme"), any(TenantSettingsPort.ProfileUpdate.class));
-        verify(tenantSettingsPort).updateSlaDefaults(eq("acme"), any(TenantSettingsPort.SlaDefaults.class));
-        verify(tenantSettingsPort).updateAuditDefaults(eq("acme"), any(TenantSettingsPort.AuditDefaults.class));
+    try {
+      mockMvc.perform(patch("/api/v1/settings")
+          .contentType("application/json")
+          .content(body))
+          .andExpect(status().isBadRequest());
+    } finally {
+      SecurityContextHolder.clearContext();
     }
+  }
 
-    @Test
-    void patch_settings_rejects_warning_hours_greater_than_deadline() throws Exception {
-        authenticate();
-
-        String body = """
-                {
-                  "profile": {
-                    "name": "Acme Corp",
-                    "primaryContactEmail": "admin@acme.com",
-                    "timezone": "UTC"
-                  },
-                  "workflowDefaults": {
-                    "approvalTypeDefault": "LINEAR",
-                    "requireDefaultApprovers": true
-                  },
-                  "autoApproverDefaults": {
-                    "userIds": [],
-                    "groupIds": []
-                  },
-                  "auditDefaults": {
-                    "exportLinkExpiryHours": 24
-                  },
-                  "slaDefaults": {
-                    "lowHours": 72,
-                    "mediumHours": 48,
-                    "highHours": 24,
-                    "criticalHours": 8,
-                    "warningBeforeHours": 8
-                  }
-                }
-                """;
-
-        try {
-            mockMvc.perform(patch("/api/v1/settings")
-                    .contentType("application/json")
-                    .content(body))
-                    .andExpect(status().isBadRequest());
-        } finally {
-            SecurityContextHolder.clearContext();
-        }
-    }
-
-    private UserPrincipal authenticate() {
-        UserPrincipal principal = UserPrincipal.ofTenantUser(
-                UUID.randomUUID(),
-                "admin@acme.com",
-                "ADMIN",
-                java.util.List.of("ADMIN"),
-                java.util.List.of(),
-                "acme");
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
-        return principal;
-    }
+  private UserPrincipal authenticate() {
+    UserPrincipal principal = UserPrincipal.ofTenantUser(
+        UUID.randomUUID(),
+        "admin@acme.com",
+        "ADMIN",
+        java.util.List.of("ADMIN"),
+        java.util.List.of(),
+        "acme");
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+    return principal;
+  }
 }
