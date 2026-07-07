@@ -25,6 +25,7 @@ See [LICENSE](LICENSE) for full terms.
 - [Quick start with Docker Compose](#quick-start-with-docker-compose)
 - [Manual deployment](#manual-deployment)
 - [Production deployment with Docker](#production-deployment-with-docker)
+- [Cloudflare Pages deployment](#cloudflare-pages-deployment)
 - [Configuration reference](#configuration-reference)
 - [Versioning and release process](#versioning-and-release-process)
 - [CI and Docker publishing](#ci-and-docker-publishing)
@@ -161,6 +162,28 @@ Deployment hardening requirements:
 - Backups for PostgreSQL and upload volumes
 - Persistent centralized logs and metrics
 
+## Cloudflare Pages deployment
+
+Deploy the frontend from the `audita-web` directory.
+
+Recommended Cloudflare Pages settings:
+
+- Framework preset: `Nuxt`
+- Root directory: `audita-web`
+- Build command: `pnpm build`
+- Build output directory: `.output/public`
+- Install command: `pnpm install --frozen-lockfile`
+
+Environment variables:
+
+- `NUXT_PUBLIC_API_BASE`: your public API URL (for example, `https://api.example.com`)
+- `NUXT_API_INTERNAL_BASE`: same API URL for server-side proxy routes unless you use a private internal network target
+
+Notes:
+
+- The `audita-web/pnpm-workspace.yaml` file must include a `packages` field for pnpm 10 compatibility.
+- If Cloudflare was previously configured from repository root, set Root directory to `audita-web` and trigger a new deployment.
+
 ## Configuration reference
 
 Important backend variables:
@@ -181,10 +204,16 @@ Important backend variables:
 
 Important frontend variables:
 
-| Variable               | Purpose                                          |
-| ---------------------- | ------------------------------------------------ |
-| NUXT_PUBLIC_API_BASE   | Browser-visible API base path or URL             |
-| NUXT_API_INTERNAL_BASE | Internal server-side API target for proxy routes |
+| Variable               | Purpose                                                                                                                                                                                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NUXT_PUBLIC_API_BASE   | Public base URL used by browser-side direct calls. For Cloudflare Pages with a separate backend deployment, set this to your backend public URL (for example, https://api.example.com). If you route browser API traffic through same-origin proxy paths only, this can be empty. |
+| NUXT_API_INTERNAL_BASE | Upstream target used by server-side proxy routes at /api/\*\*. In split Cloudflare deployment, set this to your backend public URL (for example, https://api.example.com). Do not use Docker-only hosts like http://api:8080 outside Docker networks.                             |
+
+For Cloudflare Pages + Workers split deployment:
+
+- Set `NUXT_API_INTERNAL_BASE` to your Worker/API public origin.
+- Set `NUXT_PUBLIC_API_BASE` to the same API origin unless you intentionally keep browser traffic same-origin via frontend proxy only.
+- Ensure backend `CORS_ALLOWED_ORIGINS` includes your Pages domain.
 
 ## Versioning and release process
 
