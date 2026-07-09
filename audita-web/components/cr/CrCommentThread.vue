@@ -7,7 +7,9 @@
         :key="comment.id"
         :id="`comment-${comment.id}`"
         class="border border-border dark:border-[var(--c-border)] rounded-lg p-3"
-        :class="{ 'ring-2 ring-primary/50 bg-primary/5': highlightedId === comment.id }"
+        :class="{
+          'ring-2 ring-primary/50 bg-primary/5': highlightedId === comment.id,
+        }"
       >
         <p class="text-xs text-muted">
           {{ comment.author?.fullName ?? "Unknown" }} •
@@ -24,7 +26,9 @@
     </div>
 
     <div class="space-y-2">
-      <div class="border border-border dark:border-[var(--c-border)] rounded-lg overflow-hidden">
+      <div
+        class="border border-border dark:border-[var(--c-border)] rounded-lg overflow-hidden"
+      >
         <SharedRichTextToolbar :editor="editor" />
         <EditorContent
           :editor="editor"
@@ -42,19 +46,19 @@
 </template>
 
 <script setup lang="ts">
-import type { Comment } from "~/types"
-import type { Editor } from "@tiptap/vue-3"
-import { EditorContent } from "@tiptap/vue-3"
-import { normalizeRichTextHtml } from "~/composables/richText"
+import type { Comment } from "~/types";
+import type { Editor } from "@tiptap/vue-3";
+import { EditorContent } from "@tiptap/vue-3";
+import { normalizeRichTextHtml } from "~/composables/richText";
 
 defineProps<{
-  comments: Comment[]
-  highlightedId: string | null
-  editor: Editor | undefined
-  fmt: (value: string) => string
-}>()
+  comments: Comment[];
+  highlightedId: string | null;
+  editor: Editor | undefined;
+  fmt: (value: string) => string;
+}>();
 
 defineEmits<{
-  post: []
-}>()
+  post: [];
+}>();
 </script>

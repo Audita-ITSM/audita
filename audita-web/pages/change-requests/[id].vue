@@ -127,10 +127,11 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Title -->
             <div class="md:col-span-2">
-              <p class="field-label">
+              <label class="field-label" for="edit-title">
                 Title <span class="text-danger">*</span>
-              </p>
+              </label>
               <input
+                id="edit-title"
                 v-model="editForm.title"
                 class="input mt-1"
                 maxlength="500"
@@ -139,8 +140,12 @@
 
             <!-- Priority -->
             <div>
-              <p class="field-label">Priority</p>
-              <select v-model="editForm.priority" class="input mt-1">
+              <label class="field-label" for="edit-priority">Priority</label>
+              <select
+                id="edit-priority"
+                v-model="editForm.priority"
+                class="input mt-1"
+              >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
                 <option value="HIGH">High</option>
@@ -150,8 +155,14 @@
 
             <!-- Risk -->
             <div>
-              <p class="field-label">Risk Level</p>
-              <select v-model="editForm.riskLevel" class="input mt-1">
+              <label class="field-label" for="edit-risk-level"
+                >Risk Level</label
+              >
+              <select
+                id="edit-risk-level"
+                v-model="editForm.riskLevel"
+                class="input mt-1"
+              >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
                 <option value="HIGH">High</option>
@@ -161,8 +172,14 @@
 
             <!-- Approval Type -->
             <div>
-              <p class="field-label">Approval Type</p>
-              <select v-model="editForm.approvalType" class="input mt-1">
+              <label class="field-label" for="edit-approval-type"
+                >Approval Type</label
+              >
+              <select
+                id="edit-approval-type"
+                v-model="editForm.approvalType"
+                class="input mt-1"
+              >
                 <option value="LINEAR">Linear</option>
                 <option value="NON_LINEAR">Non-Linear</option>
               </select>
@@ -170,8 +187,14 @@
 
             <!-- Workflow Mode -->
             <div>
-              <p class="field-label">Workflow Mode</p>
-              <select v-model="editForm.workflowMode" class="input mt-1">
+              <label class="field-label" for="edit-workflow-mode"
+                >Workflow Mode</label
+              >
+              <select
+                id="edit-workflow-mode"
+                v-model="editForm.workflowMode"
+                class="input mt-1"
+              >
                 <option value="">— Default —</option>
                 <option value="APPROVAL_ONLY">Approval Only</option>
                 <option value="DELIVERY_PIPELINE">Delivery Pipeline</option>
@@ -180,8 +203,14 @@
 
             <!-- Request Group -->
             <div>
-              <p class="field-label">Request Group</p>
-              <select v-model="editForm.requestGroupId" class="input mt-1">
+              <label class="field-label" for="edit-request-group"
+                >Request Group</label
+              >
+              <select
+                id="edit-request-group"
+                v-model="editForm.requestGroupId"
+                class="input mt-1"
+              >
                 <option value="">— None —</option>
                 <option
                   v-for="group in activeGroups"
@@ -195,8 +224,14 @@
 
             <!-- Destination Group -->
             <div>
-              <p class="field-label">Destination Group</p>
-              <select v-model="editForm.destinationGroupId" class="input mt-1">
+              <label class="field-label" for="edit-destination-group"
+                >Destination Group</label
+              >
+              <select
+                id="edit-destination-group"
+                v-model="editForm.destinationGroupId"
+                class="input mt-1"
+              >
                 <option value="">— None —</option>
                 <option
                   v-for="group in activeGroups"
@@ -210,8 +245,9 @@
 
             <!-- Category -->
             <div>
-              <p class="field-label">Category</p>
+              <label class="field-label" for="edit-category">Category</label>
               <input
+                id="edit-category"
                 v-model="editForm.category"
                 class="input mt-1"
                 maxlength="255"
@@ -223,11 +259,13 @@
               <p class="field-label">Scheduled Start</p>
               <div class="mt-1 grid grid-cols-2 gap-2">
                 <FlatPickr
+                  id="edit-scheduled-start-date"
                   v-model="editForm.scheduledStartDate"
                   :config="datePickerConfig"
                   class="input"
                 />
                 <FlatPickr
+                  id="edit-scheduled-start-time"
                   v-model="editForm.scheduledStartTime"
                   :config="timePickerConfig"
                   class="input"
@@ -240,11 +278,13 @@
               <p class="field-label">Scheduled End</p>
               <div class="mt-1 grid grid-cols-2 gap-2">
                 <FlatPickr
+                  id="edit-scheduled-end-date"
                   v-model="editForm.scheduledEndDate"
                   :config="endDatePickerConfig"
                   class="input"
                 />
                 <FlatPickr
+                  id="edit-scheduled-end-time"
                   v-model="editForm.scheduledEndTime"
                   :config="timePickerConfig"
                   class="input"
@@ -275,10 +315,12 @@
                   </button>
                 </span>
                 <input
+                  id="edit-affected-systems-input"
                   ref="editAffectedSystemsInputRef"
                   v-model="editAffectedSystemsTagInput"
                   class="flex-1 min-w-[10rem] bg-transparent outline-none text-sm"
                   placeholder="Add system and press Enter…"
+                  aria-label="Add affected system"
                   @keydown.enter.prevent="addEditAffectedSystem"
                   @keydown="onEditAffectedSystemsKeydown"
                   @keydown.backspace="onEditAffectedSystemsBackspace"
@@ -467,7 +509,11 @@
             <p class="text-sm text-muted">
               Drag and drop files here, or select files.
             </p>
+            <label for="attachment-file-input" class="sr-only"
+              >Select attachments</label
+            >
             <input
+              id="attachment-file-input"
               ref="fileInput"
               class="hidden"
               type="file"
@@ -561,7 +607,11 @@
 
       <div v-if="showAddApprover" class="space-y-4">
         <div class="relative">
+          <label for="approver-search" class="sr-only"
+            >Filter approver candidates</label
+          >
           <input
+            id="approver-search"
             v-model="approverSearchQuery"
             class="input w-full"
             placeholder="Filter users by name or email…"
@@ -753,7 +803,11 @@
         </div>
 
         <div v-if="showAddWatcher" class="space-y-3">
+          <label for="watcher-search" class="sr-only"
+            >Search watcher candidates</label
+          >
           <input
+            id="watcher-search"
             v-model="watcherSearchQuery"
             class="input w-full"
             placeholder="Search users by name or email…"
@@ -1266,8 +1320,10 @@ const crTabs = computed(() => {
     { key: "approvers", label: "Approvers", count: approvers.value.length },
   ];
   if (isDeliveryPipeline.value) {
-    tabs.push({ key: "uat", label: "UAT" });
-    tabs.push({ key: "deployment", label: "Deployment" });
+    tabs.push(
+      { key: "uat", label: "UAT" },
+      { key: "deployment", label: "Deployment" },
+    );
   }
   tabs.push(
     { key: "activity", label: "Activity", count: activity.value.length },
@@ -1284,17 +1340,29 @@ function onTabKeyDown(e: KeyboardEvent, key: string) {
   if (e.key === "ArrowRight") {
     e.preventDefault();
     const next = (idx + 1) % keys.length;
-    tab.value = keys[next];
+    const nextKey = keys[next];
+    if (nextKey) {
+      tab.value = nextKey;
+    }
   } else if (e.key === "ArrowLeft") {
     e.preventDefault();
     const prev = (idx - 1 + keys.length) % keys.length;
-    tab.value = keys[prev];
+    const prevKey = keys[prev];
+    if (prevKey) {
+      tab.value = prevKey;
+    }
   } else if (e.key === "Home") {
     e.preventDefault();
-    tab.value = keys[0];
+    const firstKey = keys[0];
+    if (firstKey) {
+      tab.value = firstKey;
+    }
   } else if (e.key === "End") {
     e.preventDefault();
-    tab.value = keys[keys.length - 1];
+    const lastKey = keys[keys.length - 1];
+    if (lastKey) {
+      tab.value = lastKey;
+    }
   }
 }
 
@@ -1505,8 +1573,25 @@ const endDatePickerConfig = computed(() => ({
 
 function combineParts(dateStr: string, timeStr: string): Date | null {
   if (!dateStr) return null;
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const [hours, minutes] = timeStr ? timeStr.split(":").map(Number) : [0, 0];
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) {
+    return null;
+  }
+
+  const year = Number(parts[0]);
+  const month = Number(parts[1]);
+  const day = Number(parts[2]);
+  if (Number.isNaN(year) || Number.isNaN(month) || Number.isNaN(day)) {
+    return null;
+  }
+
+  const timeParts = timeStr ? timeStr.split(":") : [];
+  const hours = Number(timeParts[0] ?? 0);
+  const minutes = Number(timeParts[1] ?? 0);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) {
+    return null;
+  }
+
   return new Date(year, month - 1, day, hours, minutes, 0, 0);
 }
 
@@ -2100,6 +2185,9 @@ async function moveUp(approverId: string) {
     return;
   }
   const previous = order[index - 1];
+  if (!previous) {
+    return;
+  }
   order[index - 1] = approverId;
   order[index] = previous;
   await applyApproverOrder(order);
@@ -2121,6 +2209,9 @@ async function moveDown(approverId: string) {
     return;
   }
   const next = order[index + 1];
+  if (!next) {
+    return;
+  }
   order[index + 1] = approverId;
   order[index] = next;
   await applyApproverOrder(order);

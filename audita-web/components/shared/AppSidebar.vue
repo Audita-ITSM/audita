@@ -245,10 +245,7 @@
           <p class="text-[11px] text-muted">Documentation</p>
           <p class="text-[11px] text-muted">Support</p>
         </div>
-        <p
-          v-if="appVersion"
-          class="text-[10px] text-muted text-center mt-1"
-        >
+        <p v-if="appVersion" class="text-[10px] text-muted text-center mt-1">
           v{{ appVersion }}
         </p>
       </template>

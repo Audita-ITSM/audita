@@ -14,11 +14,7 @@
 
     <slot name="add-section" />
 
-    <TransitionGroup
-      name="approver-list"
-      tag="div"
-      class="space-y-2"
-    >
+    <TransitionGroup name="approver-list" tag="div" class="space-y-2">
       <div
         v-for="a in sortedApprovers"
         :key="a.id"
@@ -36,7 +32,8 @@
             class="mt-0.5 text-muted cursor-grab active:cursor-grabbing transition-colors hover:text-on-surface"
             title="Drag to reorder"
             aria-hidden="true"
-          >::</span>
+            >::</span
+          >
           <p class="text-sm font-semibold">
             {{ a.userFullName }}
             <span class="text-xs text-muted">({{ a.userEmail }})</span>
@@ -58,19 +55,27 @@
             :title="`Move ${a.userFullName} up`"
             @click="$emit('moveUp', a.id)"
             :disabled="!canManageApprovers || a.position === 1"
-          >↑</button>
+          >
+            ↑
+          </button>
           <button
             class="btn-ghost btn-md"
             :title="`Move ${a.userFullName} down`"
             @click="$emit('moveDown', a.id)"
-            :disabled="!canManageApprovers || a.position === sortedApprovers.length"
-          >↓</button>
+            :disabled="
+              !canManageApprovers || a.position === sortedApprovers.length
+            "
+          >
+            ↓
+          </button>
           <button
             class="btn-ghost btn-md"
             :disabled="!canRemove(a)"
             :title="removeReason(a)"
             @click="$emit('remove', a.id)"
-          >Remove</button>
+          >
+            Remove
+          </button>
         </div>
       </div>
     </TransitionGroup>
@@ -87,9 +92,7 @@
         v-if="hasChanges && canManageApprovers"
         class="mt-4 rounded-lg border border-primary/30 bg-primary/5 dark:bg-primary/10 p-3 flex items-center justify-between gap-3"
       >
-        <p class="text-sm text-primary font-medium">
-          Approver changes applied
-        </p>
+        <p class="text-sm text-primary font-medium">Approver changes applied</p>
         <button class="btn-ghost btn-sm" @click="$emit('snapshot')">
           Done
         </button>
@@ -99,27 +102,27 @@
 </template>
 
 <script setup lang="ts">
-import type { CrApprover } from "~/types"
+import type { CrApprover } from "~/types";
 
 defineProps<{
-  sortedApprovers: CrApprover[]
-  draggingId: string | null
-  canManageApprovers: boolean
-  approverManagementDisabledReason?: string
-  hasChanges: boolean
-  canRemove: (a: CrApprover) => boolean
-  removeReason: (a: CrApprover) => string | undefined
-}>()
+  sortedApprovers: CrApprover[];
+  draggingId: string | null;
+  canManageApprovers: boolean;
+  approverManagementDisabledReason?: string;
+  hasChanges: boolean;
+  canRemove: (a: CrApprover) => boolean;
+  removeReason: (a: CrApprover) => string | undefined;
+}>();
 
 defineEmits<{
-  toggleAdd: []
-  dragStart: [id: string]
-  dragEnd: []
-  drop: [id: string]
-  demote: [id: string]
-  moveUp: [id: string]
-  moveDown: [id: string]
-  remove: [id: string]
-  snapshot: []
-}>()
+  toggleAdd: [];
+  dragStart: [id: string];
+  dragEnd: [];
+  drop: [id: string];
+  demote: [id: string];
+  moveUp: [id: string];
+  moveDown: [id: string];
+  remove: [id: string];
+  snapshot: [];
+}>();
 </script>

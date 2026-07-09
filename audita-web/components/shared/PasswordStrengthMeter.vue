@@ -13,31 +13,31 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ password: string }>()
+const props = defineProps<{ password: string }>();
 
 const score = computed(() => {
-  const p = props.password
-  if (!p) return 0
-  let s = 0
-  if (p.length >= 8) s++
-  if (p.length >= 12) s++
-  if (/[A-Z]/.test(p)) s++
-  if (/[a-z]/.test(p)) s++
-  if (/\d/.test(p)) s++
-  if (/[^A-Za-z0-9]/.test(p)) s++
-  return Math.min(4, s)
-})
+  const p = props.password;
+  if (!p) return 0;
+  let s = 0;
+  if (p.length >= 8) s++;
+  if (p.length >= 12) s++;
+  if (/[A-Z]/.test(p)) s++;
+  if (/[a-z]/.test(p)) s++;
+  if (/\d/.test(p)) s++;
+  if (/[^A-Za-z0-9]/.test(p)) s++;
+  return Math.min(4, s);
+});
 
 const label = computed(() => {
-  const labels = ["", "Weak", "Fair", "Good", "Strong"]
-  return labels[score.value] ?? ""
-})
+  const labels = ["", "Weak", "Fair", "Good", "Strong"];
+  return labels[score.value] ?? "";
+});
 
 function barClass(bar: number) {
-  if (bar > score.value) return "bg-border dark:bg-[var(--c-surface-raised)]"
-  if (score.value <= 1) return "bg-danger"
-  if (score.value === 2) return "bg-warning"
-  if (score.value === 3) return "bg-info"
-  return "bg-success"
+  if (bar > score.value) return "bg-border dark:bg-[var(--c-surface-raised)]";
+  if (score.value <= 1) return "bg-danger";
+  if (score.value === 2) return "bg-warning";
+  if (score.value === 3) return "bg-info";
+  return "bg-success";
 }
 </script>

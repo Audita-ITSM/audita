@@ -49,24 +49,24 @@
 </template>
 
 <script setup lang="ts">
-import type { ActivityEntry } from "~/types"
+import type { ActivityEntry } from "~/types";
 import {
   buildActivitySummary,
   formatActivityAction,
   formatActivityBadge,
   activityFields,
-} from "~/composables/activitySummary"
+} from "~/composables/activitySummary";
 
 defineProps<{
-  activity: ActivityEntry[]
-  fmt: (value: string) => string
-}>()
+  activity: ActivityEntry[];
+  fmt: (value: string) => string;
+}>();
 
 function summary(event: ActivityEntry) {
-  return buildActivitySummary(event)
+  return buildActivitySummary(event);
 }
 
 function fields(event: ActivityEntry) {
-  return activityFields(event)
+  return activityFields(event);
 }
 </script>

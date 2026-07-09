@@ -31,8 +31,15 @@
     >
       <h3 class="font-semibold">{{ uat ? "Edit UAT" : "Initiate UAT" }}</h3>
       <div>
-        <p class="field-label">Title <span class="text-danger">*</span></p>
-        <input v-model="formTitle" class="input mt-1" maxlength="255" />
+        <label class="field-label" for="uat-form-title"
+          >Title <span class="text-danger">*</span></label
+        >
+        <input
+          id="uat-form-title"
+          v-model="formTitle"
+          class="input mt-1"
+          maxlength="255"
+        />
       </div>
       <div>
         <p class="field-label">Details</p>
@@ -110,7 +117,11 @@
         </div>
 
         <div v-if="showAddApprover" class="space-y-3">
+          <label for="uat-approver-search" class="sr-only"
+            >Search UAT approver candidates</label
+          >
           <input
+            id="uat-approver-search"
             v-model="approverSearchQuery"
             class="input w-full"
             placeholder="Search users by name or email…"
@@ -222,7 +233,11 @@
         </div>
 
         <div v-if="showAddWatcher" class="space-y-3">
+          <label for="uat-watcher-search" class="sr-only"
+            >Search UAT watcher candidates</label
+          >
           <input
+            id="uat-watcher-search"
             v-model="watcherSearchQuery"
             class="input w-full"
             placeholder="Search users by name or email…"
@@ -338,7 +353,11 @@
           </button>
         </div>
         <div v-if="showRejectForm" class="mt-2 flex gap-2">
+          <label for="uat-rejection-reason" class="sr-only"
+            >Reason for UAT rejection</label
+          >
           <input
+            id="uat-rejection-reason"
             v-model="rejectionReason"
             class="input flex-1"
             placeholder="Reason for rejection"

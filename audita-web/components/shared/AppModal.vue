@@ -18,7 +18,10 @@ function createSecureId() {
   if (cryptoApi?.getRandomValues) {
     const values = new Uint32Array(1);
     cryptoApi.getRandomValues(values);
-    return "modal-title-" + values[0].toString(36);
+    const firstValue = values[0];
+    if (firstValue !== undefined) {
+      return "modal-title-" + firstValue.toString(36);
+    }
   }
   modalIdSequence += 1;
   return "modal-title-" + modalIdSequence.toString(36);
@@ -60,6 +63,7 @@ function onKeyDown(e: KeyboardEvent) {
   if (!focusable.length) return;
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
+  if (!first || !last) return;
   if (e.shiftKey && document.activeElement === first) {
     e.preventDefault();
     last.focus();
@@ -99,11 +103,10 @@ onMounted(() => {
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
-      <div
+      <dialog
         v-if="open"
         open
         class="fixed inset-0 z-50 flex items-center justify-center p-4"
-        role="dialog"
         aria-modal="true"
         :aria-labelledby="titleId"
       >
@@ -176,7 +179,7 @@ onMounted(() => {
             </div>
           </div>
         </Transition>
-      </div>
+      </dialog>
     </Transition>
   </Teleport>
 </template>

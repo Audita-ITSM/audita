@@ -468,7 +468,7 @@
         <button
           type="button"
           class="btn-primary btn-sm"
-          aria-label="Add a new custom field"
+          aria-label="Add Field"
           @click="openCreateModal"
         >
           Add Field

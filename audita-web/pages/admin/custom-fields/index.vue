@@ -1,6 +1,8 @@
 <template>
   <div class="max-w-4xl mx-auto space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div>
         <p
           class="text-xs text-primary/70 uppercase tracking-[0.16em] font-semibold mb-1"
@@ -36,7 +38,11 @@
 
     <!-- Loading -->
     <div v-if="loading" class="space-y-3 pt-2">
-      <div v-for="n in 4" :key="n" class="card px-5 py-4 flex items-center justify-between">
+      <div
+        v-for="n in 4"
+        :key="n"
+        class="card px-5 py-4 flex items-center justify-between"
+      >
         <div class="space-y-2">
           <SharedFieldSkeleton heightClass="h-5" class="w-40" />
           <SharedFieldSkeleton heightClass="h-4" class="w-56" />
@@ -151,7 +157,10 @@
             />
           </div>
 
-          <div v-if="form.fieldType === 'NUMBER'" class="grid grid-cols-2 gap-3">
+          <div
+            v-if="form.fieldType === 'NUMBER'"
+            class="grid grid-cols-2 gap-3"
+          >
             <div>
               <label class="field-label">Min Value</label>
               <input
@@ -344,7 +353,12 @@ async function saveField() {
     saveError.value = "At least one option is required for dropdown fields.";
     return;
   }
-  if (form.fieldType === "NUMBER" && form.minValue != null && form.maxValue != null && form.minValue > form.maxValue) {
+  if (
+    form.fieldType === "NUMBER" &&
+    form.minValue != null &&
+    form.maxValue != null &&
+    form.minValue > form.maxValue
+  ) {
     saveError.value = "Min value must be less than or equal to max value.";
     return;
   }

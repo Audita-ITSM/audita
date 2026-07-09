@@ -21,10 +21,12 @@
         </button>
       </span>
       <input
+        id="request-link-search"
         ref="searchInputRef"
         v-model="searchQuery"
         class="flex-1 min-w-[10rem] bg-transparent outline-none text-sm"
         placeholder="Search requests to link…"
+        aria-label="Search requests to link"
         @focus="onFocus"
         @input="onSearchInput"
       />
@@ -49,7 +51,12 @@
     </ul>
 
     <p
-      v-if="dropdownOpen && !searchResults.length && searchQuery.trim() && !isSearching"
+      v-if="
+        dropdownOpen &&
+        !searchResults.length &&
+        searchQuery.trim() &&
+        !isSearching
+      "
       class="absolute z-50 mt-1 w-full bg-surface border border-border dark:border-[var(--c-border)] rounded-lg shadow-lg px-3 py-2 text-sm text-muted"
     >
       No matching requests found.
@@ -107,8 +114,7 @@ async function performSearch(query: string) {
     const results = await searchRequests(query);
     searchResults.value = results.filter(
       (r) =>
-        r.id !== props.currentRequestId &&
-        !props.modelValue.includes(r.id),
+        r.id !== props.currentRequestId && !props.modelValue.includes(r.id),
     );
   } catch {
     searchResults.value = [];
@@ -123,7 +129,7 @@ function selectItem(item: ChangeRequestSearchResult) {
   }
   const updated = [...props.modelValue, item.id];
   emit("update:modelValue", updated);
-  if (!selectedItems.value.find((i) => i.id === item.id)) {
+  if (!selectedItems.value.some((i) => i.id === item.id)) {
     selectedItems.value = [...selectedItems.value, item];
   }
   searchQuery.value = "";
@@ -140,14 +146,14 @@ watch(
   () => props.modelValue,
   async (ids) => {
     const missing = ids.filter(
-      (id) => !selectedItems.value.find((i) => i.id === id),
+      (id) => !selectedItems.value.some((i) => i.id === id),
     );
     if (missing.length) {
       for (const id of missing) {
         try {
           const results = await searchRequests(id, 1);
           const found = results.find((r) => r.id === id);
-          if (found && !selectedItems.value.find((i) => i.id === id)) {
+          if (found && !selectedItems.value.some((i) => i.id === id)) {
             selectedItems.value = [...selectedItems.value, found];
           }
         } catch {

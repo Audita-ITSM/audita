@@ -1,6 +1,8 @@
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div>
         <p
           class="text-xs font-semibold uppercase tracking-[0.16em] text-primary/70 mb-1"
@@ -71,7 +73,9 @@
           </div>
         </template>
       </AppTable>
-      <div class="px-5 py-4 border-t border-border dark:border-[var(--c-border)]">
+      <div
+        class="px-5 py-4 border-t border-border dark:border-[var(--c-border)]"
+      >
         <AppPagination
           :current-page="page"
           :total-pages="totalPages"
