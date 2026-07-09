@@ -814,7 +814,7 @@ definePageMeta({ middleware: ["auth", "admin-only"] });
 useHead({ title: "Settings — Audita" });
 
 const api = useApi();
-const { error: toastError } = useToast();
+const { error: toastError, success: toastSuccess } = useToast();
 const { searchApproverCandidates } = useChangeRequests();
 const {
   sampleDataImported,
@@ -1127,6 +1127,7 @@ async function saveSettings() {
       settings.autoWatcherDefaults,
       settings.auditDefaults,
     );
+    toastSuccess("Settings saved successfully.");
   } catch (error: unknown) {
     errorMessage.value = "Unable to save settings right now.";
     toastError(
