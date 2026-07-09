@@ -187,6 +187,15 @@
       </div>
     </section>
 
+    <AdminSettingsWorkflow
+      :model-value="settings.workflowDefaults"
+      @update:approval-type-default="
+        settings.workflowDefaults.approvalTypeDefault = $event as
+          | 'LINEAR'
+          | 'NON_LINEAR'
+      "
+    />
+
     <section class="card p-5 shadow-card-hover space-y-4">
       <h2 class="text-lg font-semibold">Default Watcher Sources</h2>
       <p class="text-sm text-muted">
@@ -272,15 +281,6 @@
         </div>
       </div>
     </section>
-
-    <AdminSettingsWorkflow
-      :model-value="settings.workflowDefaults"
-      @update:approval-type-default="
-        settings.workflowDefaults.approvalTypeDefault = $event as
-          | 'LINEAR'
-          | 'NON_LINEAR'
-      "
-    />
 
     <section class="card p-5 shadow-card-hover space-y-4">
       <h2 class="text-lg font-semibold">Default Approver Sources</h2>
