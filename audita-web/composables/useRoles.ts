@@ -45,7 +45,10 @@ export function useRoles() {
     return api<Role>("/api/v1/roles", { method: "POST", body });
   }
 
-  async function updateRole(id: string, body: UpdateRoleRequest): Promise<Role> {
+  async function updateRole(
+    id: string,
+    body: UpdateRoleRequest,
+  ): Promise<Role> {
     return api<Role>(`/api/v1/roles/${id}`, { method: "PATCH", body });
   }
 

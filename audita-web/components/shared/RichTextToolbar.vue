@@ -55,14 +55,28 @@ function setLink() {
     <button
       type="button"
       class="rich-editor-button"
-      :class="{ 'rich-editor-button-active': isActive('heading', { level: 2 }) }"
+      :class="{
+        'rich-editor-button-active': isActive('heading', { level: 2 }),
+      }"
       :disabled="
         !canRun(
-          () => props.editor?.can().chain().focus().toggleHeading({ level: 2 }).run() ?? false,
+          () =>
+            props.editor
+              ?.can()
+              .chain()
+              .focus()
+              .toggleHeading({ level: 2 })
+              .run() ?? false,
         )
       "
       aria-label="Heading"
-      @click="run(() => props.editor?.chain().focus().toggleHeading({ level: 2 }).run() ?? false)"
+      @click="
+        run(
+          () =>
+            props.editor?.chain().focus().toggleHeading({ level: 2 }).run() ??
+            false,
+        )
+      "
     >
       H2
     </button>
@@ -139,11 +153,17 @@ function setLink() {
       :class="{ 'rich-editor-button-active': isActive('blockquote') }"
       :disabled="
         !canRun(
-          () => props.editor?.can().chain().focus().toggleBlockquote().run() ?? false,
+          () =>
+            props.editor?.can().chain().focus().toggleBlockquote().run() ??
+            false,
         )
       "
       aria-label="Block quote"
-      @click="run(() => props.editor?.chain().focus().toggleBlockquote().run() ?? false)"
+      @click="
+        run(
+          () => props.editor?.chain().focus().toggleBlockquote().run() ?? false,
+        )
+      "
     >
       ""
     </button>
@@ -194,11 +214,17 @@ function setLink() {
       :class="{ 'rich-editor-button-active': isActive('codeBlock') }"
       :disabled="
         !canRun(
-          () => props.editor?.can().chain().focus().toggleCodeBlock().run() ?? false,
+          () =>
+            props.editor?.can().chain().focus().toggleCodeBlock().run() ??
+            false,
         )
       "
       aria-label="Code block"
-      @click="run(() => props.editor?.chain().focus().toggleCodeBlock().run() ?? false)"
+      @click="
+        run(
+          () => props.editor?.chain().focus().toggleCodeBlock().run() ?? false,
+        )
+      "
     >
       Code
     </button>
@@ -207,7 +233,11 @@ function setLink() {
       class="rich-editor-button"
       :class="{ 'rich-editor-button-active': isActive('link') }"
       :disabled="
-        !canRun(() => props.editor?.can().chain().focus().extendMarkRange('link').run() ?? false)
+        !canRun(
+          () =>
+            props.editor?.can().chain().focus().extendMarkRange('link').run() ??
+            false,
+        )
       "
       aria-label="Insert or edit link"
       @click="setLink"
@@ -217,16 +247,24 @@ function setLink() {
     <button
       type="button"
       class="rich-editor-button"
-      :disabled="!canRun(() => props.editor?.can().chain().focus().unsetLink().run() ?? false)"
+      :disabled="
+        !canRun(
+          () => props.editor?.can().chain().focus().unsetLink().run() ?? false,
+        )
+      "
       aria-label="Remove link"
-      @click="run(() => props.editor?.chain().focus().unsetLink().run() ?? false)"
+      @click="
+        run(() => props.editor?.chain().focus().unsetLink().run() ?? false)
+      "
     >
       Unlink
     </button>
     <button
       type="button"
       class="rich-editor-button"
-      :disabled="!canRun(() => props.editor?.can().chain().focus().undo().run() ?? false)"
+      :disabled="
+        !canRun(() => props.editor?.can().chain().focus().undo().run() ?? false)
+      "
       aria-label="Undo"
       @click="run(() => props.editor?.chain().focus().undo().run() ?? false)"
     >
@@ -235,7 +273,9 @@ function setLink() {
     <button
       type="button"
       class="rich-editor-button"
-      :disabled="!canRun(() => props.editor?.can().chain().focus().redo().run() ?? false)"
+      :disabled="
+        !canRun(() => props.editor?.can().chain().focus().redo().run() ?? false)
+      "
       aria-label="Redo"
       @click="run(() => props.editor?.chain().focus().redo().run() ?? false)"
     >

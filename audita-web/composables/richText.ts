@@ -39,8 +39,9 @@ export function normalizeRichTextHtml(html: string | null | undefined): string {
     return "";
   }
   if (typeof DOMParser === "undefined") {
+    const hrefPattern = /href\s*=\s*(["'])(.*?)\1/i;
     return html.replace(/<a\b([^>]*)>/gi, (full, attrs: string) => {
-      const hrefMatch = attrs.match(/href\s*=\s*(["'])(.*?)\1/i);
+      const hrefMatch = hrefPattern.exec(attrs);
       if (!hrefMatch) {
         return "<a>";
       }

@@ -1,6 +1,8 @@
 <template>
   <div class="max-w-4xl mx-auto space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div>
         <p
           class="text-xs text-primary/70 uppercase tracking-[0.16em] font-semibold mb-1"
@@ -36,7 +38,11 @@
 
     <!-- Loading -->
     <div v-if="loading" class="space-y-3 pt-2">
-      <div v-for="n in 4" :key="n" class="card px-5 py-4 flex items-center justify-between">
+      <div
+        v-for="n in 4"
+        :key="n"
+        class="card px-5 py-4 flex items-center justify-between"
+      >
         <div class="space-y-2">
           <SharedFieldSkeleton heightClass="h-5" class="w-40" />
           <SharedFieldSkeleton heightClass="h-4" class="w-56" />
@@ -115,10 +121,11 @@
 
         <div class="space-y-4">
           <div>
-            <label class="field-label"
+            <label for="custom-field-label" class="field-label"
               >Label <span class="text-danger">*</span></label
             >
             <input
+              id="custom-field-label"
               v-model="form.label"
               class="input mt-1"
               placeholder="e.g., Change Category"
@@ -127,10 +134,14 @@
           </div>
 
           <div>
-            <label class="field-label"
+            <label for="custom-field-type" class="field-label"
               >Field Type <span class="text-danger">*</span></label
             >
-            <select v-model="form.fieldType" class="input mt-1">
+            <select
+              id="custom-field-type"
+              v-model="form.fieldType"
+              class="input mt-1"
+            >
               <option value="TEXT">Text</option>
               <option value="NUMBER">Number</option>
               <option value="DATE">Date</option>
@@ -140,10 +151,11 @@
           </div>
 
           <div v-if="form.fieldType === 'DROPDOWN'">
-            <label class="field-label"
+            <label for="custom-field-options" class="field-label"
               >Options (one per line) <span class="text-danger">*</span></label
             >
             <textarea
+              id="custom-field-options"
               v-model="form.optionsText"
               class="input mt-1"
               rows="4"
@@ -151,10 +163,16 @@
             />
           </div>
 
-          <div v-if="form.fieldType === 'NUMBER'" class="grid grid-cols-2 gap-3">
+          <div
+            v-if="form.fieldType === 'NUMBER'"
+            class="grid grid-cols-2 gap-3"
+          >
             <div>
-              <label class="field-label">Min Value</label>
+              <label for="custom-field-min-value" class="field-label"
+                >Min Value</label
+              >
               <input
+                id="custom-field-min-value"
                 v-model.number="form.minValue"
                 type="number"
                 step="0.01"
@@ -163,8 +181,11 @@
               />
             </div>
             <div>
-              <label class="field-label">Max Value</label>
+              <label for="custom-field-max-value" class="field-label"
+                >Max Value</label
+              >
               <input
+                id="custom-field-max-value"
                 v-model.number="form.maxValue"
                 type="number"
                 step="0.01"
@@ -175,8 +196,11 @@
           </div>
 
           <div>
-            <label class="field-label">Display Order</label>
+            <label for="custom-field-display-order" class="field-label"
+              >Display Order</label
+            >
             <input
+              id="custom-field-display-order"
               v-model.number="form.displayOrder"
               type="number"
               class="input mt-1"
@@ -184,14 +208,17 @@
             />
           </div>
 
-          <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <div class="flex items-center gap-2 text-sm cursor-pointer">
             <input
+              id="custom-field-required"
               v-model="form.isRequired"
               type="checkbox"
               class="h-4 w-4 accent-primary"
             />
-            Required field
-          </label>
+            <label for="custom-field-required" class="cursor-pointer">
+              Required field
+            </label>
+          </div>
         </div>
 
         <p v-if="saveError" class="text-sm text-danger">{{ saveError }}</p>
@@ -344,7 +371,12 @@ async function saveField() {
     saveError.value = "At least one option is required for dropdown fields.";
     return;
   }
-  if (form.fieldType === "NUMBER" && form.minValue != null && form.maxValue != null && form.minValue > form.maxValue) {
+  if (
+    form.fieldType === "NUMBER" &&
+    form.minValue != null &&
+    form.maxValue != null &&
+    form.minValue > form.maxValue
+  ) {
     saveError.value = "Min value must be less than or equal to max value.";
     return;
   }

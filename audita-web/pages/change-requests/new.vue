@@ -33,10 +33,11 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <!-- Title -->
         <div class="md:col-span-2">
-          <p class="field-label">
-            Title <span class="text-danger">*</span>
-          </p>
+          <label class="field-label" for="cr-title"
+            >Title <span class="text-danger">*</span></label
+          >
           <input
+            id="cr-title"
             v-model="form.title"
             class="input mt-1"
             :class="{ 'input-error': errors.title }"
@@ -49,10 +50,11 @@
 
         <!-- Priority -->
         <div>
-          <p class="field-label">
+          <label class="field-label" for="cr-priority">
             Priority Level <span class="text-danger">*</span>
-          </p>
+          </label>
           <select
+            id="cr-priority"
             v-model="form.priority"
             class="input mt-1"
             :class="{ 'input-error': errors.priority }"
@@ -71,10 +73,11 @@
 
         <!-- Risk -->
         <div>
-          <p class="field-label">
+          <label class="field-label" for="cr-risk-level">
             Risk Assessment <span class="text-danger">*</span>
-          </p>
+          </label>
           <select
+            id="cr-risk-level"
             v-model="form.riskLevel"
             class="input mt-1"
             :class="{ 'input-error': errors.riskLevel }"
@@ -93,10 +96,11 @@
 
         <!-- Approval Type -->
         <div>
-          <p class="field-label">
+          <label class="field-label" for="cr-approval-type">
             Approval Type <span class="text-danger">*</span>
-          </p>
+          </label>
           <select
+            id="cr-approval-type"
             v-model="form.approvalType"
             class="input mt-1"
             :class="{ 'input-error': errors.approvalType }"
@@ -113,8 +117,14 @@
 
         <!-- Workflow Mode -->
         <div>
-          <p class="field-label">Workflow Mode</p>
-          <select v-model="form.workflowMode" class="input mt-1">
+          <label class="field-label" for="cr-workflow-mode"
+            >Workflow Mode</label
+          >
+          <select
+            id="cr-workflow-mode"
+            v-model="form.workflowMode"
+            class="input mt-1"
+          >
             <option value="APPROVAL_ONLY">Approval Only</option>
             <option value="DELIVERY_PIPELINE">Delivery Pipeline</option>
           </select>
@@ -122,10 +132,20 @@
 
         <!-- Request Group -->
         <div>
-          <p class="field-label">Request Group</p>
-          <select v-model="form.requestGroupId" class="input mt-1">
+          <label class="field-label" for="cr-request-group"
+            >Request Group</label
+          >
+          <select
+            id="cr-request-group"
+            v-model="form.requestGroupId"
+            class="input mt-1"
+          >
             <option value="">— None —</option>
-            <option v-for="group in activeGroups" :key="group.id" :value="group.id">
+            <option
+              v-for="group in activeGroups"
+              :key="group.id"
+              :value="group.id"
+            >
               {{ group.name }}
             </option>
           </select>
@@ -133,26 +153,33 @@
 
         <!-- Destination Group -->
         <div>
-          <p class="field-label">Destination Group</p>
-          <select v-model="form.destinationGroupId" class="input mt-1">
+          <label class="field-label" for="cr-destination-group"
+            >Destination Group</label
+          >
+          <select
+            id="cr-destination-group"
+            v-model="form.destinationGroupId"
+            class="input mt-1"
+          >
             <option value="">— None —</option>
-            <option v-for="group in activeGroups" :key="group.id" :value="group.id">
+            <option
+              v-for="group in activeGroups"
+              :key="group.id"
+              :value="group.id"
+            >
               {{ group.name }}
             </option>
           </select>
         </div>
 
-        <p
-          v-if="!activeGroups.length"
-          class="field-hint col-span-full"
-        >
+        <p v-if="!activeGroups.length" class="field-hint col-span-full">
           No active groups available. Create groups in
           <NuxtLink
             to="/admin/settings"
             class="underline text-primary hover:text-primary/80"
           >
-            Organization Settings
-          </NuxtLink>.
+            Organization Settings </NuxtLink
+          >.
         </p>
 
         <!-- Category -->
@@ -180,10 +207,12 @@
               </button>
             </span>
             <input
+              id="cr-category-search"
               ref="categoryInputRef"
               v-model="categorySearch"
               class="flex-1 min-w-[8rem] bg-transparent outline-none text-sm"
               placeholder="Search or add…"
+              aria-label="Search or add categories"
               @focus="categoryOpen = true"
               @keydown.enter.prevent="addCategoryFromInput"
               @keydown.backspace="onCategoryBackspace"
@@ -273,10 +302,12 @@
               </button>
             </span>
             <input
+              id="cr-affected-system-input"
               ref="affectedSystemsInputRef"
               v-model="affectedSystemsTagInput"
               class="flex-1 min-w-[10rem] bg-transparent outline-none text-sm"
               placeholder="Add system and press Enter…"
+              aria-label="Add affected system"
               @keydown.enter.prevent="addAffectedSystem"
               @keydown="onAffectedSystemsKeydown"
               @keydown.backspace="onAffectedSystemsBackspace"
@@ -289,7 +320,9 @@
         <div class="md:col-span-2">
           <p class="field-label">Linked Requests</p>
           <CrRequestLinkPicker v-model="linkedRequestIds" />
-          <p class="field-hint">Search and select related change requests to link.</p>
+          <p class="field-hint">
+            Search and select related change requests to link.
+          </p>
         </div>
 
         <!-- Description -->
@@ -325,7 +358,11 @@
                 </p>
               </div>
               <div class="flex items-center gap-2">
+                <label for="pending-file-input" class="sr-only"
+                  >Select attachments</label
+                >
                 <input
+                  id="pending-file-input"
                   ref="pendingFileInput"
                   class="hidden"
                   type="file"
@@ -407,7 +444,13 @@ definePageMeta({ middleware: ["auth", "can-create-cr"] });
 
 useHead({ title: "New Request — Audita" });
 
-const { create, listCategories, listActiveGroups, uploadAttachment, upsertLinks } = useChangeRequests();
+const {
+  create,
+  listCategories,
+  listActiveGroups,
+  uploadAttachment,
+  upsertLinks,
+} = useChangeRequests();
 const { error: toastError } = useToast();
 
 const editorLoading = ref(true);
@@ -703,8 +746,25 @@ function validateField(field: string) {
 
 function combineParts(dateStr: string, timeStr: string): Date | null {
   if (!dateStr) return null;
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const [hours, minutes] = timeStr ? timeStr.split(":").map(Number) : [0, 0];
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) {
+    return null;
+  }
+
+  const year = Number(parts[0]);
+  const month = Number(parts[1]);
+  const day = Number(parts[2]);
+  if (Number.isNaN(year) || Number.isNaN(month) || Number.isNaN(day)) {
+    return null;
+  }
+
+  const timeParts = timeStr ? timeStr.split(":") : [];
+  const hours = Number(timeParts[0] ?? 0);
+  const minutes = Number(timeParts[1] ?? 0);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) {
+    return null;
+  }
+
   return new Date(year, month - 1, day, hours, minutes, 0, 0);
 }
 

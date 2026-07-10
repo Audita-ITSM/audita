@@ -8,15 +8,17 @@
         >
         <select
           id="approval-type-default"
-          :model-value="modelValue.approvalTypeDefault"
+          :value="modelValue.approvalTypeDefault"
           class="input"
-          @change="$emit('update:approvalTypeDefault', ($event.target as HTMLSelectElement).value)"
+          @change="onApprovalTypeChange"
         >
           <option value="LINEAR">Linear</option>
           <option value="NON_LINEAR">Non-linear</option>
         </select>
       </div>
-      <div class="rounded-lg border border-border/70 bg-surface-container-low p-3 text-sm text-muted dark:border-[var(--c-border)] dark:bg-[var(--c-surface)]/50">
+      <div
+        class="rounded-lg border border-border/70 bg-surface-container-low p-3 text-sm text-muted dark:border-[var(--c-border)] dark:bg-[var(--c-surface)]/50"
+      >
         Configured default approver users and groups are always auto-added to
         new change requests.
       </div>
@@ -25,11 +27,21 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
-  modelValue: { approvalTypeDefault: string; requireDefaultApprovers: boolean }
-}>()
+type ApprovalType = "LINEAR" | "NON_LINEAR";
 
-defineEmits<{
-  "update:approvalTypeDefault": [value: string]
-}>()
+defineProps<{
+  modelValue: {
+    approvalTypeDefault: ApprovalType;
+    requireDefaultApprovers: boolean;
+  };
+}>();
+
+const emit = defineEmits<{
+  "update:approvalTypeDefault": [value: ApprovalType];
+}>();
+
+function onApprovalTypeChange(event: Event) {
+  const nextValue = (event.target as HTMLSelectElement).value as ApprovalType;
+  emit("update:approvalTypeDefault", nextValue);
+}
 </script>

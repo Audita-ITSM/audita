@@ -16,7 +16,8 @@
               toast.type === 'info',
             'bg-white text-on-surface border-success/30 dark:bg-green-950 dark:text-green-300 dark:border-green-800':
               toast.type === 'success',
-            'bg-white text-on-surface border-danger/30 dark:bg-red-950 dark:text-red-300 dark:border-red-800': toast.type === 'error',
+            'bg-white text-on-surface border-danger/30 dark:bg-red-950 dark:text-red-300 dark:border-red-800':
+              toast.type === 'error',
             'bg-white text-on-surface border-warning/30 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800':
               toast.type === 'warning',
           }"

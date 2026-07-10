@@ -1,10 +1,10 @@
 <script setup lang="ts">
-definePageMeta({ middleware: ["auth", "admin-only"] })
+definePageMeta({ middleware: ["auth", "admin-only"] });
 
-const router = useRouter()
+const router = useRouter();
 onMounted(() => {
-  router.replace("/groups")
-})
+  router.replace("/groups");
+});
 </script>
 
 <template>

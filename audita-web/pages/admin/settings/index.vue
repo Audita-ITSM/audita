@@ -187,6 +187,15 @@
       </div>
     </section>
 
+    <AdminSettingsWorkflow
+      :model-value="settings.workflowDefaults"
+      @update:approval-type-default="
+        settings.workflowDefaults.approvalTypeDefault = $event as
+          | 'LINEAR'
+          | 'NON_LINEAR'
+      "
+    />
+
     <section class="card p-5 shadow-card-hover space-y-4">
       <h2 class="text-lg font-semibold">Default Watcher Sources</h2>
       <p class="text-sm text-muted">
@@ -272,15 +281,6 @@
         </div>
       </div>
     </section>
-
-    <AdminSettingsWorkflow
-      :model-value="settings.workflowDefaults"
-      @update:approval-type-default="
-        settings.workflowDefaults.approvalTypeDefault = $event as
-          | 'LINEAR'
-          | 'NON_LINEAR'
-      "
-    />
 
     <section class="card p-5 shadow-card-hover space-y-4">
       <h2 class="text-lg font-semibold">Default Approver Sources</h2>
@@ -468,7 +468,7 @@
         <button
           type="button"
           class="btn-primary btn-sm"
-          aria-label="Add a new custom field"
+          aria-label="Add Field"
           @click="openCreateModal"
         >
           Add Field
@@ -814,7 +814,7 @@ definePageMeta({ middleware: ["auth", "admin-only"] });
 useHead({ title: "Settings — Audita" });
 
 const api = useApi();
-const { error: toastError } = useToast();
+const { error: toastError, success: toastSuccess } = useToast();
 const { searchApproverCandidates } = useChangeRequests();
 const {
   sampleDataImported,
@@ -1127,6 +1127,7 @@ async function saveSettings() {
       settings.autoWatcherDefaults,
       settings.auditDefaults,
     );
+    toastSuccess("Settings saved successfully.");
   } catch (error: unknown) {
     errorMessage.value = "Unable to save settings right now.";
     toastError(

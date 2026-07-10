@@ -1,6 +1,8 @@
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div>
         <p
           class="text-xs font-semibold uppercase tracking-[0.16em] text-primary/70 mb-1"
@@ -174,10 +176,11 @@
         </div>
 
         <div>
-          <label
+          <p
             class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted"
-            >Groups</label
           >
+            Groups
+          </p>
           <div
             class="input min-h-[2.5rem] flex flex-wrap gap-1 cursor-text"
             @click="groupDropdownOpen = true"
@@ -210,21 +213,21 @@
             v-if="groupDropdownOpen"
             class="mt-1 border border-border dark:border-[var(--c-border)] rounded-lg shadow-lg max-h-48 overflow-y-auto bg-white dark:bg-[var(--c-surface)]"
           >
-            <div
+            <label
               v-for="group in availableGroups"
+              :for="`invite-group-${group.id}`"
               :key="group.id"
               class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-primary/10 cursor-pointer"
-              @click="toggleGroup(group.id)"
             >
               <input
+                :id="`invite-group-${group.id}`"
                 type="checkbox"
                 :checked="inviteForm.groupIds.includes(group.id)"
                 class="rounded"
-                @click.stop
                 @change="toggleGroup(group.id)"
               />
               <span>{{ group.name }}</span>
-            </div>
+            </label>
             <div
               v-if="!availableGroups.length"
               class="px-3 py-2 text-sm text-muted"
@@ -289,6 +292,12 @@ interface Role {
   name: string;
 }
 
+type UsersTableColumn = {
+  key: string;
+  label: string;
+  hideBelow?: "sm" | "md" | "lg" | "xl";
+};
+
 const page = ref(1);
 const pageSize = 20;
 const loadError = ref("");
@@ -296,10 +305,10 @@ const showInviteModal = ref(false);
 const inviteError = ref("");
 const inviting = ref(false);
 const inviteForm = reactive<{
-  email: string
-  fullName: string
-  roleId: string
-  groupIds: string[]
+  email: string;
+  fullName: string;
+  roleId: string;
+  groupIds: string[];
 }>({
   email: "",
   fullName: "",
@@ -399,9 +408,9 @@ async function inviteUser() {
       email: inviteForm.email,
       fullName: inviteForm.fullName,
       roleId: inviteForm.roleId,
-    }
+    };
     if (inviteForm.groupIds.length) {
-      body.groupIds = inviteForm.groupIds
+      body.groupIds = inviteForm.groupIds;
     }
 
     await api("/api/v1/users/invite", {
@@ -425,11 +434,11 @@ async function inviteUser() {
 }
 
 function toggleGroup(groupId: string) {
-  const idx = inviteForm.groupIds.indexOf(groupId)
+  const idx = inviteForm.groupIds.indexOf(groupId);
   if (idx === -1) {
-    inviteForm.groupIds.push(groupId)
+    inviteForm.groupIds.push(groupId);
   } else {
-    inviteForm.groupIds.splice(idx, 1)
+    inviteForm.groupIds.splice(idx, 1);
   }
 }
 
@@ -437,15 +446,15 @@ async function loadAvailableGroups() {
   try {
     const res = await api<{ content?: Group[] }>("/api/v1/groups", {
       query: { page: 0, size: 100 },
-    })
-    availableGroups.value = res.content ?? []
+    });
+    availableGroups.value = res.content ?? [];
   } catch {
-    availableGroups.value = []
+    availableGroups.value = [];
   }
 }
 
-const columns = computed(() => {
-  const base = [
+const columns = computed<UsersTableColumn[]>(() => {
+  const base: UsersTableColumn[] = [
     { key: "fullName", label: "Name" },
     { key: "email", label: "Email" },
     { key: "roleName", label: "Role", hideBelow: "sm" },
@@ -499,10 +508,10 @@ async function cancelInvite(id: string) {
 
 watch(showInviteModal, (open) => {
   if (open && !availableGroups.value.length) {
-    loadAvailableGroups()
+    loadAvailableGroups();
   }
   if (!open) {
-    groupDropdownOpen.value = false
+    groupDropdownOpen.value = false;
   }
-})
+});
 </script>

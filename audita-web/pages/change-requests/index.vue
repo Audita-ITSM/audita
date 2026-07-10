@@ -155,10 +155,7 @@
     <!-- Table -->
     <div class="card overflow-hidden shadow-card-hover">
       <div class="overflow-x-auto">
-        <table
-          class="w-full table-auto"
-          aria-label="Change requests"
-        >
+        <table class="w-full table-auto" aria-label="Change requests">
           <thead>
             <tr class="border-b border-border dark:border-[var(--c-border)]">
               <th
@@ -244,13 +241,19 @@
                   />
                 </td>
                 <td class="px-6 py-4 hidden lg:table-cell">
-                  <div class="h-3 w-20 bg-border dark:bg-[var(--c-surface-raised)] rounded" />
+                  <div
+                    class="h-3 w-20 bg-border dark:bg-[var(--c-surface-raised)] rounded"
+                  />
                 </td>
                 <td class="px-6 py-4 hidden xl:table-cell">
-                  <div class="h-3 w-20 bg-border dark:bg-[var(--c-surface-raised)] rounded" />
+                  <div
+                    class="h-3 w-20 bg-border dark:bg-[var(--c-surface-raised)] rounded"
+                  />
                 </td>
                 <td class="px-6 py-4 hidden lg:table-cell">
-                  <div class="h-3 w-28 bg-border dark:bg-[var(--c-surface-raised)] rounded" />
+                  <div
+                    class="h-3 w-28 bg-border dark:bg-[var(--c-surface-raised)] rounded"
+                  />
                 </td>
               </tr>
             </template>
@@ -314,7 +317,9 @@
               <td class="px-6 py-4 whitespace-nowrap">
                 <span
                   class="font-mono text-xs text-primary font-semibold tracking-wide"
-                  >{{ cr.displayId || ('CHG-' + cr.id.slice(0, 8).toUpperCase()) }}</span
+                  >{{
+                    cr.displayId || "CHG-" + cr.id.slice(0, 8).toUpperCase()
+                  }}</span
                 >
               </td>
               <td class="px-6 py-4 min-w-[240px]">
@@ -328,10 +333,14 @@
                 </p>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <CrStatusBadge :status="(cr.approvalStatus as CRStatus) || cr.status" />
+                <CrStatusBadge
+                  :status="(cr.approvalStatus as CRStatus) || cr.status"
+                />
               </td>
               <td class="px-6 py-4 whitespace-nowrap hidden sm:table-cell">
-                <CrCompletionStatusBadge :status="cr.completionStatus || 'IN_PROGRESS'" />
+                <CrCompletionStatusBadge
+                  :status="cr.completionStatus || 'IN_PROGRESS'"
+                />
               </td>
               <td class="px-6 py-4 whitespace-nowrap hidden sm:table-cell">
                 <CrPriorityBadge :priority="cr.priority" />

@@ -23,13 +23,17 @@ defineEmits<{
 const skeletonRows = Array.from({ length: 5 });
 
 function hideBelowClass(col: TableColumn): string {
-  const breakpoints: Record<string, string> = {
+  type Breakpoint = NonNullable<TableColumn["hideBelow"]>;
+  const breakpoints: Record<Breakpoint, string> = {
     sm: "hidden sm:table-cell",
     md: "hidden md:table-cell",
     lg: "hidden lg:table-cell",
     xl: "hidden xl:table-cell",
   };
-  return col.hideBelow ? breakpoints[col.hideBelow] : "";
+  if (!col.hideBelow) {
+    return "";
+  }
+  return breakpoints[col.hideBelow] ?? "";
 }
 </script>
 
@@ -59,7 +63,11 @@ function hideBelowClass(col: TableColumn): string {
         <!-- Loading skeleton -->
         <template v-if="loading">
           <tr v-for="(_, i) in skeletonRows" :key="i" class="animate-pulse">
-            <td v-for="col in columns" :key="col.key" :class="['px-6 py-4', hideBelowClass(col)]">
+            <td
+              v-for="col in columns"
+              :key="col.key"
+              :class="['px-6 py-4', hideBelowClass(col)]"
+            >
               <div class="h-4 rounded bg-gray-200 dark:bg-[var(--c-input)]" />
             </td>
           </tr>

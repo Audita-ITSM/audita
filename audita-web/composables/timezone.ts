@@ -118,7 +118,9 @@ export function formatDateTimeInTimezone(
   }
 }
 
-export function formatDateInTenantTimezone(iso: string | null | undefined): string {
+export function formatDateInTenantTimezone(
+  iso: string | null | undefined,
+): string {
   return formatDateInTimezone(iso, useTenantTimezone().value);
 }
 

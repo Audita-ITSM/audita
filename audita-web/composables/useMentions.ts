@@ -1,6 +1,9 @@
 import Mention from "@tiptap/extension-mention";
 import tippy from "tippy.js";
-import type { SuggestionProps, SuggestionKeyDownProps } from "@tiptap/suggestion";
+import type {
+  SuggestionProps,
+  SuggestionKeyDownProps,
+} from "@tiptap/suggestion";
 import type { Instance as TippyInstance } from "tippy.js";
 import { useApi } from "~/composables/useApi";
 
@@ -22,13 +25,14 @@ interface MentionPopupController {
   destroy: () => void;
 }
 
-export async function searchMentionUsers(query: string): Promise<MentionUser[]> {
+export async function searchMentionUsers(
+  query: string,
+): Promise<MentionUser[]> {
   const api = useApi();
   try {
-    const results = await api<Array<{ id: string; fullName: string; email: string }>>(
-      "/api/v1/users/mention-candidates",
-      { query: { query, limit: 10 } },
-    );
+    const results = await api<
+      Array<{ id: string; fullName: string; email: string }>
+    >("/api/v1/users/mention-candidates", { query: { query, limit: 10 } });
     return results.map((u) => ({
       id: u.id,
       label: u.fullName,
@@ -39,7 +43,9 @@ export async function searchMentionUsers(query: string): Promise<MentionUser[]> 
   }
 }
 
-export function createMentionPopup(props: SuggestionProps<MentionSuggestionItem>): MentionPopupController {
+export function createMentionPopup(
+  props: SuggestionProps<MentionSuggestionItem>,
+): MentionPopupController {
   const container = document.createElement("div");
   container.style.cssText =
     "background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);padding:4px;max-height:240px;overflow-y:auto;width:320px;";
@@ -61,12 +67,10 @@ export function createMentionPopup(props: SuggestionProps<MentionSuggestionItem>
     }
     items.forEach((item, i) => {
       const row = document.createElement("div");
-      row.setAttribute("data-index", String(i));
+      row.dataset.index = String(i);
       row.style.cssText =
         "display:flex;flex-direction:column;padding:6px 12px;border-radius:4px;cursor:pointer;" +
-        (i === idx
-          ? "background:#e8edf5;"
-          : "color:#111827;");
+        (i === idx ? "background:#e8edf5;" : "color:#111827;");
       row.addEventListener("mouseenter", () => {
         if (selectedIndex !== i) {
           renderItems(currentItems, i);
@@ -123,11 +127,15 @@ export function createMentionPopup(props: SuggestionProps<MentionSuggestionItem>
       if (!currentItems.length) return false;
       if (updatedProps.event.key === "ArrowUp") {
         updatedProps.event.preventDefault();
-        const idx = (selectedIndex + currentItems.length - 1) % currentItems.length;
+        const idx =
+          (selectedIndex + currentItems.length - 1) % currentItems.length;
         renderItems(currentItems, idx);
         return true;
       }
-      if (updatedProps.event.key === "ArrowDown" || updatedProps.event.key === "Tab") {
+      if (
+        updatedProps.event.key === "ArrowDown" ||
+        updatedProps.event.key === "Tab"
+      ) {
         updatedProps.event.preventDefault();
         const idx = (selectedIndex + 1) % currentItems.length;
         renderItems(currentItems, idx);

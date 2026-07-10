@@ -215,7 +215,13 @@ const ACTION_TYPES = [
   "SLA_BREACH",
 ];
 
-const columns = [
+type AuditTableColumn = {
+  key: string;
+  label: string;
+  hideBelow?: "sm" | "md" | "lg" | "xl";
+};
+
+const columns: AuditTableColumn[] = [
   { key: "createdAt", label: "Timestamp" },
   { key: "actor", label: "Actor" },
   { key: "actionType", label: "Action", hideBelow: "sm" },

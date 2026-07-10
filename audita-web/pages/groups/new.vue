@@ -31,7 +31,9 @@
     </div>
 
     <div class="card shadow-card-hover overflow-hidden">
-      <div class="px-6 py-4 border-b border-border dark:border-[var(--c-border)]">
+      <div
+        class="px-6 py-4 border-b border-border dark:border-[var(--c-border)]"
+      >
         <div class="flex items-center gap-3">
           <div
             v-for="(step, i) in steps"
@@ -79,7 +81,9 @@
               v-if="i < steps.length - 1"
               class="w-12 h-0.5 rounded"
               :class="
-                currentStep > i ? 'bg-primary' : 'bg-border dark:bg-[var(--c-surface-raised)]'
+                currentStep > i
+                  ? 'bg-primary'
+                  : 'bg-border dark:bg-[var(--c-surface-raised)]'
               "
             />
           </div>
@@ -143,6 +147,9 @@
             </p>
 
             <div class="relative">
+              <label for="new-group-member-search" class="sr-only">
+                Search users to add to this group
+              </label>
               <div
                 class="input flex flex-wrap gap-1 min-h-[2.5rem] cursor-text"
                 @click="memberSearchInputRef?.focus()"
@@ -162,6 +169,7 @@
                   </button>
                 </span>
                 <input
+                  id="new-group-member-search"
                   ref="memberSearchInputRef"
                   v-model="memberSearchText"
                   class="flex-1 min-w-[10rem] bg-transparent outline-none text-sm"

@@ -1,7 +1,14 @@
 type HeaderValue = string | string[] | undefined;
 type HeaderMap = Record<string, HeaderValue>;
 
-const ALLOWED_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
+const ALLOWED_METHODS = new Set([
+  "GET",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "OPTIONS",
+]);
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH"]);
 const ALLOWED_CONTENT_TYPES = [
   "application/json",
@@ -21,7 +28,9 @@ const ALLOWED_HEADERS = new Set([
   "x-tenant-slug",
 ]);
 
-export function sanitizeProxyHeaders(headers: HeaderMap): Record<string, string> {
+export function sanitizeProxyHeaders(
+  headers: HeaderMap,
+): Record<string, string> {
   const sanitized: Record<string, string> = {};
   for (const [name, raw] of Object.entries(headers)) {
     const headerName = name.toLowerCase();
@@ -52,7 +61,12 @@ export function validateProxyRequest(
   }
 
   const loweredPath = path.toLowerCase();
-  if (!path.startsWith("/api/") || loweredPath.includes("..") || loweredPath.includes("%2e%2e") || loweredPath.includes("\\")) {
+  if (
+    !path.startsWith("/api/") ||
+    loweredPath.includes("..") ||
+    loweredPath.includes("%2e%2e") ||
+    loweredPath.includes("\\")
+  ) {
     throw new Error("Unsafe proxy path");
   }
 
@@ -65,13 +79,19 @@ export function validateProxyRequest(
   }
 
   const normalized = contentType.toLowerCase();
-  const supported = ALLOWED_CONTENT_TYPES.some((candidate) => normalized.startsWith(candidate));
+  const supported = ALLOWED_CONTENT_TYPES.some((candidate) =>
+    normalized.startsWith(candidate),
+  );
   if (!supported) {
     throw new Error("Unsupported content type");
   }
 }
 
-export function buildProxyTarget(baseUrl: string, pathname: string, search: string): string {
+export function buildProxyTarget(
+  baseUrl: string,
+  pathname: string,
+  search: string,
+): string {
   const normalizedBase = baseUrl.replace(/\/+$/, "");
   return `${normalizedBase}${pathname}${search}`;
 }

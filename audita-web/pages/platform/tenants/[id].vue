@@ -24,7 +24,9 @@
       </div>
     </div>
 
-    <div class="flex gap-1 border-b border-border dark:border-[var(--c-border)]">
+    <div
+      class="flex gap-1 border-b border-border dark:border-[var(--c-border)]"
+    >
       <button
         v-for="tab in tabs"
         :key="tab.key"
@@ -92,7 +94,11 @@
       >
         <h2 class="font-semibold">Allowed Domains</h2>
         <div class="flex gap-2">
+          <label for="tenant-domain-input" class="sr-only"
+            >Add allowed domain</label
+          >
           <input
+            id="tenant-domain-input"
             v-model="newDomain"
             type="text"
             class="input py-1.5 text-sm w-56"
@@ -125,22 +131,41 @@
 
     <!-- SSO Configuration -->
     <div v-if="activeTab === 'sso'" class="space-y-4">
-      <div v-for="provider in ['GOOGLE', 'MICROSOFT']" :key="provider"
-        class="card p-5 shadow-card-hover">
-        <h3 class="font-semibold mb-4">{{ provider === 'GOOGLE' ? 'Google' : 'Microsoft Azure AD' }}</h3>
+      <div
+        v-for="provider in SSO_PROVIDERS"
+        :key="provider"
+        class="card p-5 shadow-card-hover"
+      >
+        <h3 class="font-semibold mb-4">
+          {{ provider === "GOOGLE" ? "Google" : "Microsoft Azure AD" }}
+        </h3>
         <div class="space-y-3">
           <div>
-            <label class="text-xs font-semibold text-muted uppercase tracking-wide">Client ID</label>
+            <label
+              :for="`sso-${provider.toLowerCase()}-client-id`"
+              class="text-xs font-semibold text-muted uppercase tracking-wide"
+              >Client ID</label
+            >
             <input
+              :id="`sso-${provider.toLowerCase()}-client-id`"
               v-model="ssoForms[provider].clientId"
               type="text"
               class="input mt-1"
-              :placeholder="provider === 'GOOGLE' ? 'google-client-id.apps.googleusercontent.com' : 'azure-app-client-id'"
+              :placeholder="
+                provider === 'GOOGLE'
+                  ? 'google-client-id.apps.googleusercontent.com'
+                  : 'azure-app-client-id'
+              "
             />
           </div>
           <div>
-            <label class="text-xs font-semibold text-muted uppercase tracking-wide">Client Secret</label>
+            <label
+              :for="`sso-${provider.toLowerCase()}-client-secret`"
+              class="text-xs font-semibold text-muted uppercase tracking-wide"
+              >Client Secret</label
+            >
             <input
+              :id="`sso-${provider.toLowerCase()}-client-secret`"
               v-model="ssoForms[provider].clientSecret"
               type="password"
               class="input mt-1"
@@ -148,8 +173,13 @@
             />
           </div>
           <div v-if="provider === 'MICROSOFT'">
-            <label class="text-xs font-semibold text-muted uppercase tracking-wide">Tenant ID</label>
+            <label
+              :for="`sso-${provider.toLowerCase()}-tenant-id`"
+              class="text-xs font-semibold text-muted uppercase tracking-wide"
+              >Tenant ID</label
+            >
             <input
+              :id="`sso-${provider.toLowerCase()}-tenant-id`"
               v-model="ssoForms[provider].msTenantId"
               type="text"
               class="input mt-1"
@@ -186,6 +216,9 @@ interface Domain {
   createdAt: string;
 }
 
+type SsoProvider = "GOOGLE" | "MICROSOFT";
+const SSO_PROVIDERS: SsoProvider[] = ["GOOGLE", "MICROSOFT"];
+
 const activeTab = ref("overview");
 const tabs = [
   { key: "overview", label: "Overview" },
@@ -193,7 +226,11 @@ const tabs = [
   { key: "sso", label: "SSO Configuration" },
 ];
 
-const { data: tenant, pending, refresh: refreshTenant } = await useAsyncData<Tenant>(
+const {
+  data: tenant,
+  pending,
+  refresh: refreshTenant,
+} = await useAsyncData<Tenant>(
   `tenant-${tenantId}`,
   () => api(`/api/platform/v1/tenants/${tenantId}`) as Promise<Tenant>,
 );
@@ -210,7 +247,12 @@ const domains = computed(() => domainData.value ?? []);
 
 const newDomain = ref("");
 
-const ssoForms = reactive<Record<string, { clientId: string; clientSecret: string; msTenantId: string }>>({
+const ssoForms = reactive<
+  Record<
+    SsoProvider,
+    { clientId: string; clientSecret: string; msTenantId: string }
+  >
+>({
   GOOGLE: { clientId: "", clientSecret: "", msTenantId: "" },
   MICROSOFT: { clientId: "", clientSecret: "", msTenantId: "" },
 });
@@ -256,7 +298,7 @@ async function activateTenant() {
   refreshTenant();
 }
 
-async function saveSso(provider: string) {
+async function saveSso(provider: SsoProvider) {
   const form = ssoForms[provider];
   try {
     await api(`/api/platform/v1/tenants/${tenantId}/sso`, {
@@ -268,9 +310,13 @@ async function saveSso(provider: string) {
         msTenantId: provider === "MICROSOFT" ? form.msTenantId : null,
       },
     });
-    toastSuccess(`${provider === "GOOGLE" ? "Google" : "Microsoft"} SSO configuration saved.`);
+    toastSuccess(
+      `${provider === "GOOGLE" ? "Google" : "Microsoft"} SSO configuration saved.`,
+    );
   } catch (error: unknown) {
-    toastError(resolveApiErrorMessage(error, "Failed to save SSO configuration."));
+    toastError(
+      resolveApiErrorMessage(error, "Failed to save SSO configuration."),
+    );
   }
 }
 

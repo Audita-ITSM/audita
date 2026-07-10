@@ -1,5 +1,7 @@
 <template>
-  <div class="min-h-screen flex flex-col bg-[#f7f9fb] dark:bg-[var(--c-chrome)]">
+  <div
+    class="min-h-screen flex flex-col bg-[#f7f9fb] dark:bg-[var(--c-chrome)]"
+  >
     <!-- Header -->
     <header
       class="fixed top-0 left-0 right-0 z-30 h-14 border-b border-outline-variant/50 bg-white/95 backdrop-blur-sm dark:bg-[var(--c-chrome)]/95 dark:border-[var(--c-border)] flex items-center px-6 gap-4 shadow-[0_1px_3px_rgba(0,35,111,0.05)]"
@@ -10,6 +12,9 @@
 
       <div class="flex-1 max-w-xl">
         <div class="relative">
+          <label for="platform-tenant-search" class="sr-only">
+            Search across tenants
+          </label>
           <span
             class="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
           >
@@ -28,6 +33,7 @@
             </svg>
           </span>
           <input
+            id="platform-tenant-search"
             type="search"
             placeholder="Search across tenants..."
             class="input pl-9 py-2 text-sm h-9"

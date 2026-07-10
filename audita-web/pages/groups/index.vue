@@ -1,6 +1,8 @@
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div>
         <p
           class="text-xs font-semibold uppercase tracking-[0.16em] text-primary/70 mb-1"
@@ -23,30 +25,81 @@
 
     <div class="card shadow-card-hover">
       <div class="w-full overflow-x-auto">
-        <table class="w-full table-auto divide-y divide-border dark:divide-[var(--c-border)]">
+        <table
+          class="w-full table-auto divide-y divide-border dark:divide-[var(--c-border)]"
+        >
           <thead>
             <tr>
-              <th v-for="col in columns" :key="col.key" scope="col" class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-muted whitespace-nowrap">{{ col.label }}</th>
+              <th
+                v-for="col in columns"
+                :key="col.key"
+                scope="col"
+                class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-muted whitespace-nowrap"
+              >
+                {{ col.label }}
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-border dark:divide-[var(--c-border)]">
             <template v-if="pending">
               <tr v-for="i in 5" :key="i" class="animate-pulse">
-                <td v-for="col in columns" :key="col.key" class="px-6 py-4"><div class="h-4 rounded bg-gray-200 dark:bg-[var(--c-input)]" /></td>
+                <td v-for="col in columns" :key="col.key" class="px-6 py-4">
+                  <div
+                    class="h-4 rounded bg-gray-200 dark:bg-[var(--c-input)]"
+                  />
+                </td>
               </tr>
             </template>
             <tr v-else-if="groups.length === 0">
-              <td :colspan="columns.length" class="px-6 py-12 text-center text-sm text-muted">No groups yet.</td>
+              <td
+                :colspan="columns.length"
+                class="px-6 py-12 text-center text-sm text-muted"
+              >
+                No groups yet.
+              </td>
             </tr>
-            <tr v-for="row in groups" :key="row.id" class="hover:bg-gray-50 dark:hover:bg-[var(--c-input)]/50 transition-colors">
-              <td class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 align-middle">{{ row.name }}</td>
-              <td class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 align-middle text-muted">{{ row.description || "—" }}</td>
-              <td class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 align-middle">{{ row.memberCount ?? 0 }}</td>
-              <td class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 align-middle text-muted">{{ formatDate(row.createdAt) }}</td>
-              <td v-if="auth.isAdmin" class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 align-middle">
+            <tr
+              v-for="row in groups"
+              :key="row.id"
+              class="hover:bg-gray-50 dark:hover:bg-[var(--c-input)]/50 transition-colors"
+            >
+              <td
+                class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 align-middle"
+              >
+                {{ row.name }}
+              </td>
+              <td
+                class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 align-middle text-muted"
+              >
+                {{ row.description || "—" }}
+              </td>
+              <td
+                class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 align-middle"
+              >
+                {{ row.memberCount ?? 0 }}
+              </td>
+              <td
+                class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 align-middle text-muted"
+              >
+                {{ formatDate(row.createdAt) }}
+              </td>
+              <td
+                v-if="auth.isAdmin"
+                class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 align-middle"
+              >
                 <div class="flex gap-2">
-                  <button class="text-xs text-primary hover:underline" @click.stop="toggleMemberPanel(row)">Manage Members</button>
-                  <button class="text-xs text-danger hover:underline" @click.stop="openDeleteConfirm(row)">Delete</button>
+                  <button
+                    class="text-xs text-primary hover:underline"
+                    @click.stop="toggleMemberPanel(row)"
+                  >
+                    Manage Members
+                  </button>
+                  <button
+                    class="text-xs text-danger hover:underline"
+                    @click.stop="openDeleteConfirm(row)"
+                  >
+                    Delete
+                  </button>
                 </div>
               </td>
             </tr>
@@ -71,14 +124,13 @@
       v-if="expandedGroup"
       class="card shadow-card-hover border-l-4 border-l-primary"
     >
-      <div class="flex items-center justify-between px-6 py-4 border-b border-border dark:border-[var(--c-border)]">
+      <div
+        class="flex items-center justify-between px-6 py-4 border-b border-border dark:border-[var(--c-border)]"
+      >
         <h2 class="text-lg font-semibold">
           {{ expandedGroup.name }} — Members
         </h2>
-        <button
-          class="btn-ghost btn-sm"
-          @click="expandedGroup = null"
-        >
+        <button class="btn-ghost btn-sm" @click="expandedGroup = null">
           Close
         </button>
       </div>
@@ -86,7 +138,11 @@
       <div class="p-6 space-y-4">
         <div class="flex gap-2">
           <div class="relative flex-1">
+            <label for="group-member-search" class="sr-only">
+              Search users to add to this group
+            </label>
             <input
+              id="group-member-search"
               v-model="memberSearchQuery"
               type="text"
               class="input"
@@ -108,7 +164,9 @@
                   <p class="font-medium truncate">{{ result.fullName }}</p>
                   <p class="text-xs text-muted truncate">{{ result.email }}</p>
                 </div>
-                <AppBadge variant="primary" size="sm">{{ result.role }}</AppBadge>
+                <AppBadge variant="primary" size="sm">{{
+                  result.role
+                }}</AppBadge>
               </div>
               <div v-if="searchingMembers" class="px-3 py-2 text-sm text-muted">
                 Searching…
@@ -144,7 +202,10 @@
           Loading members…
         </div>
 
-        <ul v-else-if="members.length" class="divide-y divide-border dark:divide-[var(--c-border)]">
+        <ul
+          v-else-if="members.length"
+          class="divide-y divide-border dark:divide-[var(--c-border)]"
+        >
           <li
             v-for="m in members"
             :key="m.id"
@@ -154,7 +215,9 @@
               <p class="font-medium">{{ m.fullName }}</p>
               <p class="text-xs text-muted">{{ m.email }}</p>
             </div>
-            <AppBadge variant="primary" size="sm">{{ m.role?.name ?? "—" }}</AppBadge>
+            <AppBadge variant="primary" size="sm">{{
+              m.role?.name ?? "—"
+            }}</AppBadge>
             <button
               class="ml-3 text-xs text-danger hover:underline shrink-0"
               @click="removeExistingMember(m.id)"
@@ -178,14 +241,19 @@
     >
       <div class="space-y-4">
         <p class="text-sm text-muted">
-          This will permanently delete this group and unassign all members.
-          This action cannot be undone.
+          This will permanently delete this group and unassign all members. This
+          action cannot be undone.
         </p>
         <div>
-          <label class="block text-xs font-semibold text-muted uppercase tracking-wide mb-1.5">
-            Type <span class="font-bold">{{ groupToDelete.name }}</span> to confirm
+          <label
+            for="group-delete-confirm"
+            class="block text-xs font-semibold text-muted uppercase tracking-wide mb-1.5"
+          >
+            Type <span class="font-bold">{{ groupToDelete.name }}</span> to
+            confirm
           </label>
           <input
+            id="group-delete-confirm"
             v-model="deleteConfirmInput"
             type="text"
             class="input"
@@ -212,44 +280,51 @@
 </template>
 
 <script setup lang="ts">
-import type { Group, Page, User, UserSearchResult } from "~/types"
-import { formatDateInTenantTimezone } from "~/composables/timezone"
+import type { Group, Page, User, UserSearchResult } from "~/types";
+import { formatDateInTenantTimezone } from "~/composables/timezone";
 
-definePageMeta({ layout: "default", middleware: ["auth"] })
+definePageMeta({ layout: "default", middleware: ["auth"] });
 
-useHead({ title: "Groups — Audita" })
+useHead({ title: "Groups — Audita" });
 
-const auth = useAuthStore()
-const { success: toastSuccess, error: toastError } = useToast()
-const { deleteGroup, fetchGroupMembers, addGroupMembers, removeGroupMembers } = useGroups()
-const { searchUsers } = useUserSearch()
-const api = useApi()
+const auth = useAuthStore();
+const { success: toastSuccess, error: toastError } = useToast();
+const { deleteGroup, fetchGroupMembers, addGroupMembers, removeGroupMembers } =
+  useGroups();
+const { searchUsers } = useUserSearch();
+const api = useApi();
 
-const page = ref(1)
-const pageSize = 20
-const loadError = ref("")
+const page = ref(1);
+const pageSize = 20;
+const loadError = ref("");
 
 const { data, pending, refresh } = await useAsyncData(
   "groups-index-page",
   async () => {
-    loadError.value = ""
+    loadError.value = "";
     try {
       return (await api(
         `/api/v1/groups?page=${page.value - 1}&size=${pageSize}`,
-      )) as Page<Group>
+      )) as Page<Group>;
     } catch (err: unknown) {
-      loadError.value = resolveApiErrorMessage(err, "Failed to load groups.")
-      return { content: [], totalElements: 0, totalPages: 0, size: pageSize, number: 0 } as Page<Group>
+      loadError.value = resolveApiErrorMessage(err, "Failed to load groups.");
+      return {
+        content: [],
+        totalElements: 0,
+        totalPages: 0,
+        size: pageSize,
+        number: 0,
+      } as Page<Group>;
     }
   },
   { watch: [page] },
-)
+);
 
-const groups = computed<Group[]>(() => data.value?.content ?? [])
-const total = computed(() => data.value?.totalElements ?? groups.value.length)
+const groups = computed<Group[]>(() => data.value?.content ?? []);
+const total = computed(() => data.value?.totalElements ?? groups.value.length);
 
 function onPageChange(nextPage: number) {
-  page.value = nextPage
+  page.value = nextPage;
 }
 
 const columns = computed(() => {
@@ -258,149 +333,151 @@ const columns = computed(() => {
     { key: "description", label: "Description" },
     { key: "memberCount", label: "Members" },
     { key: "createdAt", label: "Created At" },
-  ]
+  ];
   if (auth.isAdmin) {
-    base.push({ key: "actions", label: "" })
+    base.push({ key: "actions", label: "" });
   }
-  return base
-})
+  return base;
+});
 
 function formatDate(iso: string) {
-  return formatDateInTenantTimezone(iso)
+  return formatDateInTenantTimezone(iso);
 }
 
-const expandedGroup = ref<Group | null>(null)
-const members = ref<User[]>([])
-const membersLoading = ref(false)
+const expandedGroup = ref<Group | null>(null);
+const members = ref<User[]>([]);
+const membersLoading = ref(false);
 
-const memberSearchQuery = ref("")
-const memberSearchOpen = ref(false)
-const memberSearchResults = ref<UserSearchResult[]>([])
-const searchingMembers = ref(false)
-const pendingMemberIds = ref<string[]>([])
+const memberSearchQuery = ref("");
+const memberSearchOpen = ref(false);
+const memberSearchResults = ref<UserSearchResult[]>([]);
+const searchingMembers = ref(false);
+const pendingMemberIds = ref<string[]>([]);
 
 function pendingMemberLabel(id: string) {
-  const found = memberSearchResults.value.find((r) => r.id === id)
-  return found?.fullName ?? id
+  const found = memberSearchResults.value.find((r) => r.id === id);
+  return found?.fullName ?? id;
 }
 
 async function toggleMemberPanel(group: Group) {
   if (expandedGroup.value?.id === group.id) {
-    expandedGroup.value = null
-    return
+    expandedGroup.value = null;
+    return;
   }
-  expandedGroup.value = group
-  pendingMemberIds.value = []
-  memberSearchQuery.value = ""
-  memberSearchOpen.value = false
-  memberSearchResults.value = []
-  await loadMembers()
+  expandedGroup.value = group;
+  pendingMemberIds.value = [];
+  memberSearchQuery.value = "";
+  memberSearchOpen.value = false;
+  memberSearchResults.value = [];
+  await loadMembers();
 }
 
 async function loadMembers() {
-  if (!expandedGroup.value) return
-  membersLoading.value = true
+  if (!expandedGroup.value) return;
+  membersLoading.value = true;
   try {
-    const pageData = await fetchGroupMembers(expandedGroup.value.id, 1, 100)
-    members.value = pageData.content ?? []
+    const pageData = await fetchGroupMembers(expandedGroup.value.id, 1, 100);
+    members.value = pageData.content ?? [];
   } catch {
-    members.value = []
+    members.value = [];
   } finally {
-    membersLoading.value = false
+    membersLoading.value = false;
   }
 }
 
-let searchTimer: ReturnType<typeof setTimeout> | null = null
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
 async function onMemberSearchInput() {
-  if (searchTimer) clearTimeout(searchTimer)
+  if (searchTimer) clearTimeout(searchTimer);
 
-  const q = memberSearchQuery.value.trim()
+  const q = memberSearchQuery.value.trim();
   if (!q) {
-    memberSearchResults.value = []
-    memberSearchOpen.value = false
-    return
+    memberSearchResults.value = [];
+    memberSearchOpen.value = false;
+    return;
   }
 
-  searchingMembers.value = true
+  searchingMembers.value = true;
   searchTimer = setTimeout(async () => {
     try {
-      const results = await searchUsers(q, 20)
+      const results = await searchUsers(q, 20);
       memberSearchResults.value = results.filter(
-        (r) => !pendingMemberIds.value.includes(r.id) && !members.value.some((m) => m.id === r.id),
-      )
-      memberSearchOpen.value = true
+        (r) =>
+          !pendingMemberIds.value.includes(r.id) &&
+          !members.value.some((m) => m.id === r.id),
+      );
+      memberSearchOpen.value = true;
     } finally {
-      searchingMembers.value = false
+      searchingMembers.value = false;
     }
-  }, 300)
+  }, 300);
 }
 
 function addMemberFromSearch(result: UserSearchResult) {
   if (!pendingMemberIds.value.includes(result.id)) {
-    pendingMemberIds.value.push(result.id)
+    pendingMemberIds.value.push(result.id);
   }
-  memberSearchQuery.value = ""
-  memberSearchOpen.value = false
-  memberSearchResults.value = []
+  memberSearchQuery.value = "";
+  memberSearchOpen.value = false;
+  memberSearchResults.value = [];
 }
 
 function removePendingMember(id: string) {
-  pendingMemberIds.value = pendingMemberIds.value.filter((pid) => pid !== id)
+  pendingMemberIds.value = pendingMemberIds.value.filter((pid) => pid !== id);
 }
 
 async function addPendingMembers() {
-  if (!expandedGroup.value || !pendingMemberIds.value.length) return
+  if (!expandedGroup.value || !pendingMemberIds.value.length) return;
   try {
-    await addGroupMembers(expandedGroup.value.id, [...pendingMemberIds.value])
-    toastSuccess("Members added.")
-    pendingMemberIds.value = []
-    memberSearchQuery.value = ""
-    await loadMembers()
-    refresh()
+    await addGroupMembers(expandedGroup.value.id, [...pendingMemberIds.value]);
+    toastSuccess("Members added.");
+    pendingMemberIds.value = [];
+    memberSearchQuery.value = "";
+    await loadMembers();
+    refresh();
   } catch (error: unknown) {
-    toastError(resolveApiErrorMessage(error, "Failed to add members."))
+    toastError(resolveApiErrorMessage(error, "Failed to add members."));
   }
 }
 
 async function removeExistingMember(userId: string) {
-  if (!expandedGroup.value) return
+  if (!expandedGroup.value) return;
   try {
-    await removeGroupMembers(expandedGroup.value.id, [userId])
-    toastSuccess("Member removed.")
-    await loadMembers()
-    refresh()
+    await removeGroupMembers(expandedGroup.value.id, [userId]);
+    toastSuccess("Member removed.");
+    await loadMembers();
+    refresh();
   } catch (error: unknown) {
-    toastError(resolveApiErrorMessage(error, "Failed to remove member."))
+    toastError(resolveApiErrorMessage(error, "Failed to remove member."));
   }
 }
 
-const groupToDelete = ref<Group | null>(null)
-const deleteConfirmInput = ref("")
-const deleting = ref(false)
+const groupToDelete = ref<Group | null>(null);
+const deleteConfirmInput = ref("");
+const deleting = ref(false);
 
 function openDeleteConfirm(group: Group) {
-  groupToDelete.value = group
-  deleteConfirmInput.value = ""
+  groupToDelete.value = group;
+  deleteConfirmInput.value = "";
 }
 
 async function confirmDeleteGroup() {
-  if (!groupToDelete.value) return
-  const target = groupToDelete.value
-  deleting.value = true
+  if (!groupToDelete.value) return;
+  const target = groupToDelete.value;
+  deleting.value = true;
   try {
-    await deleteGroup(target.id)
-    toastSuccess("Group deleted.")
-    groupToDelete.value = null
-    deleteConfirmInput.value = ""
+    await deleteGroup(target.id);
+    toastSuccess("Group deleted.");
+    groupToDelete.value = null;
+    deleteConfirmInput.value = "";
     if (expandedGroup.value?.id === target.id) {
-      expandedGroup.value = null
+      expandedGroup.value = null;
     }
-    refresh()
+    refresh();
   } catch (error: unknown) {
-    toastError(resolveApiErrorMessage(error, "Failed to delete group."))
+    toastError(resolveApiErrorMessage(error, "Failed to delete group."));
   } finally {
-    deleting.value = false
+    deleting.value = false;
   }
 }
 </script>

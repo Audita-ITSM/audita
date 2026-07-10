@@ -49,7 +49,7 @@ export async function restoreSessionFromCookie(
 
 export async function clearServerSession(tenantSlug?: string | null) {
   const headers = new Headers();
-  if (tenantSlug && tenantSlug.trim()) {
+  if (tenantSlug?.trim()) {
     headers.set("X-Tenant-Slug", tenantSlug.trim());
   }
 

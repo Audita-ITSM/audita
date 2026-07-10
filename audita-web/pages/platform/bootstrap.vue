@@ -24,7 +24,8 @@
       </div>
     </div>
 
-    <div v-else-if="done"
+    <div
+      v-else-if="done"
       class="rounded-md bg-success-light border border-success px-4 py-4 text-sm text-green-800 text-center"
     >
       <p class="font-semibold mb-1">Platform bootstrapped successfully.</p>
@@ -162,7 +163,8 @@ const strengthLabel = computed(() => {
 });
 
 function strengthColor(bar: number) {
-  if (bar > strengthScore.value) return "bg-border dark:bg-[var(--c-surface-raised)]";
+  if (bar > strengthScore.value)
+    return "bg-border dark:bg-[var(--c-surface-raised)]";
   if (strengthScore.value <= 1) return "bg-danger";
   if (strengthScore.value === 2) return "bg-warning";
   if (strengthScore.value === 3) return "bg-info";
@@ -260,5 +262,7 @@ async function handleSubmit() {
   }
 }
 
-onMounted(() => { isMounted.value = true; });
+onMounted(() => {
+  isMounted.value = true;
+});
 </script>

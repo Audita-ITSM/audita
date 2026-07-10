@@ -1,6 +1,8 @@
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div>
         <p
           class="text-xs font-semibold uppercase tracking-[0.16em] text-primary/70 mb-1"
@@ -142,7 +144,9 @@
               class="rounded-lg border border-outline-variant/50 dark:border-[var(--c-border)] p-3"
             >
               <div class="flex items-center justify-between mb-2">
-                <p class="text-xs font-semibold uppercase tracking-wide text-muted">
+                <p
+                  class="text-xs font-semibold uppercase tracking-wide text-muted"
+                >
                   {{ group.label }}
                 </p>
                 <button
@@ -167,11 +171,9 @@
                   />
                   <span>
                     <span class="font-mono text-xs">{{ perm.code }}</span>
-                    <span
-                      v-if="perm.label"
-                      class="block text-xs text-muted"
-                      >{{ perm.label }}</span
-                    >
+                    <span v-if="perm.label" class="block text-xs text-muted">{{
+                      perm.label
+                    }}</span>
                   </span>
                 </label>
               </div>
@@ -189,11 +191,7 @@
       </form>
 
       <template #footer>
-        <button
-          type="button"
-          class="btn-ghost btn-sm"
-          @click="closeForm"
-        >
+        <button type="button" class="btn-ghost btn-sm" @click="closeForm">
           Cancel
         </button>
         <button
@@ -202,7 +200,9 @@
           :disabled="saving || !isFormValid"
           @click="saveRole"
         >
-          {{ saving ? "Saving…" : editingRole ? "Save Changes" : "Create Role" }}
+          {{
+            saving ? "Saving…" : editingRole ? "Save Changes" : "Create Role"
+          }}
         </button>
       </template>
     </SharedAppModal>
@@ -215,7 +215,8 @@
       <div class="space-y-3 text-sm">
         <p>
           Are you sure you want to delete
-          <strong>{{ deletingRole?.name }}</strong>?
+          <strong>{{ deletingRole?.name }}</strong
+          >?
         </p>
         <p v-if="deletingRole?.assignedUserCount" class="text-warning">
           {{ deletingRole.assignedUserCount }}
@@ -227,11 +228,7 @@
         </p>
       </div>
       <template #footer>
-        <button
-          type="button"
-          class="btn-ghost btn-sm"
-          @click="closeDelete"
-        >
+        <button type="button" class="btn-ghost btn-sm" @click="closeDelete">
           Cancel
         </button>
         <button
@@ -327,10 +324,11 @@ const form = reactive({
   permissionCodes: [] as string[],
 });
 
-const { data, pending: dataPending, refresh } = await useAsyncData<Role[]>(
-  "roles-list",
-  () => listRoles(),
-);
+const {
+  data,
+  pending: dataPending,
+  refresh,
+} = await useAsyncData<Role[]>("roles-list", () => listRoles());
 
 const { data: permsData } = await useAsyncData<Permission[]>(
   "roles-permissions",
@@ -369,7 +367,10 @@ const selectedSortedKey = computed(() =>
 );
 
 const allPermissionCodes = computed(() =>
-  allPermissions.value.map((p) => p.code).sort().join(","),
+  allPermissions.value
+    .map((p) => p.code)
+    .sort()
+    .join(","),
 );
 
 const existingRoleKeys = computed(() =>
@@ -387,9 +388,7 @@ const isFormValid = computed(() => {
 });
 
 function isGroupAllSelected(group: PermissionGroup): boolean {
-  return group.permissions.every((p) =>
-    form.permissionCodes.includes(p.code),
-  );
+  return group.permissions.every((p) => form.permissionCodes.includes(p.code));
 }
 
 function toggleGroup(group: PermissionGroup) {

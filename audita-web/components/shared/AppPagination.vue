@@ -76,7 +76,9 @@ const rangeEnd = computed(() =>
         </svg>
       </button>
 
-      <span class="text-xs text-muted sm:hidden">Page {{ page }} of {{ totalPages }}</span>
+      <span class="text-xs text-muted sm:hidden"
+        >Page {{ page }} of {{ totalPages }}</span
+      >
 
       <!-- Page numbers -->
       <template v-for="(p, i) in pageNumbers" :key="i">

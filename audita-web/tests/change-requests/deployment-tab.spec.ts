@@ -52,12 +52,10 @@ function buildCr(overrides: Partial<ChangeRequest> = {}): ChangeRequest {
 
 describe("DeploymentStatus type", () => {
   it("accepts valid values", () => {
-    const s1: DeploymentStatus = "PENDING";
-    const s2: DeploymentStatus = "COMPLETED";
-    const s3: DeploymentStatus = "CANCELLED";
-    expect(s1).toBe("PENDING");
-    expect(s2).toBe("COMPLETED");
-    expect(s3).toBe("CANCELLED");
+    const statuses: DeploymentStatus[] = ["PENDING", "COMPLETED", "CANCELLED"];
+    expect(statuses).toContain("PENDING");
+    expect(statuses).toContain("COMPLETED");
+    expect(statuses).toContain("CANCELLED");
   });
 });
 
@@ -160,9 +158,9 @@ describe("deployment tab visibility", () => {
     const approvalCr = buildCr({ workflowMode: "APPROVAL_ONLY" });
     const legacyCr = buildCr({ workflowMode: null });
 
-    expect(pipelineCr.workflowMode === "DELIVERY_PIPELINE").toBe(true);
-    expect(approvalCr.workflowMode === "DELIVERY_PIPELINE").toBe(false);
-    expect(legacyCr.workflowMode === "DELIVERY_PIPELINE").toBe(false);
+    expect(pipelineCr.workflowMode).toBe("DELIVERY_PIPELINE");
+    expect(approvalCr.workflowMode).toBe("APPROVAL_ONLY");
+    expect(legacyCr.workflowMode).toBeNull();
   });
 });
 

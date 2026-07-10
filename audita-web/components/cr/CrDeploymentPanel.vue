@@ -26,7 +26,9 @@
       <dl class="space-y-1.5 text-sm">
         <div class="flex gap-2">
           <dt class="text-muted w-32 shrink-0">Promoted</dt>
-          <dd class="font-medium">{{ formatDateTime(deployment.promotedAt) }}</dd>
+          <dd class="font-medium">
+            {{ formatDateTime(deployment.promotedAt) }}
+          </dd>
         </div>
         <div class="flex gap-2">
           <dt class="text-muted w-32 shrink-0">Status</dt>
@@ -41,7 +43,9 @@
           class="flex items-center justify-between rounded-lg border border-border dark:border-[var(--c-border)] p-3"
         >
           <div>
-            <p class="text-sm font-semibold">{{ deployment.assignee.fullName }}</p>
+            <p class="text-sm font-semibold">
+              {{ deployment.assignee.fullName }}
+            </p>
             <p class="text-xs text-muted">{{ deployment.assignee.email }}</p>
           </div>
           <button
@@ -57,12 +61,14 @@
             Assign Deployer
           </button>
         </div>
-        <p v-else class="text-sm text-muted">
-          No deployer assigned yet.
-        </p>
+        <p v-else class="text-sm text-muted">No deployer assigned yet.</p>
 
         <div v-if="showAssignPicker" class="space-y-3">
+          <label for="deployment-assignee-search" class="sr-only"
+            >Search deployer candidates</label
+          >
           <input
+            id="deployment-assignee-search"
             v-model="assigneeSearchQuery"
             class="input w-full"
             placeholder="Search users by name or email…"
@@ -84,7 +90,9 @@
               />
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
-                <p class="text-xs text-muted">{{ candidate.secondary ?? "" }}</p>
+                <p class="text-xs text-muted">
+                  {{ candidate.secondary ?? "" }}
+                </p>
               </div>
             </label>
             <div
@@ -114,7 +122,9 @@
           <dt class="text-muted w-32 shrink-0">Deployer</dt>
           <dd class="font-medium">
             {{ deployment.assignee.fullName }}
-            <span class="text-xs text-muted">({{ deployment.assignee.email }})</span>
+            <span class="text-xs text-muted"
+              >({{ deployment.assignee.email }})</span
+            >
           </dd>
         </div>
       </div>
@@ -129,7 +139,9 @@
         </button>
       </div>
 
-      <div class="space-y-4 pt-4 border-t border-border dark:border-[var(--c-border)]">
+      <div
+        class="space-y-4 pt-4 border-t border-border dark:border-[var(--c-border)]"
+      >
         <h3 class="font-semibold">Comments</h3>
         <div class="space-y-3">
           <div
@@ -152,7 +164,9 @@
         </div>
 
         <div class="space-y-2">
-          <div class="border border-border dark:border-[var(--c-border)] rounded-lg overflow-hidden">
+          <div
+            class="border border-border dark:border-[var(--c-border)] rounded-lg overflow-hidden"
+          >
             <SharedRichTextToolbar :editor="deploymentCommentEditor" />
             <EditorContent
               :editor="deploymentCommentEditor"
@@ -177,7 +191,10 @@
 <script setup lang="ts">
 import type { Deployment, Comment, ApproverCandidate } from "~/types";
 import { EditorContent, useEditor } from "@tiptap/vue-3";
-import { buildRichTextExtensions, normalizeRichTextHtml } from "~/composables/richText";
+import {
+  buildRichTextExtensions,
+  normalizeRichTextHtml,
+} from "~/composables/richText";
 import { buildMentionExtension } from "~/composables/useMentions";
 
 const props = defineProps<{
@@ -208,10 +225,14 @@ const assigneeCandidates = ref<ApproverCandidate[]>([]);
 const selectedAssigneeId = ref<string | null>(null);
 
 const deploymentCommentEditor = useEditor({
-  extensions: [...buildRichTextExtensions("Add a comment. Type @ to mention someone…"), buildMentionExtension()],
+  extensions: [
+    ...buildRichTextExtensions("Add a comment. Type @ to mention someone…"),
+    buildMentionExtension(),
+  ],
   editorProps: {
     attributes: {
-      class: "prose dark:prose-invert max-w-none focus:outline-none min-h-[4rem]",
+      class:
+        "prose dark:prose-invert max-w-none focus:outline-none min-h-[4rem]",
     },
   },
 });
@@ -227,7 +248,11 @@ const canManage = computed(() => {
 const canCompleteDeployment = computed(() => {
   if (!deployment.value || deployment.value.status !== "PENDING") return false;
   if (!deployment.value.assignee) return false;
-  return auth.userId === deployment.value.assignee.id || auth.isAdmin || auth.isSuperAdmin;
+  return (
+    auth.userId === deployment.value.assignee.id ||
+    auth.isAdmin ||
+    auth.isSuperAdmin
+  );
 });
 
 const statusClasses = computed(() => {
@@ -308,7 +333,10 @@ async function handleAssign() {
   if (!selectedAssigneeId.value) return;
   isAssigning.value = true;
   try {
-    deployment.value = await assignDeployer(props.requestId, selectedAssigneeId.value);
+    deployment.value = await assignDeployer(
+      props.requestId,
+      selectedAssigneeId.value,
+    );
     showAssignPicker.value = false;
     selectedAssigneeId.value = null;
     assigneeSearchQuery.value = "";
