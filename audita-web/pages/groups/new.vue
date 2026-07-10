@@ -147,6 +147,9 @@
             </p>
 
             <div class="relative">
+              <label for="new-group-member-search" class="sr-only">
+                Search users to add to this group
+              </label>
               <div
                 class="input flex flex-wrap gap-1 min-h-[2.5rem] cursor-text"
                 @click="memberSearchInputRef?.focus()"
@@ -166,6 +169,7 @@
                   </button>
                 </span>
                 <input
+                  id="new-group-member-search"
                   ref="memberSearchInputRef"
                   v-model="memberSearchText"
                   class="flex-1 min-w-[10rem] bg-transparent outline-none text-sm"

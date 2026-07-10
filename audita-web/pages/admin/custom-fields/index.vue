@@ -121,10 +121,11 @@
 
         <div class="space-y-4">
           <div>
-            <label class="field-label"
+            <label for="custom-field-label" class="field-label"
               >Label <span class="text-danger">*</span></label
             >
             <input
+              id="custom-field-label"
               v-model="form.label"
               class="input mt-1"
               placeholder="e.g., Change Category"
@@ -133,10 +134,14 @@
           </div>
 
           <div>
-            <label class="field-label"
+            <label for="custom-field-type" class="field-label"
               >Field Type <span class="text-danger">*</span></label
             >
-            <select v-model="form.fieldType" class="input mt-1">
+            <select
+              id="custom-field-type"
+              v-model="form.fieldType"
+              class="input mt-1"
+            >
               <option value="TEXT">Text</option>
               <option value="NUMBER">Number</option>
               <option value="DATE">Date</option>
@@ -146,10 +151,11 @@
           </div>
 
           <div v-if="form.fieldType === 'DROPDOWN'">
-            <label class="field-label"
+            <label for="custom-field-options" class="field-label"
               >Options (one per line) <span class="text-danger">*</span></label
             >
             <textarea
+              id="custom-field-options"
               v-model="form.optionsText"
               class="input mt-1"
               rows="4"
@@ -162,8 +168,11 @@
             class="grid grid-cols-2 gap-3"
           >
             <div>
-              <label class="field-label">Min Value</label>
+              <label for="custom-field-min-value" class="field-label"
+                >Min Value</label
+              >
               <input
+                id="custom-field-min-value"
                 v-model.number="form.minValue"
                 type="number"
                 step="0.01"
@@ -172,8 +181,11 @@
               />
             </div>
             <div>
-              <label class="field-label">Max Value</label>
+              <label for="custom-field-max-value" class="field-label"
+                >Max Value</label
+              >
               <input
+                id="custom-field-max-value"
                 v-model.number="form.maxValue"
                 type="number"
                 step="0.01"
@@ -184,8 +196,11 @@
           </div>
 
           <div>
-            <label class="field-label">Display Order</label>
+            <label for="custom-field-display-order" class="field-label"
+              >Display Order</label
+            >
             <input
+              id="custom-field-display-order"
               v-model.number="form.displayOrder"
               type="number"
               class="input mt-1"
@@ -193,14 +208,17 @@
             />
           </div>
 
-          <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <div class="flex items-center gap-2 text-sm cursor-pointer">
             <input
+              id="custom-field-required"
               v-model="form.isRequired"
               type="checkbox"
               class="h-4 w-4 accent-primary"
             />
-            Required field
-          </label>
+            <label for="custom-field-required" class="cursor-pointer">
+              Required field
+            </label>
+          </div>
         </div>
 
         <p v-if="saveError" class="text-sm text-danger">{{ saveError }}</p>

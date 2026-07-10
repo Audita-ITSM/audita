@@ -138,7 +138,11 @@
       <div class="p-6 space-y-4">
         <div class="flex gap-2">
           <div class="relative flex-1">
+            <label for="group-member-search" class="sr-only">
+              Search users to add to this group
+            </label>
             <input
+              id="group-member-search"
               v-model="memberSearchQuery"
               type="text"
               class="input"
@@ -242,12 +246,14 @@
         </p>
         <div>
           <label
+            for="group-delete-confirm"
             class="block text-xs font-semibold text-muted uppercase tracking-wide mb-1.5"
           >
             Type <span class="font-bold">{{ groupToDelete.name }}</span> to
             confirm
           </label>
           <input
+            id="group-delete-confirm"
             v-model="deleteConfirmInput"
             type="text"
             class="input"
