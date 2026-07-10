@@ -5,7 +5,12 @@ export function useAuth() {
   const auth = useAuthStore();
   const api = useApi();
 
-  async function login(email: string, password: string, redirectTarget?: string | null, tenantSlug?: string) {
+  async function login(
+    email: string,
+    password: string,
+    redirectTarget?: string | null,
+    tenantSlug?: string,
+  ) {
     const headers: Record<string, string> = {};
     if (tenantSlug) headers["X-Tenant-Slug"] = tenantSlug;
 

@@ -7,6 +7,6 @@ export function useEventListener(
   event: string,
   handler: EventListener,
 ) {
-  onMounted(() => target.addEventListener(event, handler))
-  onUnmounted(() => target.removeEventListener(event, handler))
+  onMounted(() => target.addEventListener(event, handler));
+  onUnmounted(() => target.removeEventListener(event, handler));
 }

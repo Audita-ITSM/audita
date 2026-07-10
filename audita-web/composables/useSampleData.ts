@@ -38,7 +38,9 @@ export function useSampleData() {
       return result;
     } catch (error: unknown) {
       const msg =
-        error instanceof Error ? error.message : "Failed to import sample data.";
+        error instanceof Error
+          ? error.message
+          : "Failed to import sample data.";
       toastError(msg);
       return null;
     } finally {
@@ -58,7 +60,9 @@ export function useSampleData() {
       return result;
     } catch (error: unknown) {
       const msg =
-        error instanceof Error ? error.message : "Failed to remove sample data.";
+        error instanceof Error
+          ? error.message
+          : "Failed to remove sample data.";
       toastError(msg);
       return null;
     } finally {

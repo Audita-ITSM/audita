@@ -40,7 +40,11 @@ interface RunInviteAcceptanceSubmitInput {
   authTenantSlug: string | null;
   dependencies: Omit<
     SubmitInviteAcceptanceInput,
-    "password" | "confirmPassword" | "routeToken" | "routeTenant" | "authTenantSlug"
+    | "password"
+    | "confirmPassword"
+    | "routeToken"
+    | "routeTenant"
+    | "authTenantSlug"
   >;
   submitInviteAcceptanceHandler?: (
     input: SubmitInviteAcceptanceInput,

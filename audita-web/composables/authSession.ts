@@ -47,7 +47,7 @@ export function extractPermissionsFromToken(
   }
 
   try {
-    const payload = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = parts[1]!.replaceAll("-", "+").replaceAll("_", "/");
     const padded = payload.padEnd(
       payload.length + ((4 - (payload.length % 4)) % 4),
       "=",

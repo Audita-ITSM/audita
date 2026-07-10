@@ -281,31 +281,31 @@ export interface SlaPolicy {
 // ── Groups ─────────────────────────────────────────────────────────────────────
 
 export interface Group {
-  id: string
-  name: string
-  description?: string
-  isActive: boolean
-  displayOrder: number
-  memberCount: number
-  createdAt: string
+  id: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  displayOrder: number;
+  memberCount: number;
+  createdAt: string;
 }
 
 export interface CreateGroupRequest {
-  name: string
-  description?: string
-  memberIds?: string[]
+  name: string;
+  description?: string;
+  memberIds?: string[];
 }
 
 export interface BatchMembersRequest {
-  userIds: string[]
+  userIds: string[];
 }
 
 export interface UserSearchResult {
-  id: string
-  email: string
-  fullName: string
-  role: string
-  status: string
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+  status: string;
 }
 
 // ── Tenant (Super Admin) ──────────────────────────────────────────────────────

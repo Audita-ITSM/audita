@@ -7,7 +7,8 @@ type ApiProblemDetail = {
 const API_ERROR_MESSAGES: Record<string, string> = {
   APPROVERS_LOCKED: "Approvers are locked for this change request.",
   INVALID_ORDER: "Approver order is out of date. Refresh and try again.",
-  DUPLICATE_APPROVER: "That user is already an approver on this change request.",
+  DUPLICATE_APPROVER:
+    "That user is already an approver on this change request.",
   NOT_APPROVER: "You are not an approver on this change request.",
   OUT_OF_SEQUENCE: "Only next pending approver can act in linear workflow.",
   REQUESTER_SELF_APPROVAL_FORBIDDEN:
@@ -47,14 +48,20 @@ const API_ERROR_MESSAGES: Record<string, string> = {
   NOT_READY: "Requested export is not ready yet.",
 };
 
-export function resolveApiErrorMessage(error: unknown, fallback: string): string {
+export function resolveApiErrorMessage(
+  error: unknown,
+  fallback: string,
+): string {
   const problem = (error as { data?: ApiProblemDetail } | null)?.data;
   if (!problem) {
     return fallback;
   }
 
-  if (problem.errorCode && API_ERROR_MESSAGES[problem.errorCode]) {
-    return API_ERROR_MESSAGES[problem.errorCode];
+  if (problem.errorCode) {
+    const mappedMessage = API_ERROR_MESSAGES[problem.errorCode];
+    if (mappedMessage) {
+      return mappedMessage;
+    }
   }
 
   if (problem.detail && problem.detail.trim().length > 0) {
