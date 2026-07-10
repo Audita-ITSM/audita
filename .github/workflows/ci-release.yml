@@ -59,6 +59,10 @@ jobs:
         working-directory: audita-web
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - name: Prepare Nuxt generated files
+        working-directory: audita-web
+        run: pnpm exec nuxt prepare
+
       - name: Run web tests
         working-directory: audita-web
         run: pnpm test
