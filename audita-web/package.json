@@ -21,34 +21,35 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@tiptap/extension-link": "^3.27.1",
-    "@tiptap/extension-mention": "^3.27.1",
-    "@tiptap/extension-placeholder": "^3.27.1",
-    "@tiptap/pm": "^3.27.1",
-    "@tiptap/starter-kit": "^3.27.1",
-    "@tiptap/suggestion": "^3.27.1",
-    "@tiptap/vue-3": "^3.27.1",
+    "@tiptap/extension-link": "^3.27.3",
+    "@tiptap/extension-mention": "^3.27.3",
+    "@tiptap/extension-placeholder": "^3.27.3",
+    "@tiptap/pm": "^3.27.3",
+    "@tiptap/starter-kit": "^3.27.3",
+    "@tiptap/suggestion": "^3.27.3",
+    "@tiptap/vue-3": "^3.27.3",
     "date-fns": "^4.4.0",
     "flatpickr": "^4.6.13",
     "nuxt": "^4.4.8",
     "nuxt-security": "^2.6.0",
     "pinia": "^3.0.4",
     "tippy.js": "^6.3.7",
-    "vue": "^3.5.38",
+    "vue": "^3.5.39",
     "vue-flatpickr-component": "^12.0.0",
     "vue-router": "^5.1.0"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.16.0",
     "@pinia/nuxt": "^0.11.3",
-    "@tailwindcss/vite": "^4.3.1",
-    "@types/node": "^26.0.0",
+    "@tailwindcss/vite": "^4.3.2",
+    "@types/node": "^26.1.1",
     "@vitejs/plugin-vue": "^6.0.7",
     "@vue/test-utils": "^2.4.11",
     "jsdom": "^29.1.1",
-    "tailwindcss": "^4.3.1",
+    "tailwindcss": "^4.3.2",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.9",
-    "vue-tsc": "^3.3.5"
-  }
+    "vitest": "^4.1.10",
+    "vue-tsc": "^3.3.7"
+  },
+  "packageManager": "pnpm@11.11.0+sha512.4463f65fd80ed80d69bc1d4bf163ee94f605c7380fc318bb5b2ebe15f8cd12d49c51a4d59e951b401e764d3b6ca751cbf51bc50ed7001a6bcb4935e684c34882"
 }
