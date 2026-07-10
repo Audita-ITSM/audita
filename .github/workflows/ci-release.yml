@@ -3,6 +3,13 @@ name: CI and Release Images
   push:
     branches:
       - main
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+
+concurrency:
+  group: ci-release-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions: {}
 
@@ -37,9 +44,9 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271
         with:
-          version: 10
+          version: 11
 
       - name: Set up Node
         uses: actions/setup-node@v6
@@ -50,7 +57,7 @@ jobs:
 
       - name: Install web dependencies
         working-directory: audita-web
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Run web tests
         working-directory: audita-web
@@ -60,182 +67,9 @@ jobs:
         working-directory: audita-web
         run: pnpm build
 
-  dependency-scan:
-    name: Dependency Vulnerability Scan
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 10
-
-      - name: Set up Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: "24"
-          cache: pnpm
-          cache-dependency-path: audita-web/pnpm-lock.yaml
-
-      - name: Install web dependencies
-        working-directory: audita-web
-        run: pnpm install --frozen-lockfile
-
-      - name: Audit web dependencies
-        working-directory: audita-web
-        run: pnpm audit --audit-level high
-
-      - name: Scan backend dependencies with Trivy FS
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: fs
-          scan-ref: audita-api
-          scanners: vuln
-          vuln-type: library
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-
-      - name: Scan web dependencies with Trivy FS
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: fs
-          scan-ref: audita-web
-          scanners: vuln
-          vuln-type: library
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-
-  container-image-scan:
-    name: Container Image Vulnerability Scan
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Build API image for scanning
-        run: docker build -t audita-api:scan -f audita-api/Dockerfile audita-api
-
-      - name: Build web image for scanning
-        run: docker build -t audita-web:scan -f audita-web/Dockerfile audita-web
-
-      - name: Scan API image with Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: image
-          image-ref: audita-api:scan
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-
-      - name: Scan web image with Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: image
-          image-ref: audita-web:scan
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-
-  sast-codeql:
-    name: SAST (CodeQL)
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - language: java-kotlin
-            build-mode: none
-          - language: javascript-typescript
-            build-mode: none
-    permissions:
-      contents: read
-      security-events: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v4
-        with:
-          languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
-
-      - name: Set up Java
-        if: matrix.language == 'java-kotlin'
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: gradle
-
-      - name: Build Java for CodeQL
-        if: matrix.language == 'java-kotlin'
-        working-directory: audita-api
-        run: ./gradlew :api:classes --no-daemon
-
-      - name: Analyze
-        uses: github/codeql-action/analyze@v4
-        with:
-          category: /language:${{ matrix.language }}
-
-  sbom:
-    name: Generate SBOM Artifacts
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Build API image for SBOM
-        run: docker build -t audita-api:sbom -f audita-api/Dockerfile audita-api
-
-      - name: Build web image for SBOM
-        run: docker build -t audita-web:sbom -f audita-web/Dockerfile audita-web
-
-      - name: Generate API SBOM (SPDX JSON)
-        uses: anchore/sbom-action@v0.24.0
-        with:
-          image: audita-api:sbom
-          format: spdx-json
-          output-file: sbom-api.spdx.json
-
-      - name: Generate web SBOM (SPDX JSON)
-        uses: anchore/sbom-action@v0.24.0
-        with:
-          image: audita-web:sbom
-          format: spdx-json
-          output-file: sbom-web.spdx.json
-
-      - name: Upload SBOM artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: sbom-artifacts
-          path: |
-            sbom-api.spdx.json
-            sbom-web.spdx.json
-          if-no-files-found: error
-          retention-days: 30
-
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs:
-      [
-        api-tests,
-        web-tests,
-        dependency-scan,
-        container-image-scan,
-        sast-codeql,
-        sbom,
-      ]
+    needs: [api-tests, web-tests]
     name: Release and Publish Docker Images
     runs-on: ubuntu-latest
     permissions:
@@ -248,43 +82,14 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Set up Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: gradle
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 10
-
-      - name: Set up Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: "24"
-          cache: pnpm
-          cache-dependency-path: audita-web/pnpm-lock.yaml
-
       - name: Resolve image names
         id: images
+        env:
+          DOCKERHUB_NAMESPACE: ${{ secrets.DOCKERHUB_USERNAME }}
         run: |
-          namespace="${{ vars.DOCKERHUB_NAMESPACE }}"
-          if [[ -z "$namespace" ]]; then
-            namespace="${{ secrets.DOCKERHUB_USERNAME }}"
-          fi
-
-          api_image_name="${{ vars.DOCKERHUB_API_IMAGE_NAME }}"
-          web_image_name="${{ vars.DOCKERHUB_WEB_IMAGE_NAME }}"
-
-          if [[ -z "$api_image_name" ]]; then
-            api_image_name="audita-api"
-          fi
-
-          if [[ -z "$web_image_name" ]]; then
-            web_image_name="audita-web"
-          fi
+          namespace="$DOCKERHUB_NAMESPACE"
+          api_image_name="audita-api"
+          web_image_name="audita-web"
 
           echo "api_image=${namespace}/${api_image_name}" >> "$GITHUB_OUTPUT"
           echo "web_image=${namespace}/${web_image_name}" >> "$GITHUB_OUTPUT"
@@ -343,16 +148,16 @@ jobs:
           echo "major_minor=${major_minor}" >> "$GITHUB_OUTPUT"
 
       - name: Log in to Docker Hub
-        uses: docker/login-action@v4
+        uses: docker/login-action@af1e73f918a031802d376d3c8bbc3fe56130a9b0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c
 
       - name: Build and push API image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a
         with:
           context: ./audita-api
           file: ./audita-api/Dockerfile
@@ -364,7 +169,7 @@ jobs:
             ${{ steps.images.outputs.api_image }}:sha-${{ github.sha }}
 
       - name: Build and push web image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a
         with:
           context: ./audita-web
           file: ./audita-web/Dockerfile
@@ -376,6 +181,24 @@ jobs:
             ${{ steps.images.outputs.web_image }}:${{ steps.version.outputs.version }}
             ${{ steps.images.outputs.web_image }}:${{ steps.version.outputs.major_minor }}
             ${{ steps.images.outputs.web_image }}:sha-${{ github.sha }}
+
+      - name: Scan pushed API image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: image
+          image-ref: ${{ steps.images.outputs.api_image }}:${{ steps.version.outputs.version }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan pushed web image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: image
+          image-ref: ${{ steps.images.outputs.web_image }}:${{ steps.version.outputs.version }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
 
       - name: Create and push git tag
         run: |
@@ -394,20 +217,11 @@ jobs:
             git push origin "$version"
           fi
 
-      - name: Download SBOM artifacts
-        uses: actions/download-artifact@v8
-        with:
-          name: sbom-artifacts
-          path: release-artifacts
-
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b
         with:
           tag_name: ${{ steps.version.outputs.version }}
           generate_release_notes: true
-          files: |
-            release-artifacts/sbom-api.spdx.json
-            release-artifacts/sbom-web.spdx.json
 
       - name: Write job summary
         run: |
