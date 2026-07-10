@@ -67,7 +67,8 @@ export function createMentionPopup(
     }
     items.forEach((item, i) => {
       const row = document.createElement("div");
-      row.dataset.index = String(i);
+      const { dataset } = row;
+      dataset.index = String(i);
       row.style.cssText =
         "display:flex;flex-direction:column;padding:6px 12px;border-radius:4px;cursor:pointer;" +
         (i === idx ? "background:#e8edf5;" : "color:#111827;");

@@ -49,8 +49,9 @@ export async function restoreSessionFromCookie(
 
 export async function clearServerSession(tenantSlug?: string | null) {
   const headers = new Headers();
-  if (tenantSlug?.trim()) {
-    headers.set("X-Tenant-Slug", tenantSlug.trim());
+  const normalizedTenantSlug = tenantSlug?.trim();
+  if (normalizedTenantSlug) {
+    headers.set("X-Tenant-Slug", normalizedTenantSlug);
   }
 
   await fetch("/api/v1/auth/logout", {
