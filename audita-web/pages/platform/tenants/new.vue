@@ -11,7 +11,7 @@
           <NuxtLink
             to="/platform/tenants"
             class="text-muted hover:text-on-surface text-sm"
-            ><- Back</NuxtLink
+            >&larr; Back</NuxtLink
           >
           <h1 class="text-3xl font-bold tracking-tight">
             Provision New Organisation
@@ -22,13 +22,13 @@
 
     <div class="card p-8 space-y-4 shadow-card-hover">
       <div v-if="!isMounted" class="space-y-5">
-        <SharedFieldSkeleton heightClass="h-10" rounded />
-        <SharedFieldSkeleton heightClass="h-10" rounded />
+        <SharedFieldSkeleton height-class="h-10" rounded />
+        <SharedFieldSkeleton height-class="h-10" rounded />
         <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <SharedFieldSkeleton heightClass="h-10" rounded />
-          <SharedFieldSkeleton heightClass="h-10" rounded />
+          <SharedFieldSkeleton height-class="h-10" rounded />
+          <SharedFieldSkeleton height-class="h-10" rounded />
         </div>
-        <SharedFieldSkeleton heightClass="h-10" class="w-full" rounded />
+        <SharedFieldSkeleton height-class="h-10" class="w-full" rounded />
       </div>
       <div
         v-if="isMounted && error"
@@ -39,21 +39,21 @@
 
       <form
         v-if="isMounted"
-        @submit.prevent="handleSubmit"
         novalidate
         class="space-y-5"
+        @submit.prevent="handleSubmit"
       >
         <div>
           <label class="field-label" for="org-name">Organisation Name</label>
           <input
             id="org-name"
             v-model="form.name"
-            @input="suggestSlug"
             type="text"
             class="input"
             placeholder="Acme Corp"
             required
-          />
+            @input="suggestSlug"
+          >
         </div>
 
         <div>
@@ -72,7 +72,7 @@
             placeholder="acme-corp"
             required
             pattern="[a-z0-9\-]+"
-          />
+          >
         </div>
 
         <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -85,7 +85,7 @@
               class="input"
               placeholder="admin@acme.com"
               required
-            />
+            >
           </div>
 
           <div>
@@ -97,7 +97,7 @@
               class="input"
               placeholder="Jane Smith"
               required
-            />
+            >
           </div>
         </div>
 

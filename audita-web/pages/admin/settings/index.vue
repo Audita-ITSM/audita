@@ -30,12 +30,12 @@
         <h2 class="text-lg font-semibold">Organization Profile</h2>
 
         <div v-if="pending" class="space-y-4">
-          <SharedFieldSkeleton heightClass="h-10" rounded />
+          <SharedFieldSkeleton height-class="h-10" rounded />
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <SharedFieldSkeleton heightClass="h-10" rounded />
-            <SharedFieldSkeleton heightClass="h-10" rounded />
-            <SharedFieldSkeleton heightClass="h-10" rounded />
-            <SharedFieldSkeleton heightClass="h-10" rounded />
+            <SharedFieldSkeleton height-class="h-10" rounded />
+            <SharedFieldSkeleton height-class="h-10" rounded />
+            <SharedFieldSkeleton height-class="h-10" rounded />
+            <SharedFieldSkeleton height-class="h-10" rounded />
           </div>
         </div>
 
@@ -44,10 +44,10 @@
             <label class="field-label" for="org-name">Organization Name</label>
             <input
               id="org-name"
+              v-model="settings.name"
               type="text"
               class="input"
-              v-model="settings.name"
-            />
+            >
           </div>
           <div>
             <label class="field-label" for="org-slug">Organization Slug</label>
@@ -57,7 +57,7 @@
               class="input"
               :value="settings.slug"
               disabled
-            />
+            >
           </div>
           <div>
             <label class="field-label" for="org-email"
@@ -65,14 +65,14 @@
             >
             <input
               id="org-email"
+              v-model="settings.email"
               type="email"
               class="input"
-              v-model="settings.email"
-            />
+            >
           </div>
           <div>
             <label class="field-label" for="org-timezone">Time Zone</label>
-            <select id="org-timezone" class="input" v-model="settings.timezone">
+            <select id="org-timezone" v-model="settings.timezone" class="input">
               <option
                 v-for="timezone in timezoneOptions"
                 :key="timezone"
@@ -213,7 +213,7 @@
             class="input"
             placeholder="Search by user name or email"
             @input="searchUsersForAutoWatchers"
-          />
+          >
           <div
             v-if="watcherUserSearchResults.length"
             class="max-h-40 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)]"
@@ -251,7 +251,7 @@
             class="input"
             placeholder="Search by group name"
             @input="searchGroupsForAutoWatchers"
-          />
+          >
           <div
             v-if="watcherGroupSearchResults.length"
             class="max-h-40 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)]"
@@ -299,7 +299,7 @@
             class="input"
             placeholder="Search by user name or email"
             @input="searchUsersForAutoApprovers"
-          />
+          >
           <div
             v-if="userSearchResults.length"
             class="max-h-40 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)]"
@@ -339,7 +339,7 @@
             class="input"
             placeholder="Search by group name"
             @input="searchGroupsForAutoApprovers"
-          />
+          >
           <div
             v-if="groupSearchResults.length"
             class="max-h-40 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)]"
@@ -385,7 +385,7 @@
             min="1"
             max="720"
             class="input"
-          />
+          >
         </div>
         <div>
           <label class="field-label" for="sla-medium">Medium (hours)</label>
@@ -396,7 +396,7 @@
             min="1"
             max="720"
             class="input"
-          />
+          >
         </div>
         <div>
           <label class="field-label" for="sla-high">High (hours)</label>
@@ -407,7 +407,7 @@
             min="1"
             max="720"
             class="input"
-          />
+          >
         </div>
         <div>
           <label class="field-label" for="sla-critical">Critical (hours)</label>
@@ -418,7 +418,7 @@
             min="1"
             max="720"
             class="input"
-          />
+          >
         </div>
         <div>
           <label class="field-label" for="sla-warning"
@@ -431,7 +431,7 @@
             min="1"
             max="168"
             class="input"
-          />
+          >
         </div>
       </div>
     </section>
@@ -452,7 +452,7 @@
           min="1"
           max="168"
           class="input"
-        />
+        >
       </div>
     </section>
 
@@ -477,9 +477,9 @@
 
       <div v-if="cfPending" class="mt-4 space-y-3">
         <div v-for="n in 4" :key="n" class="flex items-center gap-4">
-          <SharedFieldSkeleton heightClass="h-5" class="flex-1" />
-          <SharedFieldSkeleton heightClass="h-5" class="w-20" />
-          <SharedFieldSkeleton heightClass="h-5" class="w-16" />
+          <SharedFieldSkeleton height-class="h-5" class="flex-1" />
+          <SharedFieldSkeleton height-class="h-5" class="w-20" />
+          <SharedFieldSkeleton height-class="h-5" class="w-16" />
         </div>
       </div>
 
@@ -564,7 +564,7 @@
             <span
               class="inline-block h-2 w-2 rounded-full bg-green-500"
               aria-hidden="true"
-            ></span>
+            />
             <span
               class="text-sm font-medium text-green-800 dark:text-green-300"
             >
@@ -678,7 +678,7 @@
             required
             maxlength="255"
             placeholder="e.g. Business Justification"
-          />
+          >
         </div>
         <div>
           <label class="field-label" for="cf-type">Field Type</label>
@@ -715,7 +715,7 @@
               step="0.01"
               class="input"
               placeholder="No minimum"
-            />
+            >
           </div>
           <div>
             <label class="field-label" for="cf-max-value">Max Value</label>
@@ -726,7 +726,7 @@
               step="0.01"
               class="input"
               placeholder="No maximum"
-            />
+            >
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -735,7 +735,7 @@
             v-model="cfForm.isRequired"
             type="checkbox"
             class="rounded border-border"
-          />
+          >
           <label for="cf-required" class="text-sm">Required field</label>
         </div>
         <div>
@@ -747,7 +747,7 @@
             class="input"
             min="0"
             placeholder="0"
-          />
+          >
         </div>
         <p v-if="cfSaveError" class="text-sm text-danger" role="alert">
           {{ cfSaveError }}
@@ -1191,13 +1191,15 @@ function addAutoApproverGroup(candidate: ApproverCandidate) {
 function removeAutoApproverUser(userId: string) {
   settings.autoApproverDefaults.userIds =
     settings.autoApproverDefaults.userIds.filter((id) => id !== userId);
-  delete selectedAutoApproverUsers.value[userId];
+  const { [userId]: _removed, ...remaining } = selectedAutoApproverUsers.value;
+  selectedAutoApproverUsers.value = remaining;
 }
 
 function removeAutoApproverGroup(groupId: string) {
   settings.autoApproverDefaults.groupIds =
     settings.autoApproverDefaults.groupIds.filter((id) => id !== groupId);
-  delete selectedAutoApproverGroups.value[groupId];
+  const { [groupId]: _removed, ...remaining } = selectedAutoApproverGroups.value;
+  selectedAutoApproverGroups.value = remaining;
 }
 
 async function searchUsersForAutoWatchers() {
@@ -1253,13 +1255,15 @@ function addAutoWatcherGroup(candidate: ApproverCandidate) {
 function removeAutoWatcherUser(userId: string) {
   settings.autoWatcherDefaults.userIds =
     settings.autoWatcherDefaults.userIds.filter((id) => id !== userId);
-  delete selectedAutoWatcherUsers.value[userId];
+  const { [userId]: _removed, ...remaining } = selectedAutoWatcherUsers.value;
+  selectedAutoWatcherUsers.value = remaining;
 }
 
 function removeAutoWatcherGroup(groupId: string) {
   settings.autoWatcherDefaults.groupIds =
     settings.autoWatcherDefaults.groupIds.filter((id) => id !== groupId);
-  delete selectedAutoWatcherGroups.value[groupId];
+  const { [groupId]: _removed, ...remaining } = selectedAutoWatcherGroups.value;
+  selectedAutoWatcherGroups.value = remaining;
 }
 
 onMounted(loadSettings);

@@ -101,9 +101,9 @@
           <span class="flex-1 text-on-surface">{{ toast.message }}</span>
 
           <button
-            @click="dismiss(toast.id)"
             class="text-muted hover:text-on-surface ml-1 shrink-0 transition-colors"
             aria-label="Close notification"
+            @click="dismiss(toast.id)"
           >
             <svg
               class="w-4 h-4"

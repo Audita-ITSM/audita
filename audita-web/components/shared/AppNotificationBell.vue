@@ -1,9 +1,9 @@
 <template>
-  <div class="relative" ref="bellRef">
+  <div ref="bellRef" class="relative">
     <button
-      @click="open = !open"
       class="relative btn-ghost btn-sm w-8 h-8 p-0 rounded-full"
       aria-label="Notifications"
+      @click="open = !open"
     >
       <svg
         class="w-5 h-5"
@@ -37,8 +37,8 @@
           <h3 class="font-semibold text-sm text-on-surface">Notifications</h3>
           <button
             v-if="notifStore.unreadCount > 0"
-            @click="markAllRead"
             class="text-xs text-primary hover:underline"
+            @click="markAllRead"
           >
             Mark all read
           </button>
@@ -50,9 +50,9 @@
           <div
             v-for="n in notifStore.items.slice(0, 10)"
             :key="n.id"
-            @click="handleClick(n)"
             class="flex gap-3 px-4 py-3 hover:bg-surface-container-low dark:hover:bg-[var(--c-surface)] cursor-pointer transition-colors"
             :class="{ 'bg-primary/5 dark:bg-[var(--c-surface)]/60': !n.isRead }"
+            @click="handleClick(n)"
           >
             <div
               class="w-2 h-2 rounded-full mt-1.5 shrink-0"

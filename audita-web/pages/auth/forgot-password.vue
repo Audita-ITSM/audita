@@ -17,7 +17,7 @@
       If that email is registered, a reset link has been sent. Check your inbox.
     </div>
 
-    <form v-else @submit.prevent="handleSubmit" novalidate>
+    <form v-else novalidate @submit.prevent="handleSubmit">
       <div class="mb-6">
         <label
           class="block text-xs font-semibold uppercase tracking-wide text-muted mb-1.5"
@@ -30,7 +30,7 @@
           placeholder="you@company.com"
           class="input"
           required
-        />
+        >
       </div>
 
       <SharedAppButton

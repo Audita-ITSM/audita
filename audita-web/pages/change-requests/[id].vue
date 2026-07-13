@@ -61,8 +61,6 @@
           :aria-selected="tab === crTab.key"
           :tabindex="tab === crTab.key ? 0 : -1"
           type="button"
-          @click="tab = crTab.key"
-          @keydown="onTabKeyDown($event, crTab.key)"
           class="relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
           :class="
             tab === crTab.key
@@ -74,6 +72,8 @@
               ? 'Add at least one approver before submitting'
               : undefined
           "
+          @click="tab = crTab.key"
+          @keydown="onTabKeyDown($event, crTab.key)"
         >
           <span
             v-if="crTab.key === 'approvers' && needsApproverAttention"
@@ -135,7 +135,7 @@
                 v-model="editForm.title"
                 class="input mt-1"
                 maxlength="500"
-              />
+              >
             </div>
 
             <!-- Priority -->
@@ -251,7 +251,7 @@
                 v-model="editForm.category"
                 class="input mt-1"
                 maxlength="255"
-              />
+              >
             </div>
 
             <!-- Scheduled Start -->
@@ -324,7 +324,7 @@
                   @keydown.enter.prevent="addEditAffectedSystem"
                   @keydown="onEditAffectedSystemsKeydown"
                   @keydown.backspace="onEditAffectedSystemsBackspace"
-                />
+                >
               </div>
               <p class="field-hint">Press Enter or comma to add each system.</p>
             </div>
@@ -345,7 +345,12 @@
             <div class="md:col-span-2">
               <p class="field-label">Description</p>
               <div class="rich-editor-shell">
-                <SharedRichTextToolbar :editor="editEditor" />
+                <SharedRichTextToolbar
+                  :editor="editEditor"
+                  :request-id="id"
+                  :upload-attachment="uploadAttachment"
+                  :on-upload-error="toastError"
+                />
                 <EditorContent
                   :editor="editEditor"
                   class="rich-editor-content"
@@ -358,7 +363,7 @@
           <template v-if="fieldDefinitions.length">
             <hr
               class="border-outline-variant/40 dark:border-[var(--c-border)]"
-            />
+            >
             <h4 class="font-medium text-sm">Custom Fields</h4>
             <div class="space-y-3">
               <div
@@ -397,24 +402,24 @@
                         ? 'true'
                         : 'false'
                     "
-                  />
+                  >
                   <input
                     v-else-if="def.fieldType === 'NUMBER'"
                     :id="`cf-${def.id}`"
+                    v-model="localFieldValues[def.id]"
                     type="number"
                     :min="def.minValue ?? undefined"
                     :max="def.maxValue ?? undefined"
                     step="0.01"
-                    v-model="localFieldValues[def.id]"
                     class="input"
-                  />
+                  >
                   <input
                     v-else
                     :id="`cf-${def.id}`"
-                    :type="def.fieldType === 'DATE' ? 'date' : 'text'"
                     v-model="localFieldValues[def.id]"
+                    :type="def.fieldType === 'DATE' ? 'date' : 'text'"
                     class="input"
-                  />
+                  >
                 </div>
                 <p
                   v-if="
@@ -520,7 +525,7 @@
               accept=".png,.jpg,.jpeg,.docx,.xlsx,.pdf"
               multiple
               @change="onSelectUpload"
-            />
+            >
             <button
               class="btn-ghost btn-md mt-3"
               :disabled="isUploading"
@@ -564,7 +569,7 @@
         </div>
       </div>
 
-      <div class="card p-5 md:col-span-2" v-if="recordedVotes.length">
+      <div v-if="recordedVotes.length" class="card p-5 md:col-span-2">
         <h3 class="font-semibold mb-3">Recorded Votes</h3>
         <div class="space-y-2 text-sm">
           <div
@@ -616,7 +621,7 @@
             class="input w-full"
             placeholder="Filter users by name or email…"
             @input="filterApproverCandidates"
-          />
+          >
         </div>
 
         <div
@@ -632,7 +637,7 @@
               class="h-4 w-4 accent-primary shrink-0"
               :checked="!!pendingSelection[candidate.id]"
               @change="toggleCandidate(candidate, $event)"
-            />
+            >
             <div class="flex-1 min-w-0">
               <p class="font-medium truncate">{{ candidate.label }}</p>
               <p class="text-xs text-muted">
@@ -739,18 +744,18 @@
             <button
               class="btn-ghost btn-md"
               :title="`Move ${a.userFullName} up`"
-              @click="moveUp(a.id)"
               :disabled="!canManageApprovers || a.position === 1"
+              @click="moveUp(a.id)"
             >
               ↑
             </button>
             <button
               class="btn-ghost btn-md"
               :title="`Move ${a.userFullName} down`"
-              @click="moveDown(a.id)"
               :disabled="
                 !canManageApprovers || a.position === sortedApprovers.length
               "
+              @click="moveDown(a.id)"
             >
               ↓
             </button>
@@ -811,7 +816,7 @@
             v-model="watcherSearchQuery"
             class="input w-full"
             placeholder="Search users by name or email…"
-          />
+          >
           <div
             class="max-h-48 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)] divide-y divide-border/60 dark:divide-[var(--c-border)]/60"
           >
@@ -825,7 +830,7 @@
                 class="h-4 w-4 accent-primary shrink-0"
                 :checked="!!pendingWatcherIds[candidate.id]"
                 @change="toggleWatcherCandidate(candidate, $event)"
-              />
+              >
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
                 <p class="text-xs text-muted">
@@ -963,8 +968,8 @@
       <div class="space-y-3">
         <div
           v-for="comment in comments"
-          :key="comment.id"
           :id="`comment-${comment.id}`"
+          :key="comment.id"
           class="border border-border dark:border-[var(--c-border)] rounded-lg p-3"
           :class="{
             'ring-2 ring-primary/50 bg-primary/5':
@@ -989,7 +994,12 @@
         <div
           class="border border-border dark:border-[var(--c-border)] rounded-lg overflow-hidden"
         >
-          <SharedRichTextToolbar :editor="commentEditor" />
+          <SharedRichTextToolbar
+            :editor="commentEditor"
+            :request-id="id"
+            :upload-attachment="uploadAttachment"
+            :on-upload-error="toastError"
+          />
           <EditorContent
             :editor="commentEditor"
             class="rich-editor-content min-h-[120px] p-3"
@@ -1069,13 +1079,13 @@
 
   <div v-else class="space-y-6 py-8">
     <div class="space-y-2">
-      <SharedFieldSkeleton heightClass="h-4" class="w-20" />
-      <SharedFieldSkeleton heightClass="h-8" class="w-96" />
-      <SharedFieldSkeleton heightClass="h-4" class="w-64" />
+      <SharedFieldSkeleton height-class="h-4" class="w-20" />
+      <SharedFieldSkeleton height-class="h-8" class="w-96" />
+      <SharedFieldSkeleton height-class="h-4" class="w-64" />
     </div>
-    <SharedFieldSkeleton heightClass="h-16" rounded />
-    <SharedFieldSkeleton heightClass="h-48" rounded />
-    <SharedFieldSkeleton heightClass="h-32" rounded />
+    <SharedFieldSkeleton height-class="h-16" rounded />
+    <SharedFieldSkeleton height-class="h-48" rounded />
+    <SharedFieldSkeleton height-class="h-32" rounded />
   </div>
 </template>
 
@@ -1368,7 +1378,6 @@ function onTabKeyDown(e: KeyboardEvent, key: string) {
 
 const showAddApprover = ref(false);
 const approverSearchQuery = ref("");
-const approverSearchResults = ref<ApproverCandidate[]>([]);
 const approverCandidates = ref<ApproverCandidate[]>([]);
 const isSavingApprovers = ref(false);
 
@@ -2046,15 +2055,13 @@ function toggleCandidate(candidate: ApproverCandidate, event: Event) {
       role: candidate.role,
     };
   } else {
-    const copy = { ...pendingSelection.value };
-    delete copy[candidate.id];
+    const { [candidate.id]: _removed, ...copy } = pendingSelection.value;
     pendingSelection.value = copy;
   }
 }
 
 function removePendingSelection(candidateId: string) {
-  const copy = { ...pendingSelection.value };
-  delete copy[candidateId];
+  const { [candidateId]: _removed, ...copy } = pendingSelection.value;
   pendingSelection.value = copy;
 }
 

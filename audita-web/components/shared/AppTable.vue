@@ -8,7 +8,7 @@ interface TableColumn {
   render?: (row: Record<string, unknown>) => string;
 }
 
-const props = defineProps<{
+defineProps<{
   columns: TableColumn[];
   data: Record<string, unknown>[];
   loading?: boolean;

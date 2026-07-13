@@ -34,12 +34,12 @@
           src="/brand/audita-lockup-light.svg"
           alt="Audita"
           class="h-7 w-auto dark:hidden"
-        />
+        >
         <img
           src="/brand/audita-lockup-dark.svg"
           alt="Audita"
           class="h-7 w-auto hidden dark:block"
-        />
+        >
       </div>
 
       <!-- Desktop brand -->
@@ -48,12 +48,12 @@
           src="/brand/audita-lockup-light.svg"
           alt="Audita"
           class="h-10 w-auto dark:hidden"
-        />
+        >
         <img
           src="/brand/audita-lockup-dark.svg"
           alt="Audita"
           class="h-10 w-auto hidden dark:block"
-        />
+        >
       </NuxtLink>
 
       <!-- Flexible spacer -->
@@ -165,12 +165,12 @@
                 src="/brand/audita-icon-light.svg"
                 alt="Audita"
                 class="w-7 h-7 rounded-md dark:hidden"
-              />
+              >
               <img
                 src="/brand/audita-icon-dark.svg"
                 alt="Audita"
                 class="w-7 h-7 rounded-md hidden dark:block"
-              />
+              >
               <span class="font-bold text-sm text-on-surface dark:text-gray-100"
                 >Audita</span
               >

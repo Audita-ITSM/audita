@@ -5,22 +5,22 @@
         src="/brand/audita-icon-light.svg"
         alt="Audita"
         class="w-14 h-14 rounded-2xl dark:hidden"
-      />
+      >
       <img
         src="/brand/audita-icon-dark.svg"
         alt="Audita"
         class="w-14 h-14 rounded-2xl hidden dark:block"
-      />
+      >
     </div>
 
     <div v-if="!isMounted" class="space-y-4">
-      <SharedFieldSkeleton heightClass="h-8" class="w-44 mx-auto" />
-      <SharedFieldSkeleton heightClass="h-4" class="w-72 mx-auto" />
+      <SharedFieldSkeleton height-class="h-8" class="w-44 mx-auto" />
+      <SharedFieldSkeleton height-class="h-4" class="w-72 mx-auto" />
       <div class="mt-6 space-y-4">
-        <SharedFieldSkeleton heightClass="h-10" rounded />
-        <SharedFieldSkeleton heightClass="h-10" rounded />
-        <SharedFieldSkeleton heightClass="h-10" rounded />
-        <SharedFieldSkeleton heightClass="h-10" class="w-full" rounded />
+        <SharedFieldSkeleton height-class="h-10" rounded />
+        <SharedFieldSkeleton height-class="h-10" rounded />
+        <SharedFieldSkeleton height-class="h-10" rounded />
+        <SharedFieldSkeleton height-class="h-10" class="w-full" rounded />
       </div>
     </div>
 
@@ -50,7 +50,7 @@
         {{ error }}
       </div>
 
-      <form @submit.prevent="handleSubmit" novalidate class="space-y-4">
+      <form novalidate class="space-y-4" @submit.prevent="handleSubmit">
         <div>
           <label
             for="bootstrap-full-name"
@@ -66,7 +66,7 @@
             placeholder="Alex Thompson"
             class="input"
             required
-          />
+          >
         </div>
 
         <div>
@@ -84,7 +84,7 @@
             placeholder="admin@audita.io"
             class="input"
             required
-          />
+          >
         </div>
 
         <div>
@@ -103,7 +103,7 @@
             class="input"
             required
             minlength="8"
-          />
+          >
           <!-- Strength bar -->
           <div class="flex gap-1 mt-1.5">
             <div

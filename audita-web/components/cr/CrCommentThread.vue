@@ -4,8 +4,8 @@
     <div class="space-y-3">
       <div
         v-for="comment in comments"
-        :key="comment.id"
         :id="`comment-${comment.id}`"
+        :key="comment.id"
         class="border border-border dark:border-[var(--c-border)] rounded-lg p-3"
         :class="{
           'ring-2 ring-primary/50 bg-primary/5': highlightedId === comment.id,

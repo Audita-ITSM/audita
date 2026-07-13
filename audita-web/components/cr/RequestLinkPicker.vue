@@ -1,5 +1,5 @@
 <template>
-  <div class="relative" ref="wrapperRef">
+  <div ref="wrapperRef" class="relative">
     <div
       class="input mt-1 flex flex-wrap gap-1 min-h-[2.5rem] cursor-text"
       :class="{ 'ring-2 ring-primary': dropdownOpen }"
@@ -29,7 +29,7 @@
         aria-label="Search requests to link"
         @focus="onFocus"
         @input="onSearchInput"
-      />
+      >
     </div>
 
     <ul

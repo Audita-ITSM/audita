@@ -77,7 +77,7 @@
             class="input"
             placeholder="Search by name or email"
             @input="onFilterInput"
-          />
+          >
         </div>
         <div>
           <label class="field-label" for="audit-from">From</label>
@@ -87,7 +87,7 @@
             type="date"
             class="input"
             :disabled="filters.rangePreset !== 'custom'"
-          />
+          >
         </div>
         <div>
           <label class="field-label" for="audit-to">To</label>
@@ -97,7 +97,7 @@
             type="date"
             class="input"
             :disabled="filters.rangePreset !== 'custom'"
-          />
+          >
         </div>
       </div>
     </section>

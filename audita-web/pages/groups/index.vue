@@ -149,7 +149,7 @@
               placeholder="Search users to add…"
               @input="onMemberSearchInput"
               @focus="memberSearchOpen = !!memberSearchQuery"
-            />
+            >
             <div
               v-if="memberSearchOpen && memberSearchResults.length"
               class="absolute z-30 mt-1 w-full bg-white dark:bg-[var(--c-surface)] border border-border dark:border-[var(--c-border)] rounded-lg shadow-lg max-h-52 overflow-y-auto"
@@ -258,7 +258,7 @@
             type="text"
             class="input"
             :placeholder="groupToDelete.name"
-          />
+          >
         </div>
       </div>
       <template #footer>

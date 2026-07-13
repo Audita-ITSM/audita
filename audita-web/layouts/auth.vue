@@ -5,10 +5,10 @@
     <!-- Decorative blurs matching designs -->
     <div
       class="absolute top-[-10%] right-[-5%] w-[40vw] h-[40vw] bg-primary/5 rounded-full blur-[120px] pointer-events-none"
-    ></div>
+    />
     <div
       class="absolute bottom-[-10%] left-[-5%] w-[30vw] h-[30vw] bg-secondary/10 rounded-full blur-[100px] pointer-events-none"
-    ></div>
+    />
 
     <!-- Split-panel card matching the sign-in design -->
     <div
@@ -20,7 +20,7 @@
       >
         <!-- Subtle texture overlay -->
         <div class="absolute inset-0 opacity-10">
-          <div class="absolute inset-0" :style="heroTextureStyle"></div>
+          <div class="absolute inset-0" :style="heroTextureStyle"/>
         </div>
 
         <div class="relative z-10 flex items-center gap-3">
@@ -28,7 +28,7 @@
             src="/brand/audita-icon-dark.svg"
             alt="Audita"
             class="w-10 h-10 rounded-xl"
-          />
+          >
           <span class="font-bold text-lg tracking-tight">Audita</span>
         </div>
 
@@ -37,7 +37,7 @@
             <h1
               class="text-3xl font-semibold leading-tight mb-4 tracking-tight"
             >
-              The Sovereign<br />Architect of<br />Infrastructure.
+              The Sovereign<br >Architect of<br >Infrastructure.
             </h1>
             <p class="text-white/70 text-sm leading-relaxed">
               Enter the command center. Oversee risks, manage change, and

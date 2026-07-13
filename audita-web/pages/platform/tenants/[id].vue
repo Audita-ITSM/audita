@@ -30,13 +30,13 @@
       <button
         v-for="tab in tabs"
         :key="tab.key"
-        @click="activeTab = tab.key"
         class="px-4 py-2 text-sm font-medium transition-colors rounded-t-md"
         :class="
           activeTab === tab.key
             ? 'text-primary border-b-2 border-primary -mb-px bg-primary/5'
             : 'text-muted hover:text-on-surface hover:bg-surface-container'
         "
+        @click="activeTab = tab.key"
       >
         {{ tab.label }}
       </button>
@@ -61,15 +61,15 @@
           >
           <button
             v-if="tenant?.status === 'ACTIVE'"
-            @click="suspendTenant"
             class="btn-ghost btn-sm text-danger"
+            @click="suspendTenant"
           >
             Suspend
           </button>
           <button
             v-else
-            @click="activateTenant"
             class="btn-ghost btn-sm text-success"
+            @click="activateTenant"
           >
             Reactivate
           </button>
@@ -104,8 +104,8 @@
             class="input py-1.5 text-sm w-56"
             placeholder="acme.com"
             @keyup.enter="addDomain"
-          />
-          <button @click="addDomain" class="btn-primary btn-sm">Add</button>
+          >
+          <button class="btn-primary btn-sm" @click="addDomain">Add</button>
         </div>
       </div>
       <div class="p-5 flex flex-wrap gap-2">
@@ -116,9 +116,9 @@
         >
           {{ d.domain }}
           <button
-            @click="removeDomain(d.id)"
             class="text-muted hover:text-danger"
             aria-label="Remove"
+            @click="removeDomain(d.id)"
           >
             ×
           </button>
@@ -156,7 +156,7 @@
                   ? 'google-client-id.apps.googleusercontent.com'
                   : 'azure-app-client-id'
               "
-            />
+            >
           </div>
           <div>
             <label
@@ -170,7 +170,7 @@
               type="password"
               class="input mt-1"
               placeholder="••••••••"
-            />
+            >
           </div>
           <div v-if="provider === 'MICROSOFT'">
             <label
@@ -184,9 +184,9 @@
               type="text"
               class="input mt-1"
               placeholder="common or tenant-id"
-            />
+            >
           </div>
-          <button @click="saveSso(provider)" class="btn-primary btn-sm">
+          <button class="btn-primary btn-sm" @click="saveSso(provider)">
             Save SSO Config
           </button>
         </div>
@@ -228,7 +228,6 @@ const tabs = [
 
 const {
   data: tenant,
-  pending,
   refresh: refreshTenant,
 } = await useAsyncData<Tenant>(
   `tenant-${tenantId}`,

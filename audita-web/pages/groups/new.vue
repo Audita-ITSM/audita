@@ -2,14 +2,14 @@
   <div v-if="!isMounted" class="max-w-4xl mx-auto space-y-6">
     <div class="flex items-center justify-between">
       <div class="space-y-2">
-        <SharedFieldSkeleton heightClass="h-4" class="w-24" />
-        <SharedFieldSkeleton heightClass="h-8" class="w-36" />
-        <SharedFieldSkeleton heightClass="h-4" class="w-56" />
+        <SharedFieldSkeleton height-class="h-4" class="w-24" />
+        <SharedFieldSkeleton height-class="h-8" class="w-36" />
+        <SharedFieldSkeleton height-class="h-4" class="w-56" />
       </div>
     </div>
     <div class="card shadow-card-hover p-6 space-y-5">
-      <SharedFieldSkeleton heightClass="h-10" rounded />
-      <SharedFieldSkeleton heightClass="h-32" rounded />
+      <SharedFieldSkeleton height-class="h-10" rounded />
+      <SharedFieldSkeleton height-class="h-32" rounded />
     </div>
   </div>
   <div v-else class="max-w-4xl mx-auto space-y-6">
@@ -116,7 +116,7 @@
                 maxlength="255"
                 placeholder="Enter group name"
                 @blur="nameError = !form.name.trim()"
-              />
+              >
               <p v-if="nameError" class="field-error">
                 Group name is required.
               </p>
@@ -162,8 +162,8 @@
                   {{ user.fullName }}
                   <button
                     class="hover:text-danger leading-none"
-                    @click.stop="removeSelectedMember(user.id)"
                     :aria-label="`Remove ${user.fullName}`"
+                    @click.stop="removeSelectedMember(user.id)"
                   >
                     ×
                   </button>
@@ -176,7 +176,7 @@
                   placeholder="Search users…"
                   @input="onMemberSearchInput"
                   @focus="memberSearchDropdownOpen = !!memberSearchText"
-                />
+                >
               </div>
 
               <div
@@ -322,7 +322,7 @@ useHead({ title: "New Group — Audita" });
 
 const { createGroup } = useGroups();
 const { searchUsers } = useUserSearch();
-const { success: toastSuccess, error: toastError } = useToast();
+const { success: toastSuccess } = useToast();
 
 const isMounted = ref(false);
 const steps = ["Details", "Members", "Review"];

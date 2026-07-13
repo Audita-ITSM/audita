@@ -37,7 +37,7 @@
             type="search"
             placeholder="Search across tenants..."
             class="input pl-9 py-2 text-sm h-9"
-          />
+          >
         </div>
       </div>
 
@@ -153,8 +153,8 @@
             + Provision New Org
           </NuxtLink>
           <button
-            @click="logout"
             class="sidebar-link w-full text-left text-danger hover:bg-danger-light hover:text-danger mt-2"
+            @click="logout"
           >
             <svg
               class="w-4 h-4 shrink-0"

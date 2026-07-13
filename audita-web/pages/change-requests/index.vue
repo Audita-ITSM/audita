@@ -38,7 +38,7 @@
     </div>
 
     <!-- Filter pill + dropdown -->
-    <div class="relative" ref="filterBarRef">
+    <div ref="filterBarRef" class="relative">
       <div class="flex items-center gap-2">
         <button
           class="btn-secondary btn-sm flex items-center gap-2 rounded-full px-4"
@@ -113,8 +113,8 @@
             <select
               id="filter-status"
               v-model="filters.status"
-              @change="load"
               class="input py-1.5 pr-8 text-sm w-40"
+              @change="load"
             >
               <option value="">All States</option>
               <option value="DRAFT">Draft</option>
@@ -133,8 +133,8 @@
             <select
               id="filter-priority"
               v-model="filters.priority"
-              @change="load"
               class="input py-1.5 pr-8 text-sm w-36"
+              @change="load"
             >
               <option value="">Any Priority</option>
               <option value="LOW">Low</option>
@@ -304,8 +304,8 @@
 
             <!-- Data rows -->
             <tr
-              v-else
               v-for="cr in crs"
+              v-else
               :key="cr.id"
               class="table-row cursor-pointer"
               tabindex="0"
@@ -396,10 +396,10 @@
         </p>
         <div class="flex items-center gap-2">
           <button
-            @click="setPage(currentPage - 1)"
             :disabled="currentPage === 0 || isLoading"
             class="btn-ghost btn-sm px-2.5 min-w-[2rem]"
             aria-label="Previous page"
+            @click="setPage(currentPage - 1)"
           >
             ‹
           </button>
@@ -407,10 +407,10 @@
             >Page {{ currentPage + 1 }} of {{ page.totalPages }}</span
           >
           <button
-            @click="setPage(currentPage + 1)"
             :disabled="currentPage >= page.totalPages - 1 || isLoading"
             class="btn-ghost btn-sm px-2.5 min-w-[2rem]"
             aria-label="Next page"
+            @click="setPage(currentPage + 1)"
           >
             ›
           </button>
@@ -430,6 +430,7 @@ useHead({ title: "Requests — Audita" });
 
 const auth = useAuthStore();
 const { list } = useChangeRequests();
+const { error: toastError } = useToast();
 const PAGE_SIZE = 50;
 
 const filters = reactive({ status: "", priority: "" });
@@ -466,7 +467,8 @@ async function fetchPage(pageIndex: number) {
     page.value = nextPage;
     currentPage.value = pageIndex;
     liveAnnouncement.value = `Loaded ${nextPage.totalElements} change requests.`;
-  } catch {
+  } catch (error) {
+    toastError(resolveApiErrorMessage(error, "Failed to load change requests."));
   } finally {
     isLoading.value = false;
   }
