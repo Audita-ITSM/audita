@@ -40,6 +40,7 @@ public class CommentService {
     private final NotificationService notificationService;
     private final EmailService emailService;
     private final MentionNotifier mentionNotifier;
+    private final MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
     private final PolicyFactory htmlPolicy = Sanitizers.FORMATTING
             .and(Sanitizers.BLOCKS)
             .and(Sanitizers.LINKS)
@@ -56,7 +57,8 @@ public class CommentService {
             ActivityStreamRepository activityStreamRepository,
             NotificationService notificationService,
             EmailService emailService,
-            MentionNotifier mentionNotifier) {
+            MentionNotifier mentionNotifier,
+            MentionWatcherEnrollmentService mentionWatcherEnrollmentService) {
         this.changeRequestRepository = changeRequestRepository;
         this.commentRepository = commentRepository;
         this.commentMentionRepository = commentMentionRepository;
@@ -65,6 +67,7 @@ public class CommentService {
         this.notificationService = notificationService;
         this.emailService = emailService;
         this.mentionNotifier = mentionNotifier;
+        this.mentionWatcherEnrollmentService = mentionWatcherEnrollmentService;
     }
 
     @Transactional(readOnly = true)
@@ -86,6 +89,10 @@ public class CommentService {
 
         Set<UserEntity> mentionedUsers = mentionNotifier.processMentions(rawBody.trim(), authorId,
                 changeRequest.getTitle(), "/change-requests/" + changeRequest.getId());
+        int autoAddedWatcherCount = mentionWatcherEnrollmentService.ensureMentionedUsersCanViewRequest(
+                changeRequest,
+                authorId,
+                mentionedUsers);
         String sanitisedBody = htmlPolicy.sanitize(rawBody.trim());
         CommentEntity comment = commentRepository.save(new CommentEntity(changeRequest, author, sanitisedBody));
         for (UserEntity user : mentionedUsers) {
@@ -96,7 +103,10 @@ public class CommentService {
                 changeRequest,
                 author,
                 "CR_COMMENT_ADDED",
-                Map.of("commentId", comment.getId().toString(), "mentions", mentionedUsers.size())));
+                Map.of(
+                        "commentId", comment.getId().toString(),
+                        "mentions", mentionedUsers.size(),
+                        "watchersAutoAdded", autoAddedWatcherCount)));
 
         initializeAuthor(comment);
         return comment;
