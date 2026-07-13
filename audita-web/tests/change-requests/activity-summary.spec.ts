@@ -8,10 +8,12 @@ function entry(
 ): ActivityEntry {
   return {
     id: "evt-1",
+    actorId: null,
+    actorEmail: null,
+    actorFullName: null,
     actionType,
     payload,
     createdAt: new Date().toISOString(),
-    actor: null,
   };
 }
 
