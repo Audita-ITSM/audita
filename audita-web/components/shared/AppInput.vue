@@ -57,7 +57,7 @@ defineEmits<{
         @input="
           $emit('update:modelValue', ($event.target as HTMLInputElement).value)
         "
-      />
+      >
 
       <!-- Suffix slot -->
       <div

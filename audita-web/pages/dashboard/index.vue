@@ -1,16 +1,16 @@
 <template>
   <div v-if="loading" class="space-y-6">
     <div class="space-y-1">
-      <SharedFieldSkeleton heightClass="h-4" class="w-44" />
-      <SharedFieldSkeleton heightClass="h-8" class="w-36" />
-      <SharedFieldSkeleton heightClass="h-4" class="w-72" />
+      <SharedFieldSkeleton height-class="h-4" class="w-44" />
+      <SharedFieldSkeleton height-class="h-8" class="w-36" />
+      <SharedFieldSkeleton height-class="h-4" class="w-72" />
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <SharedFieldSkeleton v-for="n in 4" :key="n" heightClass="h-24" rounded />
+      <SharedFieldSkeleton v-for="n in 4" :key="n" height-class="h-24" rounded />
     </div>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <SharedFieldSkeleton heightClass="h-48" rounded class="lg:col-span-2" />
-      <SharedFieldSkeleton heightClass="h-48" rounded />
+      <SharedFieldSkeleton height-class="h-48" rounded class="lg:col-span-2" />
+      <SharedFieldSkeleton height-class="h-48" rounded />
     </div>
   </div>
   <div v-else class="space-y-6">
@@ -260,7 +260,6 @@ definePageMeta({ middleware: "auth" });
 useHead({ title: "Dashboard — Audita" });
 
 const api = useApi();
-const auth = useAuthStore();
 const { list } = useChangeRequests();
 const { error: toastError } = useToast();
 

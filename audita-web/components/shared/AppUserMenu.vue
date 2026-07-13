@@ -1,8 +1,8 @@
 <template>
-  <div class="relative" ref="menuRef">
+  <div ref="menuRef" class="relative">
     <button
-      @click="open = !open"
       class="flex items-center gap-2 rounded-lg hover:bg-surface-container dark:hover:bg-[var(--c-surface)] px-2 py-1.5 transition-colors"
+      @click="open = !open"
     >
       <div class="text-right hidden sm:block">
         <p
@@ -36,8 +36,8 @@
         </div>
 
         <button
-          @click="toggleDarkAction"
           class="w-full text-left px-4 py-2 text-sm text-on-surface hover:bg-surface-container-low dark:hover:bg-[var(--c-input)] flex items-center justify-between transition-colors"
+          @click="toggleDarkAction"
         >
           {{ isDark ? "Light Mode" : "Dark Mode" }}
           <svg
@@ -56,8 +56,8 @@
         </button>
 
         <button
-          @click="handleLogout"
           class="w-full text-left px-4 py-2 text-sm text-danger hover:bg-danger-light transition-colors"
+          @click="handleLogout"
         >
           Sign Out
         </button>

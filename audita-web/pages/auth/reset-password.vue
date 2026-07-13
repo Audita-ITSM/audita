@@ -28,7 +28,7 @@
         {{ error }}
       </div>
 
-      <form @submit.prevent="handleSubmit" novalidate>
+      <form novalidate @submit.prevent="handleSubmit">
         <div class="mb-4">
           <label
             for="reset-new-password"
@@ -46,7 +46,7 @@
               class="input pr-10"
               required
               minlength="8"
-            />
+            >
             <button
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-on-surface transition-colors"
@@ -110,7 +110,7 @@
               placeholder="••••••••••••"
               class="input pr-10"
               required
-            />
+            >
             <button
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-on-surface transition-colors"

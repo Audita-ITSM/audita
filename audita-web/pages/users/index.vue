@@ -16,8 +16,8 @@
       </div>
       <button
         v-if="canManageUsers"
-        @click="showInviteModal = true"
         class="btn-primary btn-sm shrink-0"
+        @click="showInviteModal = true"
       >
         + Invite User
       </button>
@@ -67,14 +67,14 @@
           <div class="flex gap-2">
             <template v-if="row.status === 'PENDING'">
               <button
-                @click="resendInvite(row.id as string)"
                 class="text-xs text-primary hover:underline"
+                @click="resendInvite(row.id as string)"
               >
                 Resend
               </button>
               <button
-                @click="cancelInvite(row.id as string)"
                 class="text-xs text-danger hover:underline"
+                @click="cancelInvite(row.id as string)"
               >
                 Cancel
               </button>
@@ -82,15 +82,15 @@
             <template v-else>
               <button
                 v-if="row.status !== 'SUSPENDED' && row.id !== auth.userId"
-                @click="deactivate(row.id as string)"
                 class="text-xs text-danger hover:underline"
+                @click="deactivate(row.id as string)"
               >
                 Deactivate
               </button>
               <button
                 v-if="row.status === 'SUSPENDED'"
-                @click="reactivate(row.id as string)"
                 class="text-xs text-success hover:underline"
+                @click="reactivate(row.id as string)"
               >
                 Reactivate
               </button>
@@ -118,7 +118,7 @@
       title="Invite User"
       @close="showInviteModal = false"
     >
-      <form @submit.prevent="inviteUser" class="space-y-4 p-4">
+      <form class="space-y-4 p-4" @submit.prevent="inviteUser">
         <div
           v-if="inviteError"
           class="rounded-md border border-danger-border bg-danger-light px-4 py-3 text-sm text-danger"
@@ -138,7 +138,7 @@
             type="email"
             class="input"
             required
-          />
+          >
         </div>
 
         <div>
@@ -153,7 +153,7 @@
             type="text"
             class="input"
             required
-          />
+          >
         </div>
 
         <div>
@@ -215,8 +215,8 @@
           >
             <label
               v-for="group in availableGroups"
-              :for="`invite-group-${group.id}`"
               :key="group.id"
+              :for="`invite-group-${group.id}`"
               class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-primary/10 cursor-pointer"
             >
               <input
@@ -225,7 +225,7 @@
                 :checked="inviteForm.groupIds.includes(group.id)"
                 class="rounded"
                 @change="toggleGroup(group.id)"
-              />
+              >
               <span>{{ group.name }}</span>
             </label>
             <div
@@ -240,8 +240,8 @@
         <div class="flex justify-end gap-2 pt-2">
           <button
             type="button"
-            @click="showInviteModal = false"
             class="btn-ghost btn-sm"
+            @click="showInviteModal = false"
           >
             Cancel
           </button>

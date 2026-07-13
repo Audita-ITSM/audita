@@ -1,13 +1,13 @@
 <template>
   <div v-if="!isMounted" class="w-full space-y-5">
     <div class="flex justify-center mb-8">
-      <SharedFieldSkeleton heightClass="h-14" class="w-14" rounded />
+      <SharedFieldSkeleton height-class="h-14" class="w-14" rounded />
     </div>
-    <SharedFieldSkeleton heightClass="h-8" class="w-64" />
-    <SharedFieldSkeleton heightClass="h-4" class="w-80" />
-    <SharedFieldSkeleton heightClass="h-10" rounded />
-    <SharedFieldSkeleton heightClass="h-10" rounded />
-    <SharedFieldSkeleton heightClass="h-10" class="w-full" rounded />
+    <SharedFieldSkeleton height-class="h-8" class="w-64" />
+    <SharedFieldSkeleton height-class="h-4" class="w-80" />
+    <SharedFieldSkeleton height-class="h-10" rounded />
+    <SharedFieldSkeleton height-class="h-10" rounded />
+    <SharedFieldSkeleton height-class="h-10" class="w-full" rounded />
   </div>
   <div v-else class="w-full">
     <!-- Logo -->
@@ -16,12 +16,12 @@
         src="/brand/audita-icon-light.svg"
         alt="Audita"
         class="w-14 h-14 rounded-2xl dark:hidden"
-      />
+      >
       <img
         src="/brand/audita-icon-dark.svg"
         alt="Audita"
         class="w-14 h-14 rounded-2xl hidden dark:block"
-      />
+      >
     </div>
 
     <!-- Step indicator -->
@@ -61,7 +61,7 @@
         {{ error }}
       </div>
 
-      <form @submit.prevent="goToStep2" novalidate class="space-y-5">
+      <form novalidate class="space-y-5" @submit.prevent="goToStep2">
         <div>
           <label class="field-label" for="setup-org-name"
             >Organisation Name</label
@@ -69,13 +69,13 @@
           <input
             id="setup-org-name"
             v-model="form.orgName"
-            @input="suggestSlug"
             type="text"
             class="input"
             placeholder="Acme Corp"
             required
             autofocus
-          />
+            @input="suggestSlug"
+          >
         </div>
 
         <div>
@@ -95,7 +95,7 @@
             placeholder="acme-corp"
             required
             pattern="[a-z0-9\-]+"
-          />
+          >
         </div>
 
         <button type="submit" class="btn-primary btn-lg w-full !mt-6">
@@ -121,7 +121,7 @@
         {{ error }}
       </div>
 
-      <form @submit.prevent="handleSubmit" novalidate class="space-y-5">
+      <form novalidate class="space-y-5" @submit.prevent="handleSubmit">
         <div>
           <label class="field-label" for="setup-full-name">Full Name</label>
           <input
@@ -132,7 +132,7 @@
             class="input"
             placeholder="Alex Thompson"
             required
-          />
+          >
         </div>
 
         <div>
@@ -145,7 +145,7 @@
             class="input"
             placeholder="admin@acme.com"
             required
-          />
+          >
         </div>
 
         <div>
@@ -159,7 +159,7 @@
             placeholder="••••••••••••"
             required
             minlength="12"
-          />
+          >
           <!-- Strength bar -->
           <div class="flex gap-1 mt-1.5">
             <div

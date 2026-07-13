@@ -1,11 +1,11 @@
 <template>
   <div v-if="!isMounted" class="space-y-4">
-    <SharedFieldSkeleton heightClass="h-8" class="w-28" />
-    <SharedFieldSkeleton heightClass="h-4" class="w-64" />
+    <SharedFieldSkeleton height-class="h-8" class="w-28" />
+    <SharedFieldSkeleton height-class="h-4" class="w-64" />
     <div class="space-y-4 mt-8">
-      <SharedFieldSkeleton heightClass="h-10" rounded />
-      <SharedFieldSkeleton heightClass="h-10" rounded />
-      <SharedFieldSkeleton heightClass="h-10" class="w-full" rounded />
+      <SharedFieldSkeleton height-class="h-10" rounded />
+      <SharedFieldSkeleton height-class="h-10" rounded />
+      <SharedFieldSkeleton height-class="h-10" class="w-full" rounded />
     </div>
   </div>
   <div v-else>
@@ -32,7 +32,7 @@
       {{ errors.general }}
     </div>
 
-    <form @submit.prevent="handleSubmit" novalidate>
+    <form novalidate @submit.prevent="handleSubmit">
       <!-- Email -->
       <div class="mb-4">
         <label
@@ -51,7 +51,7 @@
             class="input pr-10"
             :class="{ 'input-error': errors.email }"
             required
-          />
+          >
           <span
             class="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted/50 pointer-events-none"
           >
@@ -100,7 +100,7 @@
             class="input pr-10"
             :class="{ 'input-error': errors.password }"
             required
-          />
+          >
           <button
             type="button"
             class="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-on-surface transition-colors"
@@ -231,7 +231,6 @@ definePageMeta({ layout: "auth" });
 useHead({ title: "Sign In — Audita" });
 
 const { login } = useAuth();
-const auth = useAuthStore();
 const route = useRoute();
 
 const isMounted = ref(false);

@@ -77,6 +77,8 @@ class RequestWorkflowAuditTest {
         EmailService emailService;
         @Mock
         MentionNotifier mentionNotifier;
+        @Mock
+        MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 
         @InjectMocks
         RequestUatService requestUatService;
@@ -212,6 +214,8 @@ class RequestWorkflowAuditTest {
         NotificationService notificationService;
         @Mock
         MentionNotifier mentionNotifier;
+        @Mock
+        MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 
         @InjectMocks
         RequestDeploymentService requestDeploymentService;

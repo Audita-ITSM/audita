@@ -35,9 +35,17 @@ describe("session restore", () => {
 
     await restoreSessionFromCookie(auth as never, "v1", false);
 
+    expect(raw).toHaveBeenCalledTimes(1);
     const call = raw.mock.calls[0];
+    if (!call) {
+      throw new Error("Expected session restore fetch call");
+    }
     expect(call[0]).toBe("/api/v1/auth/session");
-    const headers = call[1].headers as Headers;
+    const options = call[1] as { headers: Headers } | undefined;
+    if (!options) {
+      throw new Error("Expected session restore options");
+    }
+    const headers = options.headers;
     expect(headers.get("X-Tenant-Slug")).toBe("ronin-limited");
     expect(setAuth).toHaveBeenCalledTimes(1);
   });

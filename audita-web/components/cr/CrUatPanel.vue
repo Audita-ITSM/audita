@@ -39,12 +39,17 @@
           v-model="formTitle"
           class="input mt-1"
           maxlength="255"
-        />
+        >
       </div>
       <div>
         <p class="field-label">Details</p>
         <div class="rich-editor-shell mt-1">
-          <SharedRichTextToolbar :editor="formEditor" />
+          <SharedRichTextToolbar
+            :editor="formEditor"
+            :request-id="props.requestId"
+            :upload-attachment="uploadAttachment"
+            :on-upload-error="toastError"
+          />
           <EditorContent
             :editor="formEditor"
             class="rich-editor-content min-h-[120px]"
@@ -126,7 +131,7 @@
             class="input w-full"
             placeholder="Search users by name or email…"
             @input="onApproverSearch"
-          />
+          >
           <div
             class="max-h-48 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)] divide-y divide-border/60 dark:divide-[var(--c-border)]/60"
           >
@@ -140,7 +145,7 @@
                 class="h-4 w-4 accent-primary shrink-0"
                 :checked="!!pendingApproverIds[candidate.id]"
                 @change="toggleApproverCandidate(candidate, $event)"
-              />
+              >
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
                 <p class="text-xs text-muted">
@@ -241,7 +246,7 @@
             v-model="watcherSearchQuery"
             class="input w-full"
             placeholder="Search users by name or email…"
-          />
+          >
           <div
             class="max-h-48 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)] divide-y divide-border/60 dark:divide-[var(--c-border)]/60"
           >
@@ -255,7 +260,7 @@
                 class="h-4 w-4 accent-primary shrink-0"
                 :checked="!!pendingWatcherIds[candidate.id]"
                 @change="toggleWatcherCandidate(candidate, $event)"
-              />
+              >
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
                 <p class="text-xs text-muted">
@@ -362,7 +367,7 @@
             class="input flex-1"
             placeholder="Reason for rejection"
             @keydown.enter="doReject"
-          />
+          >
           <button
             class="btn-danger btn-md"
             :disabled="!rejectionReason.trim()"
@@ -440,7 +445,12 @@
           <div
             class="border border-border dark:border-[var(--c-border)] rounded-lg overflow-hidden"
           >
-            <SharedRichTextToolbar :editor="commentEditor" />
+            <SharedRichTextToolbar
+              :editor="commentEditor"
+              :request-id="props.requestId"
+              :upload-attachment="uploadAttachment"
+              :on-upload-error="toastError"
+            />
             <EditorContent
               :editor="commentEditor"
               class="rich-editor-content min-h-[80px] p-3"
@@ -506,6 +516,7 @@ const {
   getUat,
   createUat,
   updateUat,
+  uploadAttachment,
   addUatApprover,
   listUatApprovers,
   promoteUat,
@@ -899,8 +910,7 @@ function toggleApproverCandidate(candidate: ApproverCandidate, event: Event) {
       [candidate.id]: candidate,
     };
   } else {
-    const copy = { ...pendingApproverIds.value };
-    delete copy[candidate.id];
+    const { [candidate.id]: _removed, ...copy } = pendingApproverIds.value;
     pendingApproverIds.value = copy;
   }
 }

@@ -70,7 +70,7 @@
             v-model="selectedDate"
             type="date"
             class="input"
-          />
+          >
         </div>
       </div>
     </section>

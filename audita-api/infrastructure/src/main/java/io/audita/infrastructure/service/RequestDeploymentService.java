@@ -48,6 +48,7 @@ public class RequestDeploymentService {
     private final ChangeRequestRepository changeRequestRepository;
     private final NotificationService notificationService;
     private final MentionNotifier mentionNotifier;
+    private final MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 
     public RequestDeploymentService(RequestDeploymentRepository deploymentRepository,
             RequestDeploymentCommentRepository deploymentCommentRepository,
@@ -56,7 +57,8 @@ public class RequestDeploymentService {
             ActivityStreamRepository activityStreamRepository,
             ChangeRequestRepository changeRequestRepository,
             NotificationService notificationService,
-            MentionNotifier mentionNotifier) {
+            MentionNotifier mentionNotifier,
+            MentionWatcherEnrollmentService mentionWatcherEnrollmentService) {
         this.deploymentRepository = deploymentRepository;
         this.deploymentCommentRepository = deploymentCommentRepository;
         this.userRepository = userRepository;
@@ -65,6 +67,7 @@ public class RequestDeploymentService {
         this.changeRequestRepository = changeRequestRepository;
         this.notificationService = notificationService;
         this.mentionNotifier = mentionNotifier;
+        this.mentionWatcherEnrollmentService = mentionWatcherEnrollmentService;
     }
 
     public RequestDeploymentEntity createFromPromotion(UUID requestId, UUID uatId, UUID actorUserId) {
@@ -242,7 +245,12 @@ public class RequestDeploymentService {
         ChangeRequestEntity cr = changeRequestRepository.findById(deployment.getRequestId()).orElse(null);
         UserEntity actor = userRepository.findById(authorId).orElse(null);
         logActivity(cr, actor, "DEPLOYMENT_COMMENT_ADDED", Map.of("commentId", saved.getId().toString()));
-        mentionNotifier.processMentions(body, authorId, cr.getTitle(), "/change-requests/" + deployment.getRequestId());
+        Set<UserEntity> mentionedUsers = mentionNotifier.processMentions(
+                body,
+                authorId,
+                cr.getTitle(),
+                "/change-requests/" + deployment.getRequestId());
+        mentionWatcherEnrollmentService.ensureMentionedUsersCanViewRequest(cr, authorId, mentionedUsers);
         return saved;
     }
 

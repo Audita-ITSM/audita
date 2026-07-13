@@ -7,12 +7,12 @@ import type {
   ApprovalStatus,
 } from "~/types";
 
+import { useChangeRequests } from "~/composables/useChangeRequests";
+
 const mockApi = vi.fn();
 vi.mock("~/composables/useApi", () => ({
   useApi: () => mockApi,
 }));
-
-import { useChangeRequests } from "~/composables/useChangeRequests";
 
 beforeEach(() => {
   mockApi.mockReset();

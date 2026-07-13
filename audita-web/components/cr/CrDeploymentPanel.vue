@@ -72,7 +72,7 @@
             v-model="assigneeSearchQuery"
             class="input w-full"
             placeholder="Search users by name or email…"
-          />
+          >
           <div
             class="max-h-48 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)] divide-y divide-border/60 dark:divide-[var(--c-border)]/60"
           >
@@ -87,7 +87,7 @@
                 class="h-4 w-4 accent-primary shrink-0"
                 :checked="selectedAssigneeId === candidate.id"
                 @change="selectedAssigneeId = candidate.id"
-              />
+              >
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
                 <p class="text-xs text-muted">
@@ -167,7 +167,12 @@
           <div
             class="border border-border dark:border-[var(--c-border)] rounded-lg overflow-hidden"
           >
-            <SharedRichTextToolbar :editor="deploymentCommentEditor" />
+            <SharedRichTextToolbar
+              :editor="deploymentCommentEditor"
+              :request-id="props.requestId"
+              :upload-attachment="uploadAttachment"
+              :on-upload-error="toastError"
+            />
             <EditorContent
               :editor="deploymentCommentEditor"
               class="rich-editor-content min-h-[80px] p-3"
@@ -204,6 +209,7 @@ const props = defineProps<{
 
 const {
   getDeployment,
+  uploadAttachment,
   assignDeployer,
   completeDeployment,
   listDeploymentComments,

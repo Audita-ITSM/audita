@@ -21,8 +21,8 @@
     <form
       v-if="!editorLoading"
       class="card p-8 space-y-7 shadow-card-hover"
-      @submit.prevent="createChangeRequest"
       novalidate
+      @submit.prevent="createChangeRequest"
     >
       <!-- Required field legend -->
       <p class="text-xs text-muted">
@@ -44,7 +44,7 @@
             placeholder="e.g., Kubernetes Cluster Migration - Q3"
             maxlength="500"
             @blur="touch('title')"
-          />
+          >
           <p v-if="errors.title" class="field-error">{{ errors.title }}</p>
         </div>
 
@@ -183,7 +183,7 @@
         </p>
 
         <!-- Category -->
-        <div class="relative" ref="categoryWrapperRef">
+        <div ref="categoryWrapperRef" class="relative">
           <p class="field-label">Category</p>
           <!-- Selected tags + search input -->
           <div
@@ -200,8 +200,8 @@
               <button
                 type="button"
                 class="hover:text-danger leading-none"
-                @click.stop="removeCategory(tag)"
                 :aria-label="`Remove ${tag}`"
+                @click.stop="removeCategory(tag)"
               >
                 ×
               </button>
@@ -216,7 +216,7 @@
               @focus="categoryOpen = true"
               @keydown.enter.prevent="addCategoryFromInput"
               @keydown.backspace="onCategoryBackspace"
-            />
+            >
           </div>
           <!-- Dropdown -->
           <ul
@@ -311,7 +311,7 @@
               @keydown.enter.prevent="addAffectedSystem"
               @keydown="onAffectedSystemsKeydown"
               @keydown.backspace="onAffectedSystemsBackspace"
-            />
+            >
           </div>
           <p class="field-hint">Press Enter or comma to add each system.</p>
         </div>
@@ -369,7 +369,7 @@
                   multiple
                   accept=".png,.jpg,.jpeg,.docx,.xlsx,.pdf"
                   @change="onSelectPendingFiles"
-                />
+                >
                 <button
                   type="button"
                   class="btn-ghost btn-md"
@@ -380,7 +380,7 @@
               </div>
             </div>
             <p v-if="uploadError" class="field-error">{{ uploadError }}</p>
-            <div class="mt-4 space-y-2" v-if="pendingAttachments.length">
+            <div v-if="pendingAttachments.length" class="mt-4 space-y-2">
               <div
                 v-for="file in pendingAttachments"
                 :key="`${file.name}-${file.size}-${file.lastModified}`"
@@ -420,15 +420,15 @@
       <p v-if="errorMessage" class="text-sm text-danger">{{ errorMessage }}</p>
     </form>
     <div v-else class="card p-8 space-y-7 shadow-card-hover">
-      <SharedFieldSkeleton heightClass="h-10" class="w-full" rounded />
+      <SharedFieldSkeleton height-class="h-10" class="w-full" rounded />
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <SharedFieldSkeleton heightClass="h-10" rounded />
-        <SharedFieldSkeleton heightClass="h-10" rounded />
+        <SharedFieldSkeleton height-class="h-10" rounded />
+        <SharedFieldSkeleton height-class="h-10" rounded />
       </div>
-      <SharedFieldSkeleton heightClass="h-48" rounded />
+      <SharedFieldSkeleton height-class="h-48" rounded />
       <div class="flex justify-end gap-2">
-        <SharedFieldSkeleton heightClass="h-10" class="w-24" rounded />
-        <SharedFieldSkeleton heightClass="h-10" class="w-32" rounded />
+        <SharedFieldSkeleton height-class="h-10" class="w-24" rounded />
+        <SharedFieldSkeleton height-class="h-10" class="w-32" rounded />
       </div>
     </div>
   </div>
@@ -821,7 +821,7 @@ async function createChangeRequest() {
     if (linkedRequestIds.value.length) {
       try {
         await upsertLinks(created.id, linkedRequestIds.value);
-      } catch (linkError: any) {
+      } catch (linkError: unknown) {
         toastError(
           resolveApiErrorMessage(
             linkError,
@@ -833,7 +833,7 @@ async function createChangeRequest() {
     if (pendingAttachments.value.length) {
       try {
         await uploadPendingAttachments(created.id);
-      } catch (error: any) {
+      } catch (error: unknown) {
         toastError(
           resolveApiErrorMessage(
             error,
@@ -843,7 +843,7 @@ async function createChangeRequest() {
       }
     }
     await navigateTo(`/change-requests/${created.id}`);
-  } catch (error: any) {
+  } catch (error: unknown) {
     errorMessage.value = resolveApiErrorMessage(
       error,
       "Unable to create change request.",

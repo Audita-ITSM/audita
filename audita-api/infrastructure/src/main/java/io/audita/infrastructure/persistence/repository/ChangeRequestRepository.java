@@ -27,9 +27,11 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequestEnti
                  "AND (:createdById IS NULL OR cr.createdBy.id = :createdById) " +
                  // Draft CRs are private — only the creator can see their own drafts.
                  "AND (cr.status <> :draftStatus OR cr.createdBy.id = :viewerId) " +
-                 // Admin/Auditor/Super Admin can view all. Other users can only view own CRs or CRs where they are approvers.
+                 // Admin/Auditor/Super Admin can view all. Other users can only view own CRs or CRs where they are approvers/watchers.
                  "AND (:viewerHasGlobalAccess = TRUE OR cr.createdBy.id = :viewerId OR EXISTS (" +
                  "  SELECT 1 FROM CrApproverEntity ca WHERE ca.changeRequest = cr AND ca.user.id = :viewerId" +
+                 ") OR EXISTS (" +
+                 "  SELECT 1 FROM CrWatcherEntity cw WHERE cw.changeRequest = cr AND cw.user.id = :viewerId" +
                  "))")
        Page<ChangeRequestEntity> findAllFiltered(
                      @Param("status") ChangeRequestStatus status,

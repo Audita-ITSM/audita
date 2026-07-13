@@ -1,11 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
+import { useChangeRequests } from "~/composables/useChangeRequests";
+
 const mockApi = vi.fn();
 vi.mock("~/composables/useApi", () => ({
   useApi: () => mockApi,
 }));
-
-import { useChangeRequests } from "~/composables/useChangeRequests";
 
 beforeEach(() => {
   mockApi.mockReset();

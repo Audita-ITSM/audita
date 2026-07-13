@@ -41,7 +41,9 @@ export default defineNuxtPlugin(async () => {
   } catch {
     try {
       await clearServerSession(auth.tenantSlug);
-    } catch {}
+    } catch (error) {
+      console.error("Failed to clear server session after restore failure", error);
+    }
     auth.clearAuth();
     if (!auth.tenantSlug && tenantSlug) {
       auth.setTenantSlug(tenantSlug);

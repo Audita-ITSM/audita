@@ -66,6 +66,7 @@ public class RequestUatService {
         private final NotificationService notificationService;
         private final EmailService emailService;
         private final MentionNotifier mentionNotifier;
+        private final MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 
         public RequestUatService(ChangeRequestRepository changeRequestRepository,
                         RequestUatRepository requestUatRepository,
@@ -80,7 +81,8 @@ public class RequestUatService {
                         ActivityStreamRepository activityStreamRepository,
                         NotificationService notificationService,
                         EmailService emailService,
-                        MentionNotifier mentionNotifier) {
+                        MentionNotifier mentionNotifier,
+                        MentionWatcherEnrollmentService mentionWatcherEnrollmentService) {
                 this.changeRequestRepository = changeRequestRepository;
                 this.requestUatRepository = requestUatRepository;
                 this.requestUatApproverRepository = requestUatApproverRepository;
@@ -95,6 +97,7 @@ public class RequestUatService {
                 this.notificationService = notificationService;
                 this.emailService = emailService;
                 this.mentionNotifier = mentionNotifier;
+                this.mentionWatcherEnrollmentService = mentionWatcherEnrollmentService;
         }
 
         public RequestUatEntity createUat(UUID requestId, String title, String details,
@@ -646,8 +649,9 @@ public class RequestUatService {
                 ChangeRequestEntity cr = loadRequest(uat.getRequestId());
                 UserEntity actor = userRepository.findById(authorId).orElse(null);
                 logActivity(cr, actor, "UAT_COMMENT_ADDED", Map.of("commentId", saved.getId().toString()));
-                mentionNotifier.processMentions(body, authorId, cr.getTitle(),
+                Set<UserEntity> mentionedUsers = mentionNotifier.processMentions(body, authorId, cr.getTitle(),
                                 "/change-requests/" + uat.getRequestId());
+                mentionWatcherEnrollmentService.ensureMentionedUsersCanViewRequest(cr, authorId, mentionedUsers);
                 return saved;
         }
 

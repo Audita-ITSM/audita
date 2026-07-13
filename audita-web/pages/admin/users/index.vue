@@ -15,8 +15,8 @@
         </p>
       </div>
       <button
-        @click="showInviteModal = true"
         class="btn-primary btn-sm shadow-lg shadow-primary/20 shrink-0"
+        @click="showInviteModal = true"
       >
         + Invite User
       </button>
@@ -36,36 +36,36 @@
           <div class="flex gap-2">
             <template v-if="row.status === 'PENDING'">
               <button
-                @click="resendInvite(row.id)"
                 class="text-xs text-primary hover:underline"
+                @click="resendInvite(row.id)"
               >
                 Resend
               </button>
               <button
-                @click="cancelInvite(row.id)"
                 class="text-xs text-danger hover:underline"
+                @click="cancelInvite(row.id)"
               >
                 Cancel
               </button>
             </template>
             <template v-else>
               <button
-                @click="openEdit(row)"
                 class="text-xs text-primary hover:underline"
+                @click="openEdit(row)"
               >
                 Edit
               </button>
               <button
                 v-if="row.status !== 'SUSPENDED' && row.id !== auth.userId"
-                @click="deactivate(row.id)"
                 class="text-xs text-danger hover:underline"
+                @click="deactivate(row.id)"
               >
                 Deactivate
               </button>
               <button
                 v-if="row.status === 'SUSPENDED'"
-                @click="reactivate(row.id)"
                 class="text-xs text-success hover:underline"
+                @click="reactivate(row.id)"
               >
                 Reactivate
               </button>
@@ -95,7 +95,7 @@
       title="Invite User"
       @close="showInviteModal = false"
     >
-      <form @submit.prevent="inviteUser" class="space-y-4 p-4">
+      <form class="space-y-4 p-4" @submit.prevent="inviteUser">
         <div
           v-if="inviteError"
           class="rounded-md bg-danger-light border border-danger-border px-4 py-3 text-sm text-danger"
@@ -114,7 +114,7 @@
             type="email"
             class="input"
             required
-          />
+          >
         </div>
         <div>
           <label
@@ -128,7 +128,7 @@
             type="text"
             class="input"
             required
-          />
+          >
         </div>
         <div>
           <label
@@ -145,8 +145,8 @@
         <div class="flex justify-end gap-2 pt-2">
           <button
             type="button"
-            @click="showInviteModal = false"
             class="btn-ghost btn-sm"
+            @click="showInviteModal = false"
           >
             Cancel
           </button>
@@ -163,7 +163,7 @@
       :title="`Edit ${editUser.fullName}`"
       @close="editUser = null"
     >
-      <form @submit.prevent="updateUser" class="space-y-4 p-4">
+      <form class="space-y-4 p-4" @submit.prevent="updateUser">
         <div>
           <label
             for="edit-role"
@@ -179,8 +179,8 @@
         <div class="flex justify-end gap-2 pt-2">
           <button
             type="button"
-            @click="editUser = null"
             class="btn-ghost btn-sm"
+            @click="editUser = null"
           >
             Cancel
           </button>

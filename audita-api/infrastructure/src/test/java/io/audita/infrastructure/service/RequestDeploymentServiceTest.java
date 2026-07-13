@@ -1,6 +1,9 @@
 package io.audita.infrastructure.service;
 
 import io.audita.infrastructure.persistence.entity.RequestDeploymentEntity;
+import io.audita.infrastructure.persistence.entity.RequestDeploymentCommentEntity;
+import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
+import io.audita.infrastructure.persistence.entity.UserEntity;
 import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
 import io.audita.infrastructure.persistence.repository.RequestDeploymentCommentRepository;
@@ -14,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,6 +44,8 @@ class RequestDeploymentServiceTest {
     NotificationService notificationService;
     @Mock
     MentionNotifier mentionNotifier;
+    @Mock
+    MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 
     @InjectMocks
     RequestDeploymentService deploymentService;
@@ -94,6 +100,41 @@ class RequestDeploymentServiceTest {
         when(deploymentRepository.findByRequestId(requestId)).thenReturn(Optional.empty());
 
         assertThat(deploymentService.isDeploymentDone(requestId)).isFalse();
+    }
+
+    @Test
+    void createCommentAutoEnrollsMentionedUsersAsRequestWatchers() {
+        UUID deploymentId = UUID.randomUUID();
+        UUID requestId = UUID.randomUUID();
+        UUID authorId = UUID.randomUUID();
+        UUID mentionedId = UUID.randomUUID();
+
+        RequestDeploymentEntity deployment = buildDeployment(deploymentId, requestId, UUID.randomUUID());
+        ChangeRequestEntity request = new ChangeRequestEntity();
+        ReflectionTestUtils.setField(request, "id", requestId);
+        request.setTitle("DB migration");
+        UserEntity mentionedUser = new UserEntity("watcher@example.com", "Watcher User");
+        ReflectionTestUtils.setField(mentionedUser, "id", mentionedId);
+
+        when(deploymentRepository.findById(deploymentId)).thenReturn(Optional.of(deployment));
+        when(changeRequestRepository.findById(requestId)).thenReturn(Optional.of(request));
+        when(deploymentCommentRepository.save(any(RequestDeploymentCommentEntity.class))).thenAnswer(inv -> {
+            RequestDeploymentCommentEntity comment = inv.getArgument(0);
+            ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
+            return comment;
+        });
+        when(mentionNotifier.processMentions(
+                "Please review @watcher@example.com",
+                authorId,
+                "DB migration",
+                "/change-requests/" + requestId)).thenReturn(Set.of(mentionedUser));
+
+        deploymentService.createComment(deploymentId, authorId, "Please review @watcher@example.com");
+
+        verify(mentionWatcherEnrollmentService).ensureMentionedUsersCanViewRequest(
+                request,
+                authorId,
+                Set.of(mentionedUser));
     }
 
     private RequestDeploymentEntity buildDeployment(UUID deploymentId, UUID requestId, UUID uatId) {

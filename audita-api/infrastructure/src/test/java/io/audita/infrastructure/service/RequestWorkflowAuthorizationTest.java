@@ -101,6 +101,8 @@ class RequestWorkflowAuthorizationTest {
     EmailService emailService;
     @Mock
     MentionNotifier mentionNotifier;
+    @Mock
+    MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 
     @InjectMocks
     ChangeRequestService changeRequestService;

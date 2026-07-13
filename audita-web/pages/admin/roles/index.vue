@@ -26,12 +26,12 @@
 
     <div v-if="pending" class="space-y-4">
       <div v-for="n in 3" :key="n" class="card p-5 shadow-card-hover space-y-3">
-        <SharedFieldSkeleton heightClass="h-5" class="w-40" />
-        <SharedFieldSkeleton heightClass="h-4" class="w-64" />
+        <SharedFieldSkeleton height-class="h-5" class="w-40" />
+        <SharedFieldSkeleton height-class="h-4" class="w-64" />
         <div class="flex flex-wrap gap-1.5">
-          <SharedFieldSkeleton heightClass="h-5" class="w-24" />
-          <SharedFieldSkeleton heightClass="h-5" class="w-20" />
-          <SharedFieldSkeleton heightClass="h-5" class="w-32" />
+          <SharedFieldSkeleton height-class="h-5" class="w-24" />
+          <SharedFieldSkeleton height-class="h-5" class="w-20" />
+          <SharedFieldSkeleton height-class="h-5" class="w-32" />
         </div>
       </div>
     </div>
@@ -105,7 +105,7 @@
       :title="editingRole ? 'Edit Role' : 'Create Role'"
       size="lg"
     >
-      <form @submit.prevent="saveRole" class="space-y-5">
+      <form class="space-y-5" @submit.prevent="saveRole">
         <div>
           <label class="field-label" for="role-name">
             Name <span class="text-danger">*</span>
@@ -118,7 +118,7 @@
             placeholder="e.g., Release Manager"
             maxlength="100"
             required
-          />
+          >
         </div>
 
         <div>
@@ -168,7 +168,7 @@
                     class="mt-0.5 h-4 w-4 accent-primary"
                     :checked="form.permissionCodes.includes(perm.code)"
                     @change="togglePermission(perm.code)"
-                  />
+                  >
                   <span>
                     <span class="font-mono text-xs">{{ perm.code }}</span>
                     <span v-if="perm.label" class="block text-xs text-muted">{{
@@ -326,7 +326,6 @@ const form = reactive({
 
 const {
   data,
-  pending: dataPending,
   refresh,
 } = await useAsyncData<Role[]>("roles-list", () => listRoles());
 

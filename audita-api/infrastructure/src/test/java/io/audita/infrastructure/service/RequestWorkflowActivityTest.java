@@ -72,6 +72,8 @@ class RequestWorkflowActivityTest {
     EmailService emailService;
     @Mock
     MentionNotifier mentionNotifier;
+    @Mock
+    MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 
     RequestUatService requestUatService;
     RequestDeploymentService requestDeploymentService;
@@ -92,7 +94,8 @@ class RequestWorkflowActivityTest {
                 activityStreamRepository,
                 notificationService,
                 emailService,
-                mentionNotifier);
+                mentionNotifier,
+                mentionWatcherEnrollmentService);
 
         lenient().when(orgSettingRepository.findById(anyString())).thenReturn(Optional.empty());
 
@@ -104,7 +107,8 @@ class RequestWorkflowActivityTest {
                 activityStreamRepository,
                 changeRequestRepository,
                 notificationService,
-                mentionNotifier);
+                mentionNotifier,
+                mentionWatcherEnrollmentService);
     }
 
     @Test

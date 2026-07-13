@@ -9,7 +9,35 @@ describe("admin settings save feedback", () => {
   const toastSuccess = vi.fn();
   const toastError = vi.fn();
 
-  let settingsResponse: any;
+  type SettingsPayload = {
+    profile: {
+      name: string;
+      slug: string;
+      primaryContactEmail: string;
+      timezone: string;
+      status: string;
+    };
+    workflowDefaults: Record<string, unknown>;
+    slaDefaults: Record<string, unknown>;
+    autoApproverDefaults: Record<string, unknown>;
+    autoWatcherDefaults: Record<string, unknown>;
+    auditDefaults: Record<string, unknown>;
+    [key: string]: unknown;
+  };
+  type SettingsPatchBody = {
+    profile: {
+      name: string;
+      primaryContactEmail: string;
+      timezone: string;
+    };
+    workflowDefaults: Record<string, unknown>;
+    slaDefaults: Record<string, unknown>;
+    autoApproverDefaults: Record<string, unknown>;
+    autoWatcherDefaults: Record<string, unknown>;
+    auditDefaults: Record<string, unknown>;
+  };
+
+  let settingsResponse: SettingsPayload;
   let apiMock: ReturnType<typeof vi.fn>;
   let failNextPatch = false;
 
@@ -62,7 +90,10 @@ describe("admin settings save feedback", () => {
     };
 
     apiMock = vi.fn(
-      async (path: string, options?: { method?: string; body?: any }) => {
+      async (
+        path: string,
+        options?: { method?: string; body?: Record<string, unknown> },
+      ) => {
         if (
           path === "/api/v1/settings" &&
           (!options?.method || options.method === "GET")
@@ -75,26 +106,30 @@ describe("admin settings save feedback", () => {
             failNextPatch = false;
             throw new Error("PATCH_FAILED");
           }
+          const body = options.body as SettingsPatchBody | undefined;
+          if (!body) {
+            throw new Error("PATCH_BODY_MISSING");
+          }
 
           settingsResponse = {
             ...settingsResponse,
             profile: {
               ...settingsResponse.profile,
-              name: options.body.profile.name,
-              primaryContactEmail: options.body.profile.primaryContactEmail,
-              timezone: options.body.profile.timezone,
+              name: body.profile.name,
+              primaryContactEmail: body.profile.primaryContactEmail,
+              timezone: body.profile.timezone,
             },
             workflowDefaults: {
               ...settingsResponse.workflowDefaults,
-              ...options.body.workflowDefaults,
+              ...body.workflowDefaults,
             },
             slaDefaults: {
               ...settingsResponse.slaDefaults,
-              ...options.body.slaDefaults,
+              ...body.slaDefaults,
             },
-            autoApproverDefaults: options.body.autoApproverDefaults,
-            autoWatcherDefaults: options.body.autoWatcherDefaults,
-            auditDefaults: options.body.auditDefaults,
+            autoApproverDefaults: body.autoApproverDefaults,
+            autoWatcherDefaults: body.autoWatcherDefaults,
+            auditDefaults: body.auditDefaults,
           };
           return settingsResponse;
         }

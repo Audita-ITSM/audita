@@ -5,8 +5,11 @@ import { mount } from "@vue/test-utils";
 import type {
   ChangeRequest,
   CustomFieldDefinition,
-  ChangeRequestCustomFieldValue,
 } from "~/types";
+
+import CrRequestOverviewPanel from "~/components/cr/CrRequestOverviewPanel.vue";
+import CrCompletionStatusControl from "~/components/cr/CrCompletionStatusControl.vue";
+import CrCompletionStatusBadge from "~/components/cr/CrCompletionStatusBadge.vue";
 
 vi.mock("~/composables/useApi", () => ({
   useApi: () => vi.fn(),
@@ -24,10 +27,6 @@ vi.mock("~/composables/richText", () => ({
 vi.stubGlobal("useAuthStore", () => ({
   hasPermission: () => true,
 }));
-
-import CrRequestOverviewPanel from "~/components/cr/CrRequestOverviewPanel.vue";
-import CrCompletionStatusControl from "~/components/cr/CrCompletionStatusControl.vue";
-import CrCompletionStatusBadge from "~/components/cr/CrCompletionStatusBadge.vue";
 
 const completionControlGlobal = {
   components: { CrCompletionStatusBadge },

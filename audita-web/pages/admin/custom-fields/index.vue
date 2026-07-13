@@ -44,12 +44,12 @@
         class="card px-5 py-4 flex items-center justify-between"
       >
         <div class="space-y-2">
-          <SharedFieldSkeleton heightClass="h-5" class="w-40" />
-          <SharedFieldSkeleton heightClass="h-4" class="w-56" />
+          <SharedFieldSkeleton height-class="h-5" class="w-40" />
+          <SharedFieldSkeleton height-class="h-4" class="w-56" />
         </div>
         <div class="flex items-center gap-2">
-          <SharedFieldSkeleton heightClass="h-8" class="w-12" />
-          <SharedFieldSkeleton heightClass="h-8" class="w-14" />
+          <SharedFieldSkeleton height-class="h-8" class="w-12" />
+          <SharedFieldSkeleton height-class="h-8" class="w-14" />
         </div>
       </div>
     </div>
@@ -130,7 +130,7 @@
               class="input mt-1"
               placeholder="e.g., Change Category"
               maxlength="255"
-            />
+            >
           </div>
 
           <div>
@@ -178,7 +178,7 @@
                 step="0.01"
                 class="input mt-1"
                 placeholder="No minimum"
-              />
+              >
             </div>
             <div>
               <label for="custom-field-max-value" class="field-label"
@@ -191,7 +191,7 @@
                 step="0.01"
                 class="input mt-1"
                 placeholder="No maximum"
-              />
+              >
             </div>
           </div>
 
@@ -205,7 +205,7 @@
               type="number"
               class="input mt-1"
               min="0"
-            />
+            >
           </div>
 
           <div class="flex items-center gap-2 text-sm cursor-pointer">
@@ -214,7 +214,7 @@
               v-model="form.isRequired"
               type="checkbox"
               class="h-4 w-4 accent-primary"
-            />
+            >
             <label for="custom-field-required" class="cursor-pointer">
               Required field
             </label>

@@ -7,7 +7,9 @@ import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.RequestWorkflowMode;
 import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
 import io.audita.infrastructure.persistence.entity.RequestUatApproverEntity;
+import io.audita.infrastructure.persistence.entity.RequestUatCommentEntity;
 import io.audita.infrastructure.persistence.entity.RequestUatEntity;
+import io.audita.infrastructure.persistence.entity.UserEntity;
 import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
 import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
@@ -70,6 +72,8 @@ class RequestUatServiceTest {
     EmailService emailService;
     @Mock
     MentionNotifier mentionNotifier;
+    @Mock
+    MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 
     @InjectMocks
     RequestUatService requestUatService;
@@ -284,6 +288,40 @@ class RequestUatServiceTest {
         assertThat(users).containsKey(userId);
         verify(user).getRole();
         verify(user).getRoles();
+    }
+
+    @Test
+    void createCommentAutoEnrollsMentionedUsersAsRequestWatchers() {
+        UUID uatId = UUID.randomUUID();
+        UUID requestId = UUID.randomUUID();
+        UUID authorId = UUID.randomUUID();
+        UUID mentionedId = UUID.randomUUID();
+
+        RequestUatEntity uat = buildInProgressUat(uatId, requestId);
+        ChangeRequestEntity cr = buildApprovedDeliveryPipelineRequest(requestId);
+        cr.setTitle("Pipeline rollout");
+        UserEntity mentionedUser = new UserEntity("watcher@example.com", "Watcher User");
+        ReflectionTestUtils.setField(mentionedUser, "id", mentionedId);
+
+        when(requestUatRepository.findById(uatId)).thenReturn(Optional.of(uat));
+        when(changeRequestRepository.findById(requestId)).thenReturn(Optional.of(cr));
+        when(requestUatCommentRepository.save(any(RequestUatCommentEntity.class))).thenAnswer(inv -> {
+            RequestUatCommentEntity comment = inv.getArgument(0);
+            ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
+            return comment;
+        });
+        when(mentionNotifier.processMentions(
+                "Looks good @watcher@example.com",
+                authorId,
+                "Pipeline rollout",
+                "/change-requests/" + requestId)).thenReturn(Set.of(mentionedUser));
+
+        requestUatService.createComment(uatId, authorId, "Looks good @watcher@example.com");
+
+        verify(mentionWatcherEnrollmentService).ensureMentionedUsersCanViewRequest(
+                cr,
+                authorId,
+                Set.of(mentionedUser));
     }
 
     private ChangeRequestEntity buildApprovedDeliveryPipelineRequest(UUID requestId) {

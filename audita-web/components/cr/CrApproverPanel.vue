@@ -53,18 +53,18 @@
           <button
             class="btn-ghost btn-md"
             :title="`Move ${a.userFullName} up`"
-            @click="$emit('moveUp', a.id)"
             :disabled="!canManageApprovers || a.position === 1"
+            @click="$emit('moveUp', a.id)"
           >
             ↑
           </button>
           <button
             class="btn-ghost btn-md"
             :title="`Move ${a.userFullName} down`"
-            @click="$emit('moveDown', a.id)"
             :disabled="
               !canManageApprovers || a.position === sortedApprovers.length
             "
+            @click="$emit('moveDown', a.id)"
           >
             ↓
           </button>

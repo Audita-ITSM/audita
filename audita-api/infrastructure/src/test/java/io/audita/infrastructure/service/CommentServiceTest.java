@@ -39,6 +39,7 @@ class CommentServiceTest {
     @Mock NotificationService notificationService;
     @Mock EmailService emailService;
     @Mock MentionNotifier mentionNotifier;
+    @Mock MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 
     @InjectMocks
     CommentService commentService;
@@ -86,6 +87,10 @@ class CommentServiceTest {
                 eq(authorId),
                 eq("DB migration"),
                 eq("/change-requests/" + crId));
+        verify(mentionWatcherEnrollmentService).ensureMentionedUsersCanViewRequest(
+                eq(cr),
+                eq(authorId),
+                eq(Set.of(mentioned)));
         verify(commentMentionRepository).save(any());
         verify(activityStreamRepository).save(any());
     }
