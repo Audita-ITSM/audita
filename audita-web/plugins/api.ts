@@ -15,6 +15,7 @@ export default defineNuxtPlugin(() => {
   const baseURL = import.meta.server ? config.apiInternalBase : "";
   let contractMismatchHandled = false;
   let refreshPromise: Promise<AuthResponse | null> | null = null;
+  // eslint-disable-next-line prefer-const
   let apiClient: ReturnType<typeof $fetch.create>;
   type ApiClientOptions = Parameters<typeof apiClient>[1];
   interface OnResponseErrorContext {
@@ -41,7 +42,9 @@ export default defineNuxtPlugin(() => {
     contractMismatchHandled = true;
     try {
       await clearServerSession(auth.tenantSlug);
-    } catch {}
+    } catch (error) {
+      console.error("Failed to clear server session during contract logout", error);
+    }
     auth.clearAuth({ broadcast: true });
     await navigateTo("/auth/sign-in");
   }

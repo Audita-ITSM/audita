@@ -9,7 +9,19 @@ describe("admin settings save feedback", () => {
   const toastSuccess = vi.fn();
   const toastError = vi.fn();
 
-  let settingsResponse: any;
+  type SettingsPayload = {
+    profile: {
+      name: string;
+      slug: string;
+      primaryContactEmail: string;
+      timezone: string;
+      status: string;
+    };
+    workflowDefaults: Record<string, unknown>;
+    [key: string]: unknown;
+  };
+
+  let settingsResponse: SettingsPayload;
   let apiMock: ReturnType<typeof vi.fn>;
   let failNextPatch = false;
 
@@ -62,7 +74,10 @@ describe("admin settings save feedback", () => {
     };
 
     apiMock = vi.fn(
-      async (path: string, options?: { method?: string; body?: any }) => {
+      async (
+        path: string,
+        options?: { method?: string; body?: Record<string, unknown> },
+      ) => {
         if (
           path === "/api/v1/settings" &&
           (!options?.method || options.method === "GET")

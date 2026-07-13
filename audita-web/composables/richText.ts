@@ -1,5 +1,13 @@
+import Highlight from "@tiptap/extension-highlight";
+import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
+import Subscript from "@tiptap/extension-subscript";
+import Superscript from "@tiptap/extension-superscript";
+import TaskItem from "@tiptap/extension-task-item";
+import TaskList from "@tiptap/extension-task-list";
+import TextAlign from "@tiptap/extension-text-align";
+import Underline from "@tiptap/extension-underline";
 import StarterKit from "@tiptap/starter-kit";
 
 const LINK_REL = "noopener noreferrer nofollow";
@@ -7,7 +15,27 @@ const LINK_TARGET = "_blank";
 
 export function buildRichTextExtensions(placeholder: string) {
   return [
-    StarterKit,
+    StarterKit.configure({
+      heading: {
+        levels: [1, 2, 3],
+      },
+    }),
+    Underline,
+    Highlight.configure({
+      multicolor: true,
+    }),
+    Subscript,
+    Superscript,
+    TaskList,
+    TaskItem.configure({
+      nested: true,
+    }),
+    TextAlign.configure({
+      types: ["heading", "paragraph"],
+    }),
+    Image.configure({
+      allowBase64: true,
+    }),
     Link.configure({
       HTMLAttributes: {
         rel: LINK_REL,

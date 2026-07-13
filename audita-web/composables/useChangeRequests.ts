@@ -17,6 +17,7 @@ import type {
   UatApprover,
   UatWatcher,
 } from "~/types";
+import { useApi } from "~/composables/useApi";
 
 export type ChangeRequestSearchResult = {
   id: string;
@@ -24,7 +25,6 @@ export type ChangeRequestSearchResult = {
   title: string;
   status: CRStatus;
 };
-import { useApi } from "~/composables/useApi";
 
 async function downloadAttachment(
   crId: string,
