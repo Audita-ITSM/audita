@@ -17,20 +17,20 @@ describe("admin settings save feedback", () => {
       timezone: string;
       status: string;
     };
-    type SettingsPatchBody = {
-      profile: {
-        name: string;
-        primaryContactEmail: string;
-        timezone: string;
-      };
-      workflowDefaults: Record<string, unknown>;
-      slaDefaults: Record<string, unknown>;
-      autoApproverDefaults: Record<string, unknown>;
-      autoWatcherDefaults: Record<string, unknown>;
-      auditDefaults: Record<string, unknown>;
-    };
     workflowDefaults: Record<string, unknown>;
     [key: string]: unknown;
+  };
+  type SettingsPatchBody = {
+    profile: {
+      name: string;
+      primaryContactEmail: string;
+      timezone: string;
+    };
+    workflowDefaults: Record<string, unknown>;
+    slaDefaults: Record<string, unknown>;
+    autoApproverDefaults: Record<string, unknown>;
+    autoWatcherDefaults: Record<string, unknown>;
+    auditDefaults: Record<string, unknown>;
   };
 
   let settingsResponse: SettingsPayload;
