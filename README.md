@@ -60,7 +60,7 @@ audita/
 
 - Docker Engine 24+ with Compose plugin
 - Java 25 (manual backend run)
-- Node.js 22 and pnpm 9 (manual frontend run)
+- Node.js 24 and pnpm 11.11.0 (manual frontend run)
 
 ## Quick start with Docker Compose
 
