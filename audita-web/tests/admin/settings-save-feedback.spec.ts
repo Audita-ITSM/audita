@@ -18,6 +18,10 @@ describe("admin settings save feedback", () => {
       status: string;
     };
     workflowDefaults: Record<string, unknown>;
+    slaDefaults: Record<string, unknown>;
+    autoApproverDefaults: Record<string, unknown>;
+    autoWatcherDefaults: Record<string, unknown>;
+    auditDefaults: Record<string, unknown>;
     [key: string]: unknown;
   };
   type SettingsPatchBody = {
