@@ -157,8 +157,8 @@ audita:
     base-url: ${APP_BASE_URL}
 
   mail:
-    from: ${DEFAULT_SMTP_FROM}
-    from-name: ${DEFAULT_SMTP_FROM_NAME}
+    from: ${SMTP_FROM}
+    from-name: ${SMTP_FROM_NAME}
   invite:
     expiry-hours: ${INVITE_EXPIRY_HOURS}
   audit:
