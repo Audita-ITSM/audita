@@ -6,16 +6,17 @@ services:
     image: dhi.io/postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USERNAME}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      TZ: ${TIMEZONE}
+      POSTGRES_DB: ${DATABASE_NAME}
+      POSTGRES_USER: ${DATABASE_USERNAME}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      TZ: ${TZ}
     volumes:
       - db_data:/var/lib/postgresql
     ports:
       - "7432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_NAME}"]
+      test:
+        ["CMD-SHELL", "pg_isready -U ${DATABASE_USERNAME} -d ${DATABASE_NAME}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -52,11 +53,11 @@ services:
       db:
         condition: service_healthy
     environment:
-      TZ: ${TIMEZONE}
+      TZ: ${TZ}
       JAVA_OPTS: ${JAVA_OPTS}
-      DATABASE_URL: ${DB_URL}
-      DATABASE_USERNAME: ${DB_USERNAME}
-      DATABASE_PASSWORD: ${DB_PASSWORD}
+      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_USERNAME: ${DATABASE_USERNAME}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
       JPA_DDL_AUTO: ${JPA_DDL_AUTO}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRY_SECONDS: ${JWT_EXPIRY_SECONDS}
@@ -148,7 +149,7 @@ services:
     depends_on:
       - api
     environment:
-      TZ: ${TIMEZONE}
+      TZ: ${TZ}
       NODE_ENV: ${NODE_ENV}
       NUXT_PUBLIC_API_BASE: ${APP_BASE_PATH}
       NUXT_API_INTERNAL_BASE: ${APP_INTERNAL_BASE_PATH}
