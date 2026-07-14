@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # ── Build stage ─────────────────────────────────────────────────────────────────
-FROM dhi.io/node:24-dev AS builder
+FROM node:24.18.0-bookworm-slim AS builder
 ARG APP_VERSION
 WORKDIR /app
 
@@ -22,7 +22,7 @@ RUN --mount=type=cache,target=/pnpm/store,sharing=locked \
 LABEL org.opencontainers.image.authors="Patrick Aziken <onaziken@gmail.com>"
 
 # ── Runtime stage ───────────────────────────────────────────────────────────────
-FROM dhi.io/node:24
+FROM node:24.18.0-alpine3.24
 WORKDIR /app
 
 COPY --from=builder --chown=65532:65532 /app/.output ./
