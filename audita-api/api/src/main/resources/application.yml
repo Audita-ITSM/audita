@@ -39,16 +39,16 @@ spring:
 
   # ── Mail ─────────────────────────────────────────────────────────────────────
   mail:
-    host: ${DEFAULT_SMTP_HOST}
-    port: ${DEFAULT_SMTP_PORT}
-    username: ${DEFAULT_SMTP_USERNAME}
-    password: ${DEFAULT_SMTP_PASSWORD}
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
     properties:
       mail:
         smtp:
-          auth: ${DEFAULT_SMTP_AUTH}
+          auth: ${SMTP_AUTH}
           starttls:
-            enable: ${DEFAULT_SMTP_TLS}
+            enable: ${SMTP_TLS}
 
   # ── Thymeleaf ─────────────────────────────────────────────────────────────────
   thymeleaf:
