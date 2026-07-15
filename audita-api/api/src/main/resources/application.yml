@@ -9,13 +9,13 @@ spring:
     password: ${DATABASE_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
-      maximum-pool-size: 20
-      minimum-idle: 5
-      connection-timeout: 30000
-      validation-timeout: 5000
-      idle-timeout: 180000
-      max-lifetime: 240000
-      keepalive-time: 120000
+      maximum-pool-size: ${HIKARI_MAXIMUM_POOL_SIZE:20}
+      minimum-idle: ${HIKARI_MINIMUM_IDLE:5}
+      connection-timeout: ${HIKARI_CONNECTION_TIMEOUT:30000}
+      validation-timeout: ${HIKARI_VALIDATION_TIMEOUT:5000}
+      idle-timeout: ${HIKARI_IDLE_TIMEOUT:180000}
+      max-lifetime: ${HIKARI_MAX_LIFETIME:240000}
+      keepalive-time: ${HIKARI_KEEPALIVE_TIME:120000}
 
   # ── JPA / Hibernate ──────────────────────────────────────────────────────────
   jpa:
@@ -39,16 +39,16 @@ spring:
 
   # ── Mail ─────────────────────────────────────────────────────────────────────
   mail:
-    host: ${DEFAULT_SMTP_HOST}
-    port: ${DEFAULT_SMTP_PORT}
-    username: ${DEFAULT_SMTP_USERNAME}
-    password: ${DEFAULT_SMTP_PASSWORD}
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
     properties:
       mail:
         smtp:
-          auth: ${DEFAULT_SMTP_AUTH}
+          auth: ${SMTP_AUTH}
           starttls:
-            enable: ${DEFAULT_SMTP_TLS}
+            enable: ${SMTP_TLS}
 
   # ── Thymeleaf ─────────────────────────────────────────────────────────────────
   thymeleaf:
@@ -69,12 +69,12 @@ spring:
   servlet:
     multipart:
       enabled: true
-      max-file-size: ${UPLOAD_MAX_SIZE:10MB}
-      max-request-size: ${UPLOAD_MAX_SIZE:10MB}
+      max-file-size: ${UPLOAD_MAX_SIZE}
+      max-request-size: ${UPLOAD_MAX_SIZE}
 
 # ── Server ──────────────────────────────────────────────────────────────────────
 server:
-  port: ${PORT:8080}
+  port: ${PORT}
 
 # ── Cache (Caffeine) ─────────────────────────────────────────────────────────────
 # onboardingStatus: changes exactly once (false → true after first-run setup).
@@ -99,10 +99,10 @@ management:
         enabled: true
   tracing:
     sampling:
-      probability: ${OTEL_TRACING_SAMPLING_PROBABILITY:0.1}
+      probability: ${OTEL_TRACING_SAMPLING_PROBABILITY}
   otlp:
     tracing:
-      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}
   health:
     livenessstate:
       enabled: true
@@ -114,7 +114,7 @@ management:
 # ── Audita custom properties ─────────────────────────────────────────────────────
 audita:
   jwt:
-    secret: ${JWT_SECRET:}
+    secret: ${JWT_SECRET}
     expiry-seconds: ${JWT_EXPIRY_SECONDS}
     stream-expiry-seconds: ${JWT_STREAM_EXPIRY_SECONDS}
 
@@ -122,7 +122,8 @@ audita:
     expiry-days: ${REFRESH_TOKEN_EXPIRY_DAYS}
 
   auth:
-    cookie-secure: ${AUTH_COOKIE_SECURE:true}
+    cookie-secure: ${AUTH_COOKIE_SECURE}
+    refresh-cookie-encryption-key: ${AUDITA_AUTH_REFRESH_COOKIE_ENCRYPTION_KEY}
 
   encryption:
     key: ${APP_ENCRYPTION_KEY}
@@ -141,7 +142,7 @@ audita:
     # environments where a dedicated migration job or single instance handles
     # schema upgrades (pg_advisory_lock is used as a safety interlock when enabled).
     startup:
-      enabled: ${MIGRATION_STARTUP_ENABLED:true}
+      enabled: ${MIGRATION_STARTUP_ENABLED}
 
   upload:
     max-size-bytes: ${UPLOAD_MAX_SIZE_BYTES}
@@ -157,17 +158,17 @@ audita:
     base-url: ${APP_BASE_URL}
 
   mail:
-    from: ${DEFAULT_SMTP_FROM}
-    from-name: ${DEFAULT_SMTP_FROM_NAME}
+    from: ${SMTP_FROM}
+    from-name: ${SMTP_FROM_NAME}
   invite:
     expiry-hours: ${INVITE_EXPIRY_HOURS}
   audit:
     export:
-      storage-path: ${AUDIT_EXPORT_STORAGE_PATH:${STORAGE_LOCAL_BASE_PATH:/tmp/audita-uploads}/exports}
+      storage-path: ${AUDIT_EXPORT_STORAGE_PATH}
   storage:
     backend: ${STORAGE_BACKEND}
     local:
-      base-path: ${STORAGE_LOCAL_BASE_PATH:/tmp/uploads}
+      base-path: ${STORAGE_LOCAL_BASE_PATH}
     s3:
       bucket: ${STORAGE_S3_BUCKET}
       region: ${STORAGE_S3_REGION}
@@ -177,9 +178,9 @@ audita:
 # ── Logging ──────────────────────────────────────────────────────────────────────
 logging:
   level:
-    root: ${LOG_LEVEL_ROOT:INFO}
-    "[io.audita]": ${LOG_LEVEL_APP:DEBUG}
-    "[org.flywaydb]": ${LOG_LEVEL_FLYWAY:INFO}
+    root: ${LOG_LEVEL_ROOT}
+    "[io.audita]": ${LOG_LEVEL_APP}
+    "[org.flywaydb]": ${LOG_LEVEL_FLYWAY}
     "[org.hibernate.orm.deprecation]": ERROR
     "[org.hibernate.orm.connections.pooling]": WARN
     "[org.hibernate.orm.query]": ERROR
@@ -187,12 +188,12 @@ logging:
   pattern:
     console: "%d{ISO8601} %-5level [%thread] %logger{36} - %msg%n"
   file:
-    name: ${LOG_FILE:/tmp/logs/audita-api.log}
+    name: ${LOG_FILE}
   logback:
     rollingpolicy:
-      max-file-size: ${LOG_FILE_MAX_SIZE:50MB}
-      max-history: ${LOG_FILE_MAX_HISTORY:30}
-      total-size-cap: ${LOG_FILE_TOTAL_SIZE_CAP:1GB}
+      max-file-size: ${LOG_FILE_MAX_SIZE}
+      max-history: ${LOG_FILE_MAX_HISTORY}
+      total-size-cap: ${LOG_FILE_TOTAL_SIZE_CAP}
 
 ---
 spring:
@@ -201,11 +202,11 @@ spring:
       on-profile: dev
   jpa:
     hibernate:
-      ddl-auto: ${JPA_DDL_AUTO:update}
+      ddl-auto: ${JPA_DDL_AUTO}
 
 audita:
   auth:
-    cookie-secure: ${AUTH_COOKIE_SECURE:false}
+    cookie-secure: ${AUTH_COOKIE_SECURE}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
 
@@ -217,6 +218,6 @@ spring:
 
 audita:
   auth:
-    cookie-secure: ${AUTH_COOKIE_SECURE:true}
+    cookie-secure: ${AUTH_COOKIE_SECURE}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
