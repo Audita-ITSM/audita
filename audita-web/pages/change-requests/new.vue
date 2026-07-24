@@ -44,14 +44,17 @@
             placeholder="e.g., Kubernetes Cluster Migration - Q3"
             maxlength="500"
             @blur="touch('title')"
-          >
+          />
           <p v-if="errors.title" class="field-error">{{ errors.title }}</p>
         </div>
 
         <!-- Priority -->
         <div>
           <label class="field-label" for="cr-priority">
-            Priority Level <span class="text-danger">*</span>
+            Priority Level
+            <span class="font-normal normal-case tracking-normal"
+              >(optional)</span
+            >
           </label>
           <select
             id="cr-priority"
@@ -60,7 +63,6 @@
             :class="{ 'input-error': errors.priority }"
             @change="touch('priority')"
           >
-            <option value="" disabled>Select priority</option>
             <option value="LOW">Low</option>
             <option value="MEDIUM">Medium</option>
             <option value="HIGH">High</option>
@@ -74,7 +76,10 @@
         <!-- Risk -->
         <div>
           <label class="field-label" for="cr-risk-level">
-            Risk Assessment <span class="text-danger">*</span>
+            Risk Assessment
+            <span class="font-normal normal-case tracking-normal"
+              >(optional)</span
+            >
           </label>
           <select
             id="cr-risk-level"
@@ -83,7 +88,6 @@
             :class="{ 'input-error': errors.riskLevel }"
             @change="touch('riskLevel')"
           >
-            <option value="" disabled>Select risk level</option>
             <option value="LOW">Low</option>
             <option value="MEDIUM">Medium</option>
             <option value="HIGH">High</option>
@@ -97,7 +101,10 @@
         <!-- Approval Type -->
         <div>
           <label class="field-label" for="cr-approval-type">
-            Approval Type <span class="text-danger">*</span>
+            Approval Type
+            <span class="font-normal normal-case tracking-normal"
+              >(optional)</span
+            >
           </label>
           <select
             id="cr-approval-type"
@@ -106,9 +113,8 @@
             :class="{ 'input-error': errors.approvalType }"
             @change="touch('approvalType')"
           >
-            <option value="" disabled>Select approval type</option>
             <option value="LINEAR">Linear</option>
-            <option value="NON_LINEAR">Non-Linear</option>
+            <option value="NON_LINEAR">Freeform</option>
           </select>
           <p v-if="errors.approvalType" class="field-error">
             {{ errors.approvalType }}
@@ -182,66 +188,14 @@
           >.
         </p>
 
-        <!-- Category -->
-        <div ref="categoryWrapperRef" class="relative">
-          <p class="field-label">Category</p>
-          <!-- Selected tags + search input -->
-          <div
-            class="input mt-1 flex flex-wrap gap-1 min-h-[2.5rem] cursor-text"
-            :class="{ 'ring-2 ring-primary': categoryOpen }"
-            @click="openCategory"
-          >
-            <span
-              v-for="tag in form.categories"
-              :key="tag"
-              class="inline-flex items-center gap-1 rounded bg-primary/10 text-primary text-xs px-2 py-0.5"
-            >
-              {{ tag }}
-              <button
-                type="button"
-                class="hover:text-danger leading-none"
-                :aria-label="`Remove ${tag}`"
-                @click.stop="removeCategory(tag)"
-              >
-                ×
-              </button>
-            </span>
-            <input
-              id="cr-category-search"
-              ref="categoryInputRef"
-              v-model="categorySearch"
-              class="flex-1 min-w-[8rem] bg-transparent outline-none text-sm"
-              placeholder="Search or add…"
-              aria-label="Search or add categories"
-              @focus="categoryOpen = true"
-              @keydown.enter.prevent="addCategoryFromInput"
-              @keydown.backspace="onCategoryBackspace"
-            >
-          </div>
-          <!-- Dropdown -->
-          <ul
-            v-if="categoryOpen && filteredCategories.length"
-            class="absolute z-50 mt-1 w-full bg-surface border border-border dark:border-[var(--c-border)] rounded-lg shadow-lg max-h-52 overflow-y-auto"
-          >
-            <li
-              v-for="cat in filteredCategories"
-              :key="cat"
-              class="px-3 py-2 text-sm cursor-pointer hover:bg-primary/10 flex items-center justify-between"
-              @mousedown.prevent="selectCategory(cat)"
-            >
-              {{ cat }}
-              <span
-                v-if="form.categories.includes(cat)"
-                class="text-primary text-xs"
-                >✓</span
-              >
-            </li>
-          </ul>
-        </div>
-
         <!-- Scheduled Start -->
         <div>
-          <p class="field-label">Scheduled Start</p>
+          <p class="field-label">
+            Scheduled Start
+            <span class="font-normal normal-case tracking-normal"
+              >(optional)</span
+            >
+          </p>
           <div class="mt-1 grid grid-cols-2 gap-2">
             <FlatPickr
               v-model="form.scheduledStartDate"
@@ -261,7 +215,12 @@
 
         <!-- Scheduled End -->
         <div>
-          <p class="field-label">Scheduled End</p>
+          <p class="field-label">
+            Scheduled End
+            <span class="font-normal normal-case tracking-normal"
+              >(optional)</span
+            >
+          </p>
           <div class="mt-1 grid grid-cols-2 gap-2">
             <FlatPickr
               v-model="form.scheduledEndDate"
@@ -311,7 +270,7 @@
               @keydown.enter.prevent="addAffectedSystem"
               @keydown="onAffectedSystemsKeydown"
               @keydown.backspace="onAffectedSystemsBackspace"
-            >
+            />
           </div>
           <p class="field-hint">Press Enter or comma to add each system.</p>
         </div>
@@ -369,7 +328,7 @@
                   multiple
                   accept=".png,.jpg,.jpeg,.docx,.xlsx,.pdf"
                   @change="onSelectPendingFiles"
-                >
+                />
                 <button
                   type="button"
                   class="btn-ghost btn-md"
@@ -444,13 +403,8 @@ definePageMeta({ middleware: ["auth", "can-create-cr"] });
 
 useHead({ title: "New Request — Audita" });
 
-const {
-  create,
-  listCategories,
-  listActiveGroups,
-  uploadAttachment,
-  upsertLinks,
-} = useChangeRequests();
+const { create, listActiveGroups, uploadAttachment, upsertLinks } =
+  useChangeRequests();
 const { error: toastError } = useToast();
 
 const editorLoading = ref(true);
@@ -473,13 +427,12 @@ const editor = useEditor({
 
 const form = reactive({
   title: "",
-  priority: "" as string,
-  riskLevel: "" as string,
+  priority: "LOW" as string,
+  riskLevel: "LOW" as string,
   approvalType: "NON_LINEAR" as string,
   workflowMode: "APPROVAL_ONLY" as string,
   requestGroupId: "" as string,
   destinationGroupId: "" as string,
-  categories: [] as string[],
   scheduledStartDate: "",
   scheduledStartTime: "",
   scheduledEndDate: "",
@@ -600,55 +553,6 @@ function onAffectedSystemsBackspace() {
   }
 }
 
-// ── Category combobox ─────────────────────────────────────────────────────
-const allCategories = ref<string[]>([]);
-const categorySearch = ref("");
-const categoryOpen = ref(false);
-const categoryWrapperRef = ref<HTMLElement | null>(null);
-const categoryInputRef = ref<HTMLInputElement | null>(null);
-
-const filteredCategories = computed(() => {
-  const q = categorySearch.value.trim().toLowerCase();
-  const available = allCategories.value.filter(
-    (c) => !form.categories.includes(c),
-  );
-  return q ? available.filter((c) => c.toLowerCase().includes(q)) : available;
-});
-
-function openCategory() {
-  categoryOpen.value = true;
-  nextTick(() => categoryInputRef.value?.focus());
-}
-
-function selectCategory(cat: string) {
-  if (!form.categories.includes(cat)) {
-    form.categories.push(cat);
-  }
-  categorySearch.value = "";
-}
-
-function removeCategory(cat: string) {
-  form.categories = form.categories.filter((c) => c !== cat);
-}
-
-function addCategoryFromInput() {
-  const val = categorySearch.value.trim();
-  if (val && !form.categories.includes(val)) {
-    form.categories.push(val);
-    // Make it available as a future option within this session
-    if (!allCategories.value.includes(val)) {
-      allCategories.value.push(val);
-    }
-  }
-  categorySearch.value = "";
-}
-
-function onCategoryBackspace() {
-  if (!categorySearch.value && form.categories.length) {
-    form.categories.pop();
-  }
-}
-
 const datePickerConfig = {
   dateFormat: "Y-m-d",
   allowInput: false,
@@ -674,24 +578,11 @@ const endDatePickerConfig = computed(() => ({
 // Close dropdown when clicking outside
 onMounted(async () => {
   try {
-    const [cats, groups] = await Promise.all([
-      listCategories().catch(() => [] as string[]),
-      listActiveGroups().catch(() => [] as Group[]),
-    ]);
-    allCategories.value = cats;
+    const groups = await listActiveGroups().catch(() => [] as Group[]);
     activeGroups.value = groups;
   } finally {
     editorLoading.value = false;
   }
-
-  document.addEventListener("click", (e) => {
-    if (
-      categoryWrapperRef.value &&
-      !categoryWrapperRef.value.contains(e.target as Node)
-    ) {
-      categoryOpen.value = false;
-    }
-  });
 });
 
 watch(
@@ -701,7 +592,7 @@ watch(
 
 watch(
   () => [form.scheduledEndDate, form.scheduledEndTime],
-  () => touch("scheduledEnd"),
+  () => onEndChange(),
 );
 
 // Per-field error messages — only shown after the field has been touched
@@ -719,15 +610,13 @@ function validateField(field: string) {
       errors.title = form.title.trim() ? "" : "Change title is required.";
       break;
     case "priority":
-      errors.priority = form.priority ? "" : "Priority level is required.";
+      errors.priority = "";
       break;
     case "riskLevel":
-      errors.riskLevel = form.riskLevel ? "" : "Risk assessment is required.";
+      errors.riskLevel = "";
       break;
     case "approvalType":
-      errors.approvalType = form.approvalType
-        ? ""
-        : "Approval type is required.";
+      errors.approvalType = "";
       break;
     case "scheduledStart":
     case "scheduledEnd": {
@@ -769,6 +658,9 @@ function combineParts(dateStr: string, timeStr: string): Date | null {
 }
 
 function onStartChange() {
+  if (form.scheduledStartDate && !form.scheduledStartTime) {
+    form.scheduledStartTime = "08:00";
+  }
   const start = combineParts(form.scheduledStartDate, form.scheduledStartTime);
   const end = combineParts(form.scheduledEndDate, form.scheduledEndTime);
   if (start && end && end <= start) {
@@ -779,8 +671,15 @@ function onStartChange() {
   touch("scheduledStart");
 }
 
+function onEndChange() {
+  if (form.scheduledEndDate && !form.scheduledEndTime) {
+    form.scheduledEndTime = "17:00";
+  }
+  touch("scheduledEnd");
+}
+
 function validateAll(): boolean {
-  const requiredFields = ["title", "priority", "riskLevel", "approvalType"];
+  const requiredFields = ["title"];
   requiredFields.forEach((f) => {
     touched[f] = true;
     validateField(f);
@@ -804,7 +703,6 @@ async function createChangeRequest() {
       workflowMode: form.workflowMode || "APPROVAL_ONLY",
       requestGroupId: form.requestGroupId || null,
       destinationGroupId: form.destinationGroupId || null,
-      category: form.categories.length ? form.categories.join(", ") : null,
       scheduledStart:
         combineParts(
           form.scheduledStartDate,

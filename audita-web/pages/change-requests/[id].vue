@@ -135,7 +135,7 @@
                 v-model="editForm.title"
                 class="input mt-1"
                 maxlength="500"
-              >
+              />
             </div>
 
             <!-- Priority -->
@@ -181,7 +181,7 @@
                 class="input mt-1"
               >
                 <option value="LINEAR">Linear</option>
-                <option value="NON_LINEAR">Non-Linear</option>
+                <option value="NON_LINEAR">Freeform</option>
               </select>
             </div>
 
@@ -241,17 +241,6 @@
                   {{ group.name }}
                 </option>
               </select>
-            </div>
-
-            <!-- Category -->
-            <div>
-              <label class="field-label" for="edit-category">Category</label>
-              <input
-                id="edit-category"
-                v-model="editForm.category"
-                class="input mt-1"
-                maxlength="255"
-              >
             </div>
 
             <!-- Scheduled Start -->
@@ -324,7 +313,7 @@
                   @keydown.enter.prevent="addEditAffectedSystem"
                   @keydown="onEditAffectedSystemsKeydown"
                   @keydown.backspace="onEditAffectedSystemsBackspace"
-                >
+                />
               </div>
               <p class="field-hint">Press Enter or comma to add each system.</p>
             </div>
@@ -363,7 +352,7 @@
           <template v-if="fieldDefinitions.length">
             <hr
               class="border-outline-variant/40 dark:border-[var(--c-border)]"
-            >
+            />
             <h4 class="font-medium text-sm">Custom Fields</h4>
             <div class="space-y-3">
               <div
@@ -402,7 +391,7 @@
                         ? 'true'
                         : 'false'
                     "
-                  >
+                  />
                   <input
                     v-else-if="def.fieldType === 'NUMBER'"
                     :id="`cf-${def.id}`"
@@ -412,14 +401,14 @@
                     :max="def.maxValue ?? undefined"
                     step="0.01"
                     class="input"
-                  >
+                  />
                   <input
                     v-else
                     :id="`cf-${def.id}`"
                     v-model="localFieldValues[def.id]"
                     :type="def.fieldType === 'DATE' ? 'date' : 'text'"
                     class="input"
-                  >
+                  />
                 </div>
                 <p
                   v-if="
@@ -525,7 +514,7 @@
               accept=".png,.jpg,.jpeg,.docx,.xlsx,.pdf"
               multiple
               @change="onSelectUpload"
-            >
+            />
             <button
               class="btn-ghost btn-md mt-3"
               :disabled="isUploading"
@@ -621,7 +610,7 @@
             class="input w-full"
             placeholder="Filter users by name or email…"
             @input="filterApproverCandidates"
-          >
+          />
         </div>
 
         <div
@@ -637,7 +626,7 @@
               class="h-4 w-4 accent-primary shrink-0"
               :checked="!!pendingSelection[candidate.id]"
               @change="toggleCandidate(candidate, $event)"
-            >
+            />
             <div class="flex-1 min-w-0">
               <p class="font-medium truncate">{{ candidate.label }}</p>
               <p class="text-xs text-muted">
@@ -816,7 +805,7 @@
             v-model="watcherSearchQuery"
             class="input w-full"
             placeholder="Search users by name or email…"
-          >
+          />
           <div
             class="max-h-48 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)] divide-y divide-border/60 dark:divide-[var(--c-border)]/60"
           >
@@ -830,7 +819,7 @@
                 class="h-4 w-4 accent-primary shrink-0"
                 :checked="!!pendingWatcherIds[candidate.id]"
                 @change="toggleWatcherCandidate(candidate, $event)"
-              >
+              />
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
                 <p class="text-xs text-muted">
@@ -1509,7 +1498,6 @@ const editForm = reactive({
   workflowMode: "",
   requestGroupId: "",
   destinationGroupId: "",
-  category: "",
   scheduledStartDate: "",
   scheduledStartTime: "",
   scheduledEndDate: "",
@@ -1629,7 +1617,6 @@ function enterEditMode() {
   editForm.workflowMode = cr.workflowMode ?? "";
   editForm.requestGroupId = cr.requestGroupId ?? "";
   editForm.destinationGroupId = cr.destinationGroupId ?? "";
-  editForm.category = cr.category ?? "";
   if (cr.scheduledStart) {
     const s = new Date(cr.scheduledStart);
     editForm.scheduledStartDate = `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
@@ -1672,7 +1659,6 @@ async function saveEditAction() {
       workflowMode: editForm.workflowMode || null,
       requestGroupId: editForm.requestGroupId || null,
       destinationGroupId: editForm.destinationGroupId || null,
-      category: editForm.category.trim() || null,
       scheduledStart:
         combineParts(
           editForm.scheduledStartDate,

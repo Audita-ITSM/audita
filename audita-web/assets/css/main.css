@@ -12,39 +12,39 @@
 
   /* ── Semantic colour tokens ────────────────────────────────────────────── */
   :root {
-    --c-base:        #f7f9fb;
-    --c-chrome:      #00236f;
-    --c-surface:     #ffffff;
+    --c-base: #f7f9fb;
+    --c-chrome: #00236f;
+    --c-surface: #ffffff;
     --c-surface-raised: #f7f9fb;
     --c-surface-highest: #eceef0;
-    --c-input:       #ffffff;
-    --c-border:      #c5c5d3;
+    --c-input: #ffffff;
+    --c-border: #c5c5d3;
     --c-border-subtle: #e0e3e5;
-    --c-text-primary:   #191c1e;
+    --c-text-primary: #191c1e;
     --c-text-secondary: #444651;
-    --c-text-muted:     #757682;
-    --c-accent:         #00236f;
-    --c-accent-hover:   #001a52;
-    --c-accent-text:    #00236f;
-    --c-accent-subtle:  rgba(0, 35, 111, 0.10);
+    --c-text-muted: #757682;
+    --c-accent: #00236f;
+    --c-accent-hover: #001a52;
+    --c-accent-text: #00236f;
+    --c-accent-subtle: rgba(0, 35, 111, 0.1);
   }
 
   html.dark {
-    --c-base:        #0f172a;
-    --c-chrome:      #0a1120;
-    --c-surface:     #1e293b;
+    --c-base: #0f172a;
+    --c-chrome: #0a1120;
+    --c-surface: #1e293b;
     --c-surface-raised: #253449;
     --c-surface-highest: #2e3f57;
-    --c-input:       #334155;
-    --c-border:      #253449;
+    --c-input: #334155;
+    --c-border: #253449;
     --c-border-subtle: #1e293b;
-    --c-text-primary:   #f1f5f9;
+    --c-text-primary: #f1f5f9;
     --c-text-secondary: #cbd5e1;
-    --c-text-muted:     #64748b;
-    --c-accent:         #60a5fa;
-    --c-accent-hover:   #93c5fd;
-    --c-accent-text:    #60a5fa;
-    --c-accent-subtle:  rgba(96, 165, 250, 0.12);
+    --c-text-muted: #64748b;
+    --c-accent: #60a5fa;
+    --c-accent-hover: #93c5fd;
+    --c-accent-text: #60a5fa;
+    --c-accent-subtle: rgba(96, 165, 250, 0.12);
   }
 
   html {
@@ -391,6 +391,19 @@
 
   .rich-editor-content .ProseMirror em {
     @apply italic;
+  }
+
+  .rich-editor-content .ProseMirror a {
+    @apply cursor-text text-primary underline underline-offset-2 decoration-primary/60;
+  }
+
+  .rich-editor-content .ProseMirror a:hover {
+    @apply text-primary-dark decoration-primary;
+  }
+
+  html.dark .rich-editor-content .ProseMirror a {
+    color: var(--c-accent);
+    text-decoration-color: color-mix(in srgb, var(--c-accent) 60%, transparent);
   }
 
   .rich-editor-content .ProseMirror s {

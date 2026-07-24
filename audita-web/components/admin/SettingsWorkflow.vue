@@ -13,7 +13,7 @@
           @change="onApprovalTypeChange"
         >
           <option value="LINEAR">Linear</option>
-          <option value="NON_LINEAR">Non-linear</option>
+          <option value="NON_LINEAR">Freeform</option>
         </select>
       </div>
       <div

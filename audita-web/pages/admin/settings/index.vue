@@ -47,7 +47,7 @@
               v-model="settings.name"
               type="text"
               class="input"
-            >
+            />
           </div>
           <div>
             <label class="field-label" for="org-slug">Organization Slug</label>
@@ -57,7 +57,7 @@
               class="input"
               :value="settings.slug"
               disabled
-            >
+            />
           </div>
           <div>
             <label class="field-label" for="org-email"
@@ -68,7 +68,7 @@
               v-model="settings.email"
               type="email"
               class="input"
-            >
+            />
           </div>
           <div>
             <label class="field-label" for="org-timezone">Time Zone</label>
@@ -196,6 +196,76 @@
       "
     />
 
+    <AdminSettingsSourcePicker
+      title="Default UAT Sources"
+      description="Users and groups automatically added to Delivery Pipeline QA as approvers."
+      user-input-id="default-uat-users"
+      group-input-id="default-uat-groups"
+      :user-query="uatUserQuery"
+      :group-query="uatGroupQuery"
+      :user-results="uatUserResults"
+      :group-results="uatGroupResults"
+      :selected-users="settings.defaultUatSources.userIds"
+      :selected-groups="settings.defaultUatSources.groupIds"
+      :user-labels="
+        Object.fromEntries(
+          Object.entries(selectedUatUsers).map(([id, value]) => [
+            id,
+            value.label,
+          ]),
+        )
+      "
+      :group-labels="
+        Object.fromEntries(
+          Object.entries(selectedUatGroups).map(([id, value]) => [
+            id,
+            value.label,
+          ]),
+        )
+      "
+      @update:user-query="updateUatUserQuery"
+      @update:group-query="updateUatGroupQuery"
+      @select-user="addUatUser"
+      @select-group="addUatGroup"
+      @remove-user="removeUatUser"
+      @remove-group="removeUatGroup"
+    />
+
+    <AdminSettingsSourcePicker
+      title="Default Deployment Sources"
+      description="Users and groups available to perform Deployment on Delivery Pipeline requests."
+      user-input-id="default-deployment-users"
+      group-input-id="default-deployment-groups"
+      :user-query="deploymentUserQuery"
+      :group-query="deploymentGroupQuery"
+      :user-results="deploymentUserResults"
+      :group-results="deploymentGroupResults"
+      :selected-users="settings.defaultDeploymentSources.userIds"
+      :selected-groups="settings.defaultDeploymentSources.groupIds"
+      :user-labels="
+        Object.fromEntries(
+          Object.entries(selectedDeploymentUsers).map(([id, value]) => [
+            id,
+            value.label,
+          ]),
+        )
+      "
+      :group-labels="
+        Object.fromEntries(
+          Object.entries(selectedDeploymentGroups).map(([id, value]) => [
+            id,
+            value.label,
+          ]),
+        )
+      "
+      @update:user-query="updateDeploymentUserQuery"
+      @update:group-query="updateDeploymentGroupQuery"
+      @select-user="addDeploymentUser"
+      @select-group="addDeploymentGroup"
+      @remove-user="removeDeploymentUser"
+      @remove-group="removeDeploymentGroup"
+    />
+
     <section class="card p-5 shadow-card-hover space-y-4">
       <h2 class="text-lg font-semibold">Default Watcher Sources</h2>
       <p class="text-sm text-muted">
@@ -213,7 +283,7 @@
             class="input"
             placeholder="Search by user name or email"
             @input="searchUsersForAutoWatchers"
-          >
+          />
           <div
             v-if="watcherUserSearchResults.length"
             class="max-h-40 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)]"
@@ -251,7 +321,7 @@
             class="input"
             placeholder="Search by group name"
             @input="searchGroupsForAutoWatchers"
-          >
+          />
           <div
             v-if="watcherGroupSearchResults.length"
             class="max-h-40 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)]"
@@ -299,7 +369,7 @@
             class="input"
             placeholder="Search by user name or email"
             @input="searchUsersForAutoApprovers"
-          >
+          />
           <div
             v-if="userSearchResults.length"
             class="max-h-40 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)]"
@@ -339,7 +409,7 @@
             class="input"
             placeholder="Search by group name"
             @input="searchGroupsForAutoApprovers"
-          >
+          />
           <div
             v-if="groupSearchResults.length"
             class="max-h-40 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)]"
@@ -385,7 +455,7 @@
             min="1"
             max="720"
             class="input"
-          >
+          />
         </div>
         <div>
           <label class="field-label" for="sla-medium">Medium (hours)</label>
@@ -396,7 +466,7 @@
             min="1"
             max="720"
             class="input"
-          >
+          />
         </div>
         <div>
           <label class="field-label" for="sla-high">High (hours)</label>
@@ -407,7 +477,7 @@
             min="1"
             max="720"
             class="input"
-          >
+          />
         </div>
         <div>
           <label class="field-label" for="sla-critical">Critical (hours)</label>
@@ -418,7 +488,7 @@
             min="1"
             max="720"
             class="input"
-          >
+          />
         </div>
         <div>
           <label class="field-label" for="sla-warning"
@@ -431,7 +501,7 @@
             min="1"
             max="168"
             class="input"
-          >
+          />
         </div>
       </div>
     </section>
@@ -452,7 +522,7 @@
           min="1"
           max="168"
           class="input"
-        >
+        />
       </div>
     </section>
 
@@ -678,7 +748,7 @@
             required
             maxlength="255"
             placeholder="e.g. Business Justification"
-          >
+          />
         </div>
         <div>
           <label class="field-label" for="cf-type">Field Type</label>
@@ -715,7 +785,7 @@
               step="0.01"
               class="input"
               placeholder="No minimum"
-            >
+            />
           </div>
           <div>
             <label class="field-label" for="cf-max-value">Max Value</label>
@@ -726,7 +796,7 @@
               step="0.01"
               class="input"
               placeholder="No maximum"
-            >
+            />
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -735,7 +805,7 @@
             v-model="cfForm.isRequired"
             type="checkbox"
             class="rounded border-border"
-          >
+          />
           <label for="cf-required" class="text-sm">Required field</label>
         </div>
         <div>
@@ -747,7 +817,7 @@
             class="input"
             min="0"
             placeholder="0"
-          >
+          />
         </div>
         <p v-if="cfSaveError" class="text-sm text-danger" role="alert">
           {{ cfSaveError }}
@@ -863,6 +933,14 @@ interface TenantAdminSettingsResponse {
     userIds: string[];
     groupIds: string[];
   };
+  defaultUatSources: {
+    userIds: string[];
+    groupIds: string[];
+  };
+  defaultDeploymentSources: {
+    userIds: string[];
+    groupIds: string[];
+  };
   auditDefaults: {
     exportLinkExpiryHours: number;
   };
@@ -921,6 +999,14 @@ const settings = reactive({
     userIds: [] as string[],
     groupIds: [] as string[],
   },
+  defaultUatSources: {
+    userIds: [] as string[],
+    groupIds: [] as string[],
+  },
+  defaultDeploymentSources: {
+    userIds: [] as string[],
+    groupIds: [] as string[],
+  },
   auditDefaults: {
     exportLinkExpiryHours: 24,
   },
@@ -938,6 +1024,18 @@ const watcherUserSearchQuery = ref("");
 const watcherGroupSearchQuery = ref("");
 const watcherUserSearchResults = ref<ApproverCandidate[]>([]);
 const watcherGroupSearchResults = ref<ApproverCandidate[]>([]);
+const uatUserQuery = ref("");
+const uatGroupQuery = ref("");
+const deploymentUserQuery = ref("");
+const deploymentGroupQuery = ref("");
+const uatUserResults = ref<ApproverCandidate[]>([]);
+const uatGroupResults = ref<ApproverCandidate[]>([]);
+const deploymentUserResults = ref<ApproverCandidate[]>([]);
+const deploymentGroupResults = ref<ApproverCandidate[]>([]);
+const selectedUatUsers = ref<Record<string, { label: string }>>({});
+const selectedUatGroups = ref<Record<string, { label: string }>>({});
+const selectedDeploymentUsers = ref<Record<string, { label: string }>>({});
+const selectedDeploymentGroups = ref<Record<string, { label: string }>>({});
 
 const isDirty = computed(() => {
   return isSettingsDirty(
@@ -951,7 +1049,11 @@ const isDirty = computed(() => {
     settings.slaDefaults,
     settings.autoApproverDefaults,
     settings.autoWatcherDefaults,
-    settings.auditDefaults,
+    {
+      ...settings.auditDefaults,
+      defaultUatSources: settings.defaultUatSources,
+      defaultDeploymentSources: settings.defaultDeploymentSources,
+    },
   );
 });
 
@@ -1050,6 +1152,14 @@ async function loadSettings() {
       response.autoWatcherDefaults?.userIds ?? [];
     settings.autoWatcherDefaults.groupIds =
       response.autoWatcherDefaults?.groupIds ?? [];
+    settings.defaultUatSources.userIds =
+      response.defaultUatSources?.userIds ?? [];
+    settings.defaultUatSources.groupIds =
+      response.defaultUatSources?.groupIds ?? [];
+    settings.defaultDeploymentSources.userIds =
+      response.defaultDeploymentSources?.userIds ?? [];
+    settings.defaultDeploymentSources.groupIds =
+      response.defaultDeploymentSources?.groupIds ?? [];
     settings.auditDefaults.exportLinkExpiryHours =
       response.auditDefaults?.exportLinkExpiryHours ?? 24;
     setSampleDataImported(response.sampleDataImported ?? false);
@@ -1065,6 +1175,10 @@ async function loadSettings() {
       settings.autoApproverDefaults,
       settings.autoWatcherDefaults,
       settings.auditDefaults,
+      {
+        defaultUatSources: settings.defaultUatSources,
+        defaultDeploymentSources: settings.defaultDeploymentSources,
+      },
     );
   } catch (error: unknown) {
     errorMessage.value = "Unable to load settings right now.";
@@ -1106,6 +1220,10 @@ async function saveSettings() {
         settings.autoApproverDefaults,
         settings.autoWatcherDefaults,
         settings.auditDefaults,
+        {
+          defaultUatSources: settings.defaultUatSources,
+          defaultDeploymentSources: settings.defaultDeploymentSources,
+        },
       ),
     });
     settings.slaDefaults.lowHours = patched.slaDefaults.lowHours;
@@ -1125,6 +1243,8 @@ async function saveSettings() {
       settings.slaDefaults,
       settings.autoApproverDefaults,
       settings.autoWatcherDefaults,
+      settings.defaultUatSources,
+      settings.defaultDeploymentSources,
       settings.auditDefaults,
     );
     toastSuccess("Settings saved successfully.");
@@ -1198,7 +1318,8 @@ function removeAutoApproverUser(userId: string) {
 function removeAutoApproverGroup(groupId: string) {
   settings.autoApproverDefaults.groupIds =
     settings.autoApproverDefaults.groupIds.filter((id) => id !== groupId);
-  const { [groupId]: _removed, ...remaining } = selectedAutoApproverGroups.value;
+  const { [groupId]: _removed, ...remaining } =
+    selectedAutoApproverGroups.value;
   selectedAutoApproverGroups.value = remaining;
 }
 
@@ -1264,6 +1385,122 @@ function removeAutoWatcherGroup(groupId: string) {
     settings.autoWatcherDefaults.groupIds.filter((id) => id !== groupId);
   const { [groupId]: _removed, ...remaining } = selectedAutoWatcherGroups.value;
   selectedAutoWatcherGroups.value = remaining;
+}
+
+async function searchWorkflowSources(
+  query: string,
+  target: Ref<ApproverCandidate[]>,
+  kind: "USER" | "GROUP",
+) {
+  if (!query.trim()) {
+    target.value = [];
+    return;
+  }
+  const candidates = await searchApproverCandidates(query.trim(), 12);
+  target.value = candidates.filter((candidate) => candidate.kind === kind);
+}
+
+function updateUatUserQuery(value: string) {
+  uatUserQuery.value = value;
+  void searchWorkflowSources(value, uatUserResults, "USER");
+}
+
+function updateUatGroupQuery(value: string) {
+  uatGroupQuery.value = value;
+  void searchWorkflowSources(value, uatGroupResults, "GROUP");
+}
+
+function updateDeploymentUserQuery(value: string) {
+  deploymentUserQuery.value = value;
+  void searchWorkflowSources(value, deploymentUserResults, "USER");
+}
+
+function updateDeploymentGroupQuery(value: string) {
+  deploymentGroupQuery.value = value;
+  void searchWorkflowSources(value, deploymentGroupResults, "GROUP");
+}
+
+function addWorkflowSource(
+  candidate: ApproverCandidate,
+  target: { userIds: string[]; groupIds: string[] },
+  labels: Ref<Record<string, { label: string }>>,
+) {
+  const ids = candidate.kind === "USER" ? target.userIds : target.groupIds;
+  if (ids.includes(candidate.id)) return;
+  ids.push(candidate.id);
+  labels.value[candidate.id] = {
+    label:
+      candidate.kind === "USER"
+        ? `${candidate.label} (${candidate.secondary ?? ""})`.trim()
+        : candidate.label,
+  };
+}
+
+function addUatUser(candidate: ApproverCandidate) {
+  addWorkflowSource(candidate, settings.defaultUatSources, selectedUatUsers);
+  uatUserQuery.value = "";
+  uatUserResults.value = [];
+}
+
+function addUatGroup(candidate: ApproverCandidate) {
+  addWorkflowSource(candidate, settings.defaultUatSources, selectedUatGroups);
+  uatGroupQuery.value = "";
+  uatGroupResults.value = [];
+}
+
+function addDeploymentUser(candidate: ApproverCandidate) {
+  addWorkflowSource(
+    candidate,
+    settings.defaultDeploymentSources,
+    selectedDeploymentUsers,
+  );
+  deploymentUserQuery.value = "";
+  deploymentUserResults.value = [];
+}
+
+function addDeploymentGroup(candidate: ApproverCandidate) {
+  addWorkflowSource(
+    candidate,
+    settings.defaultDeploymentSources,
+    selectedDeploymentGroups,
+  );
+  deploymentGroupQuery.value = "";
+  deploymentGroupResults.value = [];
+}
+
+function removeWorkflowSource(
+  id: string,
+  target: { userIds: string[]; groupIds: string[] },
+  labels: Ref<Record<string, { label: string }>>,
+) {
+  target.userIds = target.userIds.filter((value) => value !== id);
+  target.groupIds = target.groupIds.filter((value) => value !== id);
+  const { [id]: _removed, ...remaining } = labels.value;
+  labels.value = remaining;
+}
+
+function removeUatUser(id: string) {
+  removeWorkflowSource(id, settings.defaultUatSources, selectedUatUsers);
+}
+
+function removeUatGroup(id: string) {
+  removeWorkflowSource(id, settings.defaultUatSources, selectedUatGroups);
+}
+
+function removeDeploymentUser(id: string) {
+  removeWorkflowSource(
+    id,
+    settings.defaultDeploymentSources,
+    selectedDeploymentUsers,
+  );
+}
+
+function removeDeploymentGroup(id: string) {
+  removeWorkflowSource(
+    id,
+    settings.defaultDeploymentSources,
+    selectedDeploymentGroups,
+  );
 }
 
 onMounted(loadSettings);

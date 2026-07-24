@@ -4,7 +4,7 @@
       role="log"
       aria-live="polite"
       aria-atomic="false"
-      class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 w-80"
+      class="fixed right-5 top-5 z-50 flex w-80 flex-col gap-2"
     >
       <TransitionGroup name="toast">
         <div
