@@ -85,6 +85,11 @@ public class TenantSettingsController {
                 TenantAdminSettingsResponse.AutoWatcherDefaults autoWatcherDefaults = new TenantAdminSettingsResponse.AutoWatcherDefaults(
                                 settings.autoWatcherDefaults().userIds(),
                                 settings.autoWatcherDefaults().groupIds());
+                TenantAdminSettingsResponse.WorkflowSources defaultUatSources = new TenantAdminSettingsResponse.WorkflowSources(
+                                settings.defaultUatSources().userIds(), settings.defaultUatSources().groupIds());
+                TenantAdminSettingsResponse.WorkflowSources defaultDeploymentSources = new TenantAdminSettingsResponse.WorkflowSources(
+                                settings.defaultDeploymentSources().userIds(),
+                                settings.defaultDeploymentSources().groupIds());
 
                 TenantAdminSettingsResponse.AuditDefaults auditDefaults = new TenantAdminSettingsResponse.AuditDefaults(
                                 settings.auditDefaults().exportLinkExpiryHours());
@@ -99,6 +104,8 @@ public class TenantSettingsController {
                                 slaDefaults,
                                 autoApproverDefaults,
                                 autoWatcherDefaults,
+                                defaultUatSources,
+                                defaultDeploymentSources,
                                 auditDefaults,
                                 sampleDataImported);
         }
@@ -184,6 +191,20 @@ public class TenantSettingsController {
                                 new TenantSettingsPort.AutoWatcherDefaults(
                                                 autoWatcherUserIds,
                                                 autoWatcherGroupIds));
+                Map<String, Object> defaultUatSources = optionalObject(body, "defaultUatSources");
+                tenantSettingsPort.updateDefaultUatSources(tenantSlug,
+                                new TenantSettingsPort.WorkflowSources(
+                                                parseUuidList(readStringList(defaultUatSources, USER_IDS_FIELD),
+                                                                USER_IDS_FIELD),
+                                                parseUuidList(readStringList(defaultUatSources, GROUP_IDS_FIELD),
+                                                                GROUP_IDS_FIELD)));
+                Map<String, Object> defaultDeploymentSources = optionalObject(body, "defaultDeploymentSources");
+                tenantSettingsPort.updateDefaultDeploymentSources(tenantSlug,
+                                new TenantSettingsPort.WorkflowSources(
+                                                parseUuidList(readStringList(defaultDeploymentSources, USER_IDS_FIELD),
+                                                                USER_IDS_FIELD),
+                                                parseUuidList(readStringList(defaultDeploymentSources, GROUP_IDS_FIELD),
+                                                                GROUP_IDS_FIELD)));
                 tenantSettingsPort.updateAuditDefaults(
                                 tenantSlug,
                                 new TenantSettingsPort.AuditDefaults(exportLinkExpiryHours));

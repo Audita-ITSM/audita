@@ -24,15 +24,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Service
 @Transactional
 public class CommentService {
-
-    private static final Pattern EMAIL_MENTION_PATTERN = Pattern
-            .compile("@([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})");
 
     private final ChangeRequestRepository changeRequestRepository;
     private final CommentRepository commentRepository;

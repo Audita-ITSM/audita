@@ -21,6 +21,10 @@ public interface TenantSettingsPort {
 
         void updateAutoWatcherDefaults(String tenantSlug, AutoWatcherDefaults autoWatcherDefaults);
 
+        void updateDefaultUatSources(String tenantSlug, WorkflowSources sources);
+
+        void updateDefaultDeploymentSources(String tenantSlug, WorkflowSources sources);
+
         record TenantProfile(
                         String name,
                         String slug,
@@ -60,6 +64,11 @@ public interface TenantSettingsPort {
                         List<UUID> groupIds) {
         }
 
+        record WorkflowSources(
+                        List<UUID> userIds,
+                        List<UUID> groupIds) {
+        }
+
         record AuditDefaults(
                         int exportLinkExpiryHours) {
         }
@@ -70,6 +79,8 @@ public interface TenantSettingsPort {
                         SlaDefaults slaDefaults,
                         AutoApproverDefaults autoApproverDefaults,
                         AutoWatcherDefaults autoWatcherDefaults,
+                        WorkflowSources defaultUatSources,
+                        WorkflowSources defaultDeploymentSources,
                         AuditDefaults auditDefaults) {
         }
 }

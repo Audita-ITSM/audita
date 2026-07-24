@@ -31,6 +31,7 @@ import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
 import io.audita.infrastructure.persistence.repository.GroupRepository;
 import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
 import io.audita.infrastructure.persistence.repository.OrgSettingRepository;
+import io.audita.infrastructure.persistence.repository.RequestUatRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import io.audita.infrastructure.security.HtmlSanitizer;
 import io.audita.infrastructure.tenant.RequestContext;
@@ -92,6 +93,7 @@ public class ChangeRequestService {
     private final UserRepository userRepository;
     private final OrgSettingRepository orgSettingRepository;
     private final RequestDeploymentService deploymentService;
+    private final RequestUatRepository requestUatRepository;
     private final AuditLogService auditLogService;
     private final HtmlSanitizer htmlSanitizer;
     private final NotificationService notificationService;
@@ -119,6 +121,7 @@ public class ChangeRequestService {
             UserRepository userRepository,
             OrgSettingRepository orgSettingRepository,
             RequestDeploymentService deploymentService,
+            RequestUatRepository requestUatRepository,
             AuditLogService auditLogService,
             HtmlSanitizer htmlSanitizer,
             NotificationService notificationService,
@@ -135,6 +138,7 @@ public class ChangeRequestService {
         this.userRepository = userRepository;
         this.orgSettingRepository = orgSettingRepository;
         this.deploymentService = deploymentService;
+        this.requestUatRepository = requestUatRepository;
         this.auditLogService = auditLogService;
         this.htmlSanitizer = htmlSanitizer;
         this.notificationService = notificationService;
@@ -325,6 +329,12 @@ public class ChangeRequestService {
             if (!deploymentService.isDeploymentDone(requestId)) {
                 throw new InvalidStateTransitionException(
                         "Deployment must be fully approved before the request can be completed.");
+            }
+            if (requestUatRepository.findByRequestId(requestId)
+                    .map(uat -> !"PASSED".equals(uat.getStatus()))
+                    .orElse(true)) {
+                throw new InvalidStateTransitionException(
+                        "QA must be signed off and passed before the request can be completed.");
             }
         }
 
