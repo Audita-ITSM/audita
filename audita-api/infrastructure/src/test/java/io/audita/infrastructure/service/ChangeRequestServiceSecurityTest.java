@@ -148,6 +148,8 @@ class ChangeRequestServiceSecurityTest {
                                 ApprovalType.LINEAR,
                                 OffsetDateTime.now().plusHours(2),
                                 OffsetDateTime.now().plusHours(3),
+                                true,
+                                true,
                                 List.of("db"),
                                 requesterId,
                                 "REQUESTER",

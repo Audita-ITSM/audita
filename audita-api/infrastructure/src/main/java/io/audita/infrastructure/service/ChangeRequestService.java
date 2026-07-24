@@ -149,8 +149,8 @@ public class ChangeRequestService {
         ChangeRequestEntity changeRequest = new ChangeRequestEntity();
         changeRequest.setTitle(request.title());
         changeRequest.setDescription(sanitizeRichText(request.description()));
-        changeRequest.setPriority(request.priority());
-        changeRequest.setRiskLevel(request.riskLevel());
+        changeRequest.setPriority(request.priority() != null ? request.priority() : Priority.LOW);
+        changeRequest.setRiskLevel(request.riskLevel() != null ? request.riskLevel() : RiskLevel.LOW);
         changeRequest.setCategory(request.category());
         changeRequest.setApprovalType(
                 request.approvalType() != null ? request.approvalType() : ApprovalType.NON_LINEAR);
@@ -208,10 +208,10 @@ public class ChangeRequestService {
             }
             current.setApprovalType(request.approvalType());
         }
-        if (request.scheduledStart() != null) {
+        if (request.scheduledStartProvided()) {
             current.setScheduledStart(request.scheduledStart());
         }
-        if (request.scheduledEnd() != null) {
+        if (request.scheduledEndProvided()) {
             current.setScheduledEnd(request.scheduledEnd());
         }
         if (request.affectedSystems() != null) {
@@ -273,14 +273,22 @@ public class ChangeRequestService {
     }
 
     public void cancel(UUID id, UUID actorUserId, String actorRole) {
+        cancel(id, actorUserId, actorRole, null);
+    }
+
+    public void cancel(UUID id, UUID actorUserId, String actorRole, String comment) {
         log.info("CR cancel: id={}, actor={}", id, actorUserId);
         ChangeRequestEntity changeRequest = getById(id);
         assertCanMutate(changeRequest, actorUserId, actorRole);
         assertNotCompleted(changeRequest);
         changeRequest.cancel();
         ChangeRequestEntity cancelled = changeRequestRepository.save(changeRequest);
-        logActivity(cancelled, cancelled.getCreatedBy(), "CR_CANCELLED",
-                Map.of(PAYLOAD_STATUS, cancelled.getStatus().name()));
+        Map<String, Object> cancellationPayload = new HashMap<>();
+        cancellationPayload.put(PAYLOAD_STATUS, cancelled.getStatus().name());
+        if (comment != null && !comment.isBlank()) {
+            cancellationPayload.put("comment", comment.trim());
+        }
+        logActivity(cancelled, cancelled.getCreatedBy(), "CR_CANCELLED", cancellationPayload);
         auditLogService.log("CR_CANCELLED", ENTITY_CHANGE_REQUEST, cancelled.getId(),
                 actorUserId, cancelled.getCreatedBy() != null ? cancelled.getCreatedBy().getEmail() : null,
                 Map.of(PAYLOAD_STATUS, "CANCELLED"), RequestContext.getCurrentIp());
@@ -807,6 +815,10 @@ public class ChangeRequestService {
     }
 
     public ChangeRequestEntity approve(UUID changeRequestId, UUID actorUserId) {
+        return approve(changeRequestId, actorUserId, null);
+    }
+
+    public ChangeRequestEntity approve(UUID changeRequestId, UUID actorUserId, String comment) {
         log.info("CR approve: id={}, approver={}", changeRequestId, actorUserId);
         ChangeRequestEntity changeRequest = getById(changeRequestId);
         ensurePendingApproval(changeRequest);
@@ -825,13 +837,18 @@ public class ChangeRequestService {
             }
         }
 
-        approver.approve();
+        approver.approve(comment);
         changeRequest.markApprovalLocked();
         changeRequest.evaluateApprovalClosure();
         crApproverRepository.save(approver);
         ChangeRequestEntity updated = changeRequestRepository.save(changeRequest);
-        logActivity(updated, actor, "CR_APPROVED",
-                Map.of(PAYLOAD_APPROVER_ID, approver.getId().toString(), PAYLOAD_STATUS, updated.getStatus().name()));
+        Map<String, Object> approvalPayload = new HashMap<>();
+        approvalPayload.put(PAYLOAD_APPROVER_ID, approver.getId().toString());
+        approvalPayload.put(PAYLOAD_STATUS, updated.getStatus().name());
+        if (comment != null && !comment.isBlank()) {
+            approvalPayload.put("comment", comment.trim());
+        }
+        logActivity(updated, actor, "CR_APPROVED", approvalPayload);
         auditLogService.log("CR_APPROVED", ENTITY_CHANGE_REQUEST, updated.getId(),
                 actorUserId, actor.getEmail(),
                 Map.of(PAYLOAD_APPROVER_ID, approver.getId().toString(), PAYLOAD_STATUS, updated.getStatus().name()),
@@ -873,12 +890,16 @@ public class ChangeRequestService {
         changeRequest.evaluateApprovalClosure();
         crApproverRepository.save(approver);
         ChangeRequestEntity updated = changeRequestRepository.save(changeRequest);
-        logActivity(updated, actor, "CR_REJECTED", Map.of(PAYLOAD_APPROVER_ID, approver.getId().toString(), "reason",
-                reason, PAYLOAD_STATUS, updated.getStatus().name()));
+        Map<String, Object> rejectionPayload = new HashMap<>();
+        rejectionPayload.put(PAYLOAD_APPROVER_ID, approver.getId().toString());
+        rejectionPayload.put(PAYLOAD_STATUS, updated.getStatus().name());
+        if (reason != null && !reason.isBlank()) {
+            rejectionPayload.put("reason", reason.trim());
+        }
+        logActivity(updated, actor, "CR_REJECTED", rejectionPayload);
         auditLogService.log("CR_REJECTED", ENTITY_CHANGE_REQUEST, updated.getId(),
                 actorUserId, actor.getEmail(),
-                Map.of(PAYLOAD_APPROVER_ID, approver.getId().toString(), PAYLOAD_STATUS, updated.getStatus().name(),
-                        "reason", reason),
+                rejectionPayload,
                 RequestContext.getCurrentIp());
         if (updated.getCreatedBy() != null) {
             notificationService.createAndPush(updated.getCreatedBy().getId(), "APPROVAL_DECIDED",
@@ -1107,6 +1128,8 @@ public class ChangeRequestService {
             ApprovalType approvalType,
             OffsetDateTime scheduledStart,
             OffsetDateTime scheduledEnd,
+            boolean scheduledStartProvided,
+            boolean scheduledEndProvided,
             List<String> affectedSystems,
             UUID actorUserId,
             String actorRole,

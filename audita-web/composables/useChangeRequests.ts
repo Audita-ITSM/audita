@@ -115,20 +115,24 @@ export function useChangeRequests() {
     });
   }
 
-  async function cancel(id: string): Promise<void> {
-    await api(`/api/v1/change-requests/${id}/cancel`, { method: "POST" });
-  }
-
-  async function approve(id: string): Promise<ChangeRequest> {
-    return api<ChangeRequest>(`/api/v1/change-requests/${id}/approve`, {
+  async function cancel(id: string, comment?: string): Promise<void> {
+    await api(`/api/v1/change-requests/${id}/cancel`, {
       method: "POST",
+      body: comment ? { comment } : undefined,
     });
   }
 
-  async function reject(id: string, reason: string): Promise<ChangeRequest> {
+  async function approve(id: string, comment?: string): Promise<ChangeRequest> {
+    return api<ChangeRequest>(`/api/v1/change-requests/${id}/approve`, {
+      method: "POST",
+      body: comment ? { comment } : undefined,
+    });
+  }
+
+  async function reject(id: string, reason?: string): Promise<ChangeRequest> {
     return api<ChangeRequest>(`/api/v1/change-requests/${id}/reject`, {
       method: "POST",
-      body: { reason },
+      body: reason ? { reason } : {},
     });
   }
 

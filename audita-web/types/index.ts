@@ -95,6 +95,7 @@ export interface CrApprover {
   position: number;
   status: ApproverStatus;
   rejectionReason: string | null;
+  decisionComment?: string | null;
   decidedAt: string | null;
   isAdHoc: boolean;
 }
