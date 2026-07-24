@@ -132,6 +132,7 @@ describe("CrUatPanel watcher UI", () => {
     const wrapper = mount(CrUatPanel, {
       props: {
         requestId: "cr-1",
+        requestStatus: "APPROVED",
         approvalStatus: "APPROVED",
         workflowMode: "DELIVERY_PIPELINE",
       },

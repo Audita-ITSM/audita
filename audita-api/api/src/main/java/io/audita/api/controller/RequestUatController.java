@@ -188,6 +188,17 @@ public class RequestUatController {
                 requestUatService.approveUat(uat.getId(), principal.userId());
         }
 
+        @PostMapping("/sign-off")
+        @PreAuthorize("@authz.hasPermission(authentication, 'uat.signoff')")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        public void signOff(
+                        @PathVariable UUID requestId,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                RequestUatEntity uat = requestUatService.getByRequestId(requestId)
+                                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "UAT not found"));
+                requestUatService.signOffUat(uat.getId(), principal.userId(), principal.role());
+        }
+
         @PostMapping("/reject")
         @PreAuthorize("@authz.hasPermission(authentication, 'uat.signoff')")
         @ResponseStatus(HttpStatus.NO_CONTENT)

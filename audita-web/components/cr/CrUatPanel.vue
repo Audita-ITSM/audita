@@ -3,8 +3,8 @@
     <div v-if="!isUatAvailable" class="text-center py-8 text-sm text-muted">
       <p class="font-medium">UAT is not available for this request.</p>
       <p class="mt-1">
-        UAT requires the request to be approved and using the Delivery Pipeline
-        workflow.
+        UAT is available after the request is submitted in Delivery Pipeline
+        mode.
       </p>
     </div>
 
@@ -21,7 +21,7 @@
         class="btn-primary btn-md"
         @click="showCreateForm = true"
       >
-        Initiate UAT
+        Start QA
       </button>
     </div>
 
@@ -39,7 +39,7 @@
           v-model="formTitle"
           class="input mt-1"
           maxlength="255"
-        >
+        />
       </div>
       <div>
         <p class="field-label">Details</p>
@@ -62,7 +62,7 @@
           :disabled="!formTitle.trim() || isSaving"
           @click="saveUat"
         >
-          {{ isSaving ? "Saving…" : uat ? "Update UAT" : "Create UAT" }}
+          {{ isSaving ? "Saving…" : uat ? "Update QA" : "Start QA" }}
         </button>
         <button class="btn-ghost btn-md" @click="cancelForm">Cancel</button>
       </div>
@@ -131,7 +131,7 @@
             class="input w-full"
             placeholder="Search users by name or email…"
             @input="onApproverSearch"
-          >
+          />
           <div
             class="max-h-48 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)] divide-y divide-border/60 dark:divide-[var(--c-border)]/60"
           >
@@ -145,7 +145,7 @@
                 class="h-4 w-4 accent-primary shrink-0"
                 :checked="!!pendingApproverIds[candidate.id]"
                 @change="toggleApproverCandidate(candidate, $event)"
-              >
+              />
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
                 <p class="text-xs text-muted">
@@ -246,7 +246,7 @@
             v-model="watcherSearchQuery"
             class="input w-full"
             placeholder="Search users by name or email…"
-          >
+          />
           <div
             class="max-h-48 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)] divide-y divide-border/60 dark:divide-[var(--c-border)]/60"
           >
@@ -260,7 +260,7 @@
                 class="h-4 w-4 accent-primary shrink-0"
                 :checked="!!pendingWatcherIds[candidate.id]"
                 @change="toggleWatcherCandidate(candidate, $event)"
-              >
+              />
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
                 <p class="text-xs text-muted">
@@ -326,13 +326,18 @@
         </div>
       </div>
 
-      <div v-if="!uat.readOnly && canManage" class="flex flex-wrap gap-2">
+      <div v-if="canStartDeploy" class="flex flex-wrap gap-2">
         <button
           class="btn-primary btn-md"
-          :disabled="isPromoting"
+          :disabled="isPromoting || uat.status !== 'PASSED'"
+          :title="
+            uat.status !== 'PASSED'
+              ? 'QA must be signed off before deployment can start.'
+              : undefined
+          "
           @click="showPromoteConfirm = true"
         >
-          {{ isPromoting ? "Promoting…" : "Promote to Deployment" }}
+          {{ isPromoting ? "Starting…" : "Start Deploy" }}
         </button>
       </div>
 
@@ -367,7 +372,7 @@
             class="input flex-1"
             placeholder="Reason for rejection"
             @keydown.enter="doReject"
-          >
+          />
           <button
             class="btn-danger btn-md"
             :disabled="!rejectionReason.trim()"
@@ -413,9 +418,7 @@
             class="text-xs px-2 py-1 rounded-md bg-success/15 text-success font-medium"
             >Signed Off ✓</span
           >
-          <span class="text-xs text-muted"
-            >Requester has acknowledged the UAT results.</span
-          >
+          <span class="text-xs text-muted">QA has been signed off.</span>
         </div>
       </div>
 
@@ -501,6 +504,7 @@ import { buildMentionExtension } from "~/composables/useMentions";
 
 const props = defineProps<{
   requestId: string;
+  requestStatus: string;
   approvalStatus: string | null;
   workflowMode: string | null;
 }>();
@@ -524,6 +528,7 @@ const {
   listUatComments,
   postUatComment,
   approveUat,
+  signOffUat,
   rejectUat,
   listUatWatchers,
   addUatWatchers,
@@ -577,8 +582,8 @@ const commentEditor = useEditor({
 
 const isUatAvailable = computed(
   () =>
-    props.approvalStatus === "APPROVED" &&
-    props.workflowMode === "DELIVERY_PIPELINE",
+    props.workflowMode === "DELIVERY_PIPELINE" &&
+    props.requestStatus !== "DRAFT",
 );
 
 const canCreateUat = computed(() => {
@@ -605,6 +610,18 @@ const canRequesterSignOff = computed(() => {
   if (auth.role === "Auditor") return false;
   if (uat.value.requesterSignedOff) return false;
   return uat.value.createdBy === auth.userId;
+});
+
+const canStartDeploy = computed(() => {
+  if (!uat.value || uat.value.readOnly) return false;
+  if (auth.isAdmin || auth.isSuperAdmin) return true;
+  if (uat.value.createdBy === auth.userId) return true;
+  if (
+    uat.value.approvers?.some((approver) => approver.userId === auth.userId)
+  ) {
+    return true;
+  }
+  return watchers.value.some((watcher) => watcher.userId === auth.userId);
 });
 
 const statusClass = computed(() => {
@@ -802,7 +819,7 @@ async function demoteApproverAction(approverId: string) {
 async function doApprove() {
   isApproving.value = true;
   try {
-    await approveUat(props.requestId);
+    await signOffUat(props.requestId);
     await loadUat();
     emit("updated");
   } catch (err: unknown) {

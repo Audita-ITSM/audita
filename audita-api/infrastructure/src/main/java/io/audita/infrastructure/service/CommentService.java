@@ -10,6 +10,7 @@ import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
 import io.audita.infrastructure.persistence.repository.CommentMentionRepository;
 import io.audita.infrastructure.persistence.repository.CommentRepository;
+import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -35,10 +37,10 @@ public class CommentService {
     private final ChangeRequestRepository changeRequestRepository;
     private final CommentRepository commentRepository;
     private final CommentMentionRepository commentMentionRepository;
+    private final CrWatcherRepository crWatcherRepository;
     private final UserRepository userRepository;
     private final ActivityStreamRepository activityStreamRepository;
     private final NotificationService notificationService;
-    private final EmailService emailService;
     private final MentionNotifier mentionNotifier;
     private final MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
     private final PolicyFactory htmlPolicy = Sanitizers.FORMATTING
@@ -53,19 +55,19 @@ public class CommentService {
     public CommentService(ChangeRequestRepository changeRequestRepository,
             CommentRepository commentRepository,
             CommentMentionRepository commentMentionRepository,
+            CrWatcherRepository crWatcherRepository,
             UserRepository userRepository,
             ActivityStreamRepository activityStreamRepository,
             NotificationService notificationService,
-            EmailService emailService,
             MentionNotifier mentionNotifier,
             MentionWatcherEnrollmentService mentionWatcherEnrollmentService) {
         this.changeRequestRepository = changeRequestRepository;
         this.commentRepository = commentRepository;
         this.commentMentionRepository = commentMentionRepository;
+        this.crWatcherRepository = crWatcherRepository;
         this.userRepository = userRepository;
         this.activityStreamRepository = activityStreamRepository;
         this.notificationService = notificationService;
-        this.emailService = emailService;
         this.mentionNotifier = mentionNotifier;
         this.mentionWatcherEnrollmentService = mentionWatcherEnrollmentService;
     }
@@ -95,6 +97,7 @@ public class CommentService {
                 mentionedUsers);
         String sanitisedBody = htmlPolicy.sanitize(rawBody.trim());
         CommentEntity comment = commentRepository.save(new CommentEntity(changeRequest, author, sanitisedBody));
+        notifyParticipantsInApp(changeRequest, authorId, mentionedUsers);
         for (UserEntity user : mentionedUsers) {
             commentMentionRepository.save(new CommentMentionEntity(comment, user));
         }
@@ -110,6 +113,30 @@ public class CommentService {
 
         initializeAuthor(comment);
         return comment;
+    }
+
+    private void notifyParticipantsInApp(ChangeRequestEntity changeRequest, UUID authorId,
+            Set<UserEntity> mentionedUsers) {
+        Set<UUID> mentionedIds = mentionedUsers.stream()
+                .map(UserEntity::getId)
+                .collect(Collectors.toSet());
+        Set<UUID> recipientIds = new HashSet<>();
+        changeRequest.getApprovers().stream()
+                .map(approver -> approver.getUser().getId())
+                .forEach(recipientIds::add);
+        crWatcherRepository.findByChangeRequestId(changeRequest.getId()).stream()
+                .map(watcher -> watcher.getUser().getId())
+                .forEach(recipientIds::add);
+        recipientIds.remove(authorId);
+        recipientIds.removeAll(mentionedIds);
+        for (UUID recipientId : recipientIds) {
+            notificationService.createAndPush(
+                    recipientId,
+                    "COMMENT_ADDED",
+                    "New comment on: " + changeRequest.getTitle(),
+                    "A participant added a comment.",
+                    "/change-requests/" + changeRequest.getId());
+        }
     }
 
     private void initializeAuthor(CommentEntity comment) {
@@ -132,17 +159,4 @@ public class CommentService {
                 .orElseThrow(() -> new DomainNotPermittedException("NOT_FOUND", "Change request not found."));
     }
 
-    private Set<UserEntity> resolveMentionedUsers(String body, UUID authorId) {
-        String plainText = body.replaceAll("<[^>]+>", " ");
-        Matcher matcher = EMAIL_MENTION_PATTERN.matcher(plainText);
-        Set<UserEntity> users = new HashSet<>();
-
-        while (matcher.find()) {
-            String email = matcher.group(1).toLowerCase();
-            userRepository.findByEmailIgnoreCase(email)
-                    .filter(user -> !user.getId().equals(authorId))
-                    .ifPresent(users::add);
-        }
-        return users;
-    }
 }

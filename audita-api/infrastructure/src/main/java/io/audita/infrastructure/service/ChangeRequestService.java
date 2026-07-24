@@ -709,9 +709,9 @@ public class ChangeRequestService {
         if (!approver.getChangeRequest().getId().equals(changeRequestId)) {
             throw new DomainNotPermittedException(ERROR_NOT_FOUND, "Approver not found on this change request.");
         }
-        if (approver.getStatus() != ApproverStatus.PENDING) {
+        if (approver.getStatus() != ApproverStatus.PENDING && approver.getStatus() != ApproverStatus.REJECTED) {
             throw new InvalidStateTransitionException("APPROVER_DECISION_LOCKED",
-                    "Approvers who already voted cannot be removed.");
+                    "Only a pending or rejected approver can be removed.");
         }
         if (changeRequest.getApprovers().size() == 1) {
             throw new InvalidStateTransitionException("LAST_APPROVER_LOCKED",

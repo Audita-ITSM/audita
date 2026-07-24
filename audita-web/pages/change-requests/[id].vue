@@ -948,6 +948,7 @@
     <section v-else-if="tab === 'uat'" class="card p-5">
       <CrUatPanel
         :request-id="id"
+        :request-status="changeRequest.status"
         :approval-status="changeRequest.approvalStatus"
         :workflow-mode="changeRequest.workflowMode"
         @updated="onUatUpdated"

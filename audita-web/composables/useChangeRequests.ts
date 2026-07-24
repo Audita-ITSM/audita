@@ -346,6 +346,12 @@ export function useChangeRequests() {
     });
   }
 
+  async function signOffUat(requestId: string): Promise<void> {
+    await api(`/api/v1/change-requests/${requestId}/uat/sign-off`, {
+      method: "POST",
+    });
+  }
+
   async function rejectUat(requestId: string, reason: string): Promise<void> {
     await api(`/api/v1/change-requests/${requestId}/uat/reject`, {
       method: "POST",
@@ -531,6 +537,7 @@ export function useChangeRequests() {
     addUatApprover,
     listUatApprovers,
     approveUat,
+    signOffUat,
     rejectUat,
     promoteUat,
     markComplete,
