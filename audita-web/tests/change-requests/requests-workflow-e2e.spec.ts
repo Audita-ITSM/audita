@@ -26,7 +26,6 @@ function buildCr(overrides: Partial<ChangeRequest> = {}): ChangeRequest {
     description: null,
     priority: "LOW",
     riskLevel: "LOW",
-    category: null,
     status: "DRAFT",
     approvalType: "LINEAR",
     approvalStatus: "PENDING",
@@ -72,12 +71,21 @@ describe("Label rename — 'Requests' not 'Change Requests'", () => {
 
 describe("Compatibility-mode URLs remain unchanged", () => {
   it("list endpoint uses /api/v1/change-requests", async () => {
-    mockApi.mockResolvedValueOnce({ content: [], totalElements: 0, totalPages: 0, size: 20, number: 0 });
+    mockApi.mockResolvedValueOnce({
+      content: [],
+      totalElements: 0,
+      totalPages: 0,
+      size: 20,
+      number: 0,
+    });
 
     const { list } = useChangeRequests();
     await list();
 
-    expect(mockApi).toHaveBeenCalledWith("/api/v1/change-requests", expect.anything());
+    expect(mockApi).toHaveBeenCalledWith(
+      "/api/v1/change-requests",
+      expect.anything(),
+    );
   });
 
   it("get endpoint uses /api/v1/change-requests/{id}", async () => {
@@ -95,7 +103,10 @@ describe("Compatibility-mode URLs remain unchanged", () => {
     const { create } = useChangeRequests();
     await create({ title: "Test" });
 
-    expect(mockApi).toHaveBeenCalledWith("/api/v1/change-requests", expect.objectContaining({ method: "POST" }));
+    expect(mockApi).toHaveBeenCalledWith(
+      "/api/v1/change-requests",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 
   it("update endpoint uses PATCH /api/v1/change-requests/{id}", async () => {
@@ -104,7 +115,10 @@ describe("Compatibility-mode URLs remain unchanged", () => {
     const { update } = useChangeRequests();
     await update("cr-1", { title: "Updated" });
 
-    expect(mockApi).toHaveBeenCalledWith("/api/v1/change-requests/cr-1", expect.objectContaining({ method: "PATCH" }));
+    expect(mockApi).toHaveBeenCalledWith(
+      "/api/v1/change-requests/cr-1",
+      expect.objectContaining({ method: "PATCH" }),
+    );
   });
 });
 
@@ -368,7 +382,10 @@ describe("displayId rendering with fallback", () => {
   });
 
   it("falls back to CHG- prefix when displayId is null", () => {
-    const cr = buildCr({ displayId: null, id: "abcd1234-5678-90ab-cdef-1234567890ab" });
+    const cr = buildCr({
+      displayId: null,
+      id: "abcd1234-5678-90ab-cdef-1234567890ab",
+    });
     const shown = cr.displayId || `CHG-${cr.id.slice(0, 8).toUpperCase()}`;
     expect(shown).toBe("CHG-ABCD1234");
   });
@@ -376,7 +393,10 @@ describe("displayId rendering with fallback", () => {
 
 describe("Dual status columns", () => {
   it("ChangeRequest has both approvalStatus and completionStatus", () => {
-    const cr = buildCr({ approvalStatus: "APPROVED", completionStatus: "IN_PROGRESS" });
+    const cr = buildCr({
+      approvalStatus: "APPROVED",
+      completionStatus: "IN_PROGRESS",
+    });
     expect(cr.approvalStatus).toBeDefined();
     expect(cr.completionStatus).toBeDefined();
     expect(cr.approvalStatus).toBe("APPROVED");
@@ -384,7 +404,10 @@ describe("Dual status columns", () => {
   });
 
   it("approval and completion can diverge", () => {
-    const cr = buildCr({ approvalStatus: "APPROVED", completionStatus: "COMPLETED" });
+    const cr = buildCr({
+      approvalStatus: "APPROVED",
+      completionStatus: "COMPLETED",
+    });
     expect(cr.approvalStatus).toBe("APPROVED");
     expect(cr.completionStatus).toBe("COMPLETED");
   });
@@ -403,9 +426,12 @@ describe("markComplete composable method", () => {
     const { markComplete } = useChangeRequests();
     const result = await markComplete("cr-1");
 
-    expect(mockApi).toHaveBeenCalledWith("/api/v1/change-requests/cr-1/complete", {
-      method: "POST",
-    });
+    expect(mockApi).toHaveBeenCalledWith(
+      "/api/v1/change-requests/cr-1/complete",
+      {
+        method: "POST",
+      },
+    );
     expect(result.completionStatus).toBe("COMPLETED");
   });
 });

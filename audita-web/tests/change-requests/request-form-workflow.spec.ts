@@ -20,8 +20,20 @@ beforeEach(() => {
 describe("listActiveDepartments", () => {
   it("calls GET /api/v1/settings/departments/active", async () => {
     const departments: Department[] = [
-      { id: "d1", name: "Engineering", code: "ENG", isActive: true, displayOrder: 1 },
-      { id: "d2", name: "Operations", code: "OPS", isActive: true, displayOrder: 2 },
+      {
+        id: "d1",
+        name: "Engineering",
+        code: "ENG",
+        isActive: true,
+        displayOrder: 1,
+      },
+      {
+        id: "d2",
+        name: "Operations",
+        code: "OPS",
+        isActive: true,
+        displayOrder: 2,
+      },
     ];
     mockApi.mockResolvedValueOnce(departments);
 
@@ -105,7 +117,6 @@ describe("ChangeRequest workflow fields", () => {
       description: null,
       priority: "LOW",
       riskLevel: "LOW",
-      category: null,
       status: "DRAFT",
       approvalType: "LINEAR",
       approvalStatus: "PENDING",
@@ -144,7 +155,6 @@ describe("ChangeRequest workflow fields", () => {
       description: null,
       priority: "LOW",
       riskLevel: "LOW",
-      category: null,
       status: "DRAFT",
       approvalType: "LINEAR",
       approvalStatus: null,

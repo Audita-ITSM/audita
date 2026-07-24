@@ -78,7 +78,6 @@ export function useChangeRequests() {
   async function list(params?: {
     status?: string;
     priority?: string;
-    category?: string;
     page?: number;
     size?: number;
     sort?: string;

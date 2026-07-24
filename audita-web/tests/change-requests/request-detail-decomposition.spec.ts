@@ -37,7 +37,6 @@ function buildCr(overrides: Partial<ChangeRequest> = {}): ChangeRequest {
     description: "<p>Hello</p>",
     priority: "MEDIUM",
     riskLevel: "HIGH",
-    category: "Infrastructure",
     status: "APPROVED",
     approvalType: "LINEAR",
     approvalStatus: "APPROVED",

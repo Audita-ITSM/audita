@@ -46,7 +46,6 @@ export interface ChangeRequest {
   description: string | null;
   priority: Priority;
   riskLevel: RiskLevel;
-  category: string | null;
   status: CRStatus;
   approvalType: ApprovalType;
   approvalStatus: string | null;
