@@ -9,7 +9,7 @@
       class="text-sm text-muted py-8 text-center"
       data-testid="no-deployment"
     >
-      Deployment will appear when UAT is promoted
+      Deployment becomes available after QA sign-off.
     </div>
 
     <template v-else>
@@ -19,7 +19,7 @@
           class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
           :class="statusClasses"
         >
-          {{ deployment.status }}
+          {{ formatEnumLabel(deployment.status) }}
         </span>
       </div>
 
@@ -72,7 +72,7 @@
             v-model="assigneeSearchQuery"
             class="input w-full"
             placeholder="Search users by name or email…"
-          >
+          />
           <div
             class="max-h-48 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)] divide-y divide-border/60 dark:divide-[var(--c-border)]/60"
           >
@@ -87,7 +87,7 @@
                 class="h-4 w-4 accent-primary shrink-0"
                 :checked="selectedAssigneeId === candidate.id"
                 @change="selectedAssigneeId = candidate.id"
-              >
+              />
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
                 <p class="text-xs text-muted">
@@ -135,7 +135,7 @@
           :disabled="isCompleting"
           @click="handleComplete"
         >
-          {{ isCompleting ? "Completing…" : "Mark Deployment Completed" }}
+          {{ isCompleting ? "Completing…" : "Complete Deployment" }}
         </button>
       </div>
 
