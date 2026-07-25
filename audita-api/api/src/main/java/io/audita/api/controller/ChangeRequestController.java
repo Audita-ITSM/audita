@@ -380,7 +380,7 @@ public class ChangeRequestController {
         }
 
         @PostMapping(value = "/{id}/attachments", consumes = "multipart/form-data")
-        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
         public ResponseEntity<AttachmentResponse> uploadAttachment(
                         @PathVariable UUID id,
                         @RequestPart("file") MultipartFile file,

@@ -52,6 +52,8 @@ public class RequestUatService {
         private static final String ENTITY_UAT = "request_uat";
         private static final String WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY = "workflow.default_watcher_user_ids";
         private static final String WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY = "workflow.default_watcher_group_ids";
+        private static final String WORKFLOW_DEFAULT_UAT_USER_IDS_KEY = "workflow.default_uat_user_ids";
+        private static final String WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY = "workflow.default_uat_group_ids";
 
         private final ChangeRequestRepository changeRequestRepository;
         private final RequestUatRepository requestUatRepository;
@@ -130,8 +132,11 @@ public class RequestUatService {
                 uat.setTitle(title);
                 uat.setDetails(details);
                 uat.setCreatedBy(actorUserId);
+                uat.setStartedBy(actorUserId);
+                uat.setStartedAt(java.time.OffsetDateTime.now());
 
                 RequestUatEntity saved = requestUatRepository.save(uat);
+                ensureDefaultApprovers(saved, cr);
                 ensureDefaultWatchers(saved, cr);
                 auditLogService.log("UAT_CREATED", ENTITY_UAT, saved.getId(),
                                 actorUserId, resolveActorEmail(actorUserId),
@@ -469,6 +474,41 @@ public class RequestUatService {
                 logActivity(cr, actor, "UAT_WATCHERS_AUTO_ADDED", Map.of("count", additions.size()));
         }
 
+        private void ensureDefaultApprovers(RequestUatEntity uat, ChangeRequestEntity cr) {
+                List<UUID> configuredUserIds = resolveUuidListSetting(WORKFLOW_DEFAULT_UAT_USER_IDS_KEY);
+                List<UUID> configuredGroupIds = resolveUuidListSetting(WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY);
+                List<UserEntity> requestedUsers = resolveActiveWatcherUsers(configuredUserIds, configuredGroupIds);
+                if (requestedUsers.isEmpty())
+                        return;
+
+                Set<UUID> existingApproverIds = requestUatApproverRepository
+                                .findByUatIdOrderByPositionAsc(uat.getId()).stream()
+                                .map(RequestUatApproverEntity::getUserId)
+                                .collect(Collectors.toSet());
+                Set<UUID> existingWatcherIds = requestUatWatcherRepository.findByUatId(uat.getId()).stream()
+                                .map(watcher -> watcher.getUser().getId())
+                                .collect(Collectors.toSet());
+                int nextPosition = existingApproverIds.size() + 1;
+                List<RequestUatApproverEntity> additions = new ArrayList<>();
+                for (UserEntity user : requestedUsers) {
+                        UUID userId = user.getId();
+                        if (existingApproverIds.contains(userId) || existingWatcherIds.contains(userId)
+                                        || isAuditor(user)) {
+                                continue;
+                        }
+                        RequestUatApproverEntity addition = new RequestUatApproverEntity();
+                        addition.setUatId(uat.getId());
+                        addition.setUserId(userId);
+                        addition.setPosition(nextPosition++);
+                        additions.add(addition);
+                }
+                if (!additions.isEmpty()) {
+                        requestUatApproverRepository.saveAll(additions);
+                        logActivity(cr, userRepository.findById(uat.getCreatedBy()).orElse(null),
+                                        "UAT_APPROVERS_AUTO_ADDED", Map.of("count", additions.size()));
+                }
+        }
+
         private List<UserEntity> resolveActiveWatcherUsers(List<UUID> userIds, List<UUID> groupIds) {
                 List<UUID> safeUserIds = userIds == null ? List.of() : userIds;
                 List<UUID> safeGroupIds = groupIds == null ? List.of() : groupIds;
@@ -671,6 +711,8 @@ public class RequestUatService {
                 UserEntity actor = userRepository.findById(authorId).orElse(null);
                 logActivity(cr, actor, "UAT_COMMENT_ADDED", Map.of("commentId", saved.getId().toString()));
                 Set<UserEntity> mentionedUsers = mentionNotifier.processMentions(body, authorId, cr.getTitle(),
+                                "/change-requests/" + uat.getRequestId());
+                mentionNotifier.notifyUnmentionedParticipants(cr, authorId, mentionedUsers,
                                 "/change-requests/" + uat.getRequestId());
                 mentionWatcherEnrollmentService.ensureMentionedUsersCanViewRequest(cr, authorId, mentionedUsers);
                 return saved;
