@@ -107,6 +107,27 @@ class ChangeRequestServiceSecurityTest {
         }
 
         @Test
+        void auditorCanReadButCannotMutateRequest() {
+                UUID requestId = UUID.randomUUID();
+                UUID ownerId = UUID.randomUUID();
+                UUID auditorId = UUID.randomUUID();
+                ChangeRequestEntity request = buildDraftChangeRequest(ownerId);
+                ReflectionTestUtils.setField(request, "id", requestId);
+                when(changeRequestRepository.findById(requestId)).thenReturn(Optional.of(request));
+
+                ChangeRequestEntity readable = changeRequestService.getById(requestId, auditorId, "AUDITOR");
+                assertThat(readable).isSameAs(request);
+
+                ChangeRequestService.UpdateRequest update = new ChangeRequestService.UpdateRequest(
+                                requestId, "Changed", "desc", Priority.LOW, RiskLevel.LOW, null, ApprovalType.LINEAR,
+                                null, null, false, false, List.of(), auditorId, "AUDITOR", null, null, null, null,
+                                null);
+                DomainNotPermittedException ex = assertThrows(DomainNotPermittedException.class,
+                                () -> changeRequestService.update(update));
+                assertThat(ex.getErrorCode()).isEqualTo("FORBIDDEN");
+        }
+
+        @Test
         void listRestrictsVisibilityForRequester() {
                 Pageable pageable = PageRequest.of(0, 20);
                 when(changeRequestRepository.findAllFiltered(any(), any(), any(), any(), any(), eq(false), any(),
@@ -148,6 +169,8 @@ class ChangeRequestServiceSecurityTest {
                                 ApprovalType.LINEAR,
                                 OffsetDateTime.now().plusHours(2),
                                 OffsetDateTime.now().plusHours(3),
+                                true,
+                                true,
                                 List.of("db"),
                                 requesterId,
                                 "REQUESTER",

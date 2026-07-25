@@ -60,6 +60,10 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
     private static final String WORKFLOW_DEFAULT_APPROVER_GROUP_IDS_KEY = "workflow.default_approver_group_ids";
     private static final String WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY = "workflow.default_watcher_user_ids";
     private static final String WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY = "workflow.default_watcher_group_ids";
+    private static final String WORKFLOW_DEFAULT_UAT_USER_IDS_KEY = "workflow.default_uat_user_ids";
+    private static final String WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY = "workflow.default_uat_group_ids";
+    private static final String WORKFLOW_DEFAULT_DEPLOYMENT_USER_IDS_KEY = "workflow.default_deployment_user_ids";
+    private static final String WORKFLOW_DEFAULT_DEPLOYMENT_GROUP_IDS_KEY = "workflow.default_deployment_group_ids";
     private static final String ORG_PRIMARY_CONTACT_EMAIL_KEY = "org.primary_contact_email";
     private static final String ORG_TIMEZONE_KEY = "org.timezone";
     private static final String AUDIT_EXPORT_LINK_EXPIRY_HOURS_KEY = "audit.export_link_expiry_hours";
@@ -157,9 +161,15 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
         AutoWatcherDefaults autoWatcherDefaults = new AutoWatcherDefaults(
                 readUuidListSetting(WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY),
                 readUuidListSetting(WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY));
+        WorkflowSources defaultUatSources = new WorkflowSources(
+                readUuidListSetting(WORKFLOW_DEFAULT_UAT_USER_IDS_KEY),
+                readUuidListSetting(WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY));
+        WorkflowSources defaultDeploymentSources = new WorkflowSources(
+                readUuidListSetting(WORKFLOW_DEFAULT_DEPLOYMENT_USER_IDS_KEY),
+                readUuidListSetting(WORKFLOW_DEFAULT_DEPLOYMENT_GROUP_IDS_KEY));
         AuditDefaults auditDefaults = new AuditDefaults(readIntSetting(AUDIT_EXPORT_LINK_EXPIRY_HOURS_KEY, 24));
         return new TenantSettings(profile, workflowDefaults, slaDefaults, autoApproverDefaults, autoWatcherDefaults,
-                auditDefaults);
+                defaultUatSources, defaultDeploymentSources, auditDefaults);
     }
 
     @Override
@@ -214,6 +224,20 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
         getTenantBySlug(tenantSlug);
         saveSetting(WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY, writeUuidListSetting(autoWatcherDefaults.userIds()));
         saveSetting(WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY, writeUuidListSetting(autoWatcherDefaults.groupIds()));
+    }
+
+    @Override
+    public void updateDefaultUatSources(String tenantSlug, WorkflowSources sources) {
+        getTenantBySlug(tenantSlug);
+        saveSetting(WORKFLOW_DEFAULT_UAT_USER_IDS_KEY, writeUuidListSetting(sources.userIds()));
+        saveSetting(WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY, writeUuidListSetting(sources.groupIds()));
+    }
+
+    @Override
+    public void updateDefaultDeploymentSources(String tenantSlug, WorkflowSources sources) {
+        getTenantBySlug(tenantSlug);
+        saveSetting(WORKFLOW_DEFAULT_DEPLOYMENT_USER_IDS_KEY, writeUuidListSetting(sources.userIds()));
+        saveSetting(WORKFLOW_DEFAULT_DEPLOYMENT_GROUP_IDS_KEY, writeUuidListSetting(sources.groupIds()));
     }
 
     @Override

@@ -135,7 +135,7 @@
                 v-model="editForm.title"
                 class="input mt-1"
                 maxlength="500"
-              >
+              />
             </div>
 
             <!-- Priority -->
@@ -181,7 +181,7 @@
                 class="input mt-1"
               >
                 <option value="LINEAR">Linear</option>
-                <option value="NON_LINEAR">Non-Linear</option>
+                <option value="NON_LINEAR">Freeform</option>
               </select>
             </div>
 
@@ -241,17 +241,6 @@
                   {{ group.name }}
                 </option>
               </select>
-            </div>
-
-            <!-- Category -->
-            <div>
-              <label class="field-label" for="edit-category">Category</label>
-              <input
-                id="edit-category"
-                v-model="editForm.category"
-                class="input mt-1"
-                maxlength="255"
-              >
             </div>
 
             <!-- Scheduled Start -->
@@ -324,7 +313,7 @@
                   @keydown.enter.prevent="addEditAffectedSystem"
                   @keydown="onEditAffectedSystemsKeydown"
                   @keydown.backspace="onEditAffectedSystemsBackspace"
-                >
+                />
               </div>
               <p class="field-hint">Press Enter or comma to add each system.</p>
             </div>
@@ -363,7 +352,7 @@
           <template v-if="fieldDefinitions.length">
             <hr
               class="border-outline-variant/40 dark:border-[var(--c-border)]"
-            >
+            />
             <h4 class="font-medium text-sm">Custom Fields</h4>
             <div class="space-y-3">
               <div
@@ -402,7 +391,7 @@
                         ? 'true'
                         : 'false'
                     "
-                  >
+                  />
                   <input
                     v-else-if="def.fieldType === 'NUMBER'"
                     :id="`cf-${def.id}`"
@@ -412,14 +401,14 @@
                     :max="def.maxValue ?? undefined"
                     step="0.01"
                     class="input"
-                  >
+                  />
                   <input
                     v-else
                     :id="`cf-${def.id}`"
                     v-model="localFieldValues[def.id]"
                     :type="def.fieldType === 'DATE' ? 'date' : 'text'"
                     class="input"
-                  >
+                  />
                 </div>
                 <p
                   v-if="
@@ -478,7 +467,7 @@
           <button
             class="btn-ghost btn-md"
             :disabled="!canCancel"
-            @click="cancelCr"
+            @click="openDecision('cancel')"
           >
             Cancel
           </button>
@@ -487,7 +476,7 @@
             class="btn-ghost btn-md"
             :disabled="!canCastVote"
             :title="approvalDisabledReason"
-            @click="approveCr"
+            @click="openDecision('approve')"
           >
             Approve
           </button>
@@ -496,7 +485,7 @@
             class="btn-ghost btn-md"
             :disabled="!canCastVote"
             :title="approvalDisabledReason"
-            @click="showReject = true"
+            @click="openDecision('reject')"
           >
             Reject
           </button>
@@ -525,7 +514,7 @@
               accept=".png,.jpg,.jpeg,.docx,.xlsx,.pdf"
               multiple
               @change="onSelectUpload"
-            >
+            />
             <button
               class="btn-ghost btn-md mt-3"
               :disabled="isUploading"
@@ -591,6 +580,15 @@
               <p v-if="approver.rejectionReason" class="text-xs text-danger">
                 {{ approver.rejectionReason }}
               </p>
+              <p
+                v-if="
+                  approver.decisionComment &&
+                  approver.decisionComment !== approver.rejectionReason
+                "
+                class="mt-1 text-xs text-muted"
+              >
+                {{ approver.decisionComment }}
+              </p>
             </div>
           </div>
         </div>
@@ -621,7 +619,7 @@
             class="input w-full"
             placeholder="Filter users by name or email…"
             @input="filterApproverCandidates"
-          >
+          />
         </div>
 
         <div
@@ -637,7 +635,7 @@
               class="h-4 w-4 accent-primary shrink-0"
               :checked="!!pendingSelection[candidate.id]"
               @change="toggleCandidate(candidate, $event)"
-            >
+            />
             <div class="flex-1 min-w-0">
               <p class="font-medium truncate">{{ candidate.label }}</p>
               <p class="text-xs text-muted">
@@ -816,7 +814,7 @@
             v-model="watcherSearchQuery"
             class="input w-full"
             placeholder="Search users by name or email…"
-          >
+          />
           <div
             class="max-h-48 overflow-auto rounded-lg border border-border dark:border-[var(--c-border)] divide-y divide-border/60 dark:divide-[var(--c-border)]/60"
           >
@@ -830,7 +828,7 @@
                 class="h-4 w-4 accent-primary shrink-0"
                 :checked="!!pendingWatcherIds[candidate.id]"
                 @change="toggleWatcherCandidate(candidate, $event)"
-              >
+              />
               <div class="flex-1 min-w-0">
                 <p class="font-medium truncate">{{ candidate.label }}</p>
                 <p class="text-xs text-muted">
@@ -950,6 +948,7 @@
     <section v-else-if="tab === 'uat'" class="card p-5">
       <CrUatPanel
         :request-id="id"
+        :request-status="changeRequest.status"
         :approval-status="changeRequest.approvalStatus"
         :workflow-mode="changeRequest.workflowMode"
         @updated="onUatUpdated"
@@ -1014,38 +1013,13 @@
       </div>
     </section>
 
-    <!-- Reject modal using AppModal for proper focus management -->
-    <SharedAppModal
-      :open="showReject"
-      title="Reject Request"
-      @close="showReject = false"
-    >
-      <div class="space-y-3">
-        <p class="text-sm text-muted">
-          Provide a reason for rejecting this change request.
-        </p>
-        <div>
-          <label for="reject-reason" class="field-label"
-            >Reason <span class="text-danger">*</span></label
-          >
-          <textarea
-            id="reject-reason"
-            v-model="rejectReason"
-            class="input mt-1"
-            rows="4"
-            placeholder="Describe why this change request is being rejected…"
-          />
-        </div>
-      </div>
-      <template #footer>
-        <button class="btn-ghost btn-md" @click="showReject = false">
-          Cancel
-        </button>
-        <button class="btn-primary btn-md" @click="rejectCr">
-          Confirm Reject
-        </button>
-      </template>
-    </SharedAppModal>
+    <CrDecisionDialog
+      :open="decisionAction !== null"
+      :action="decisionAction ?? 'approve'"
+      :busy="decisionBusy"
+      @close="decisionAction = null"
+      @confirm="confirmDecision"
+    />
 
     <!-- Sticky save bar (visible when editing) -->
     <Transition
@@ -1493,8 +1467,8 @@ async function copyUrl() {
 
 const fileInput = ref<HTMLInputElement | null>(null);
 
-const showReject = ref(false);
-const rejectReason = ref("");
+const decisionAction = ref<"approve" | "reject" | "cancel" | null>(null);
+const decisionBusy = ref(false);
 const draggingApproverId = ref<string | null>(null);
 
 // ── Edit mode ───────────────────────────────────────────────────────────────
@@ -1509,7 +1483,6 @@ const editForm = reactive({
   workflowMode: "",
   requestGroupId: "",
   destinationGroupId: "",
-  category: "",
   scheduledStartDate: "",
   scheduledStartTime: "",
   scheduledEndDate: "",
@@ -1629,7 +1602,6 @@ function enterEditMode() {
   editForm.workflowMode = cr.workflowMode ?? "";
   editForm.requestGroupId = cr.requestGroupId ?? "";
   editForm.destinationGroupId = cr.destinationGroupId ?? "";
-  editForm.category = cr.category ?? "";
   if (cr.scheduledStart) {
     const s = new Date(cr.scheduledStart);
     editForm.scheduledStartDate = `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
@@ -1672,7 +1644,6 @@ async function saveEditAction() {
       workflowMode: editForm.workflowMode || null,
       requestGroupId: editForm.requestGroupId || null,
       destinationGroupId: editForm.destinationGroupId || null,
-      category: editForm.category.trim() || null,
       scheduledStart:
         combineParts(
           editForm.scheduledStartDate,
@@ -1953,9 +1924,13 @@ async function submitCr() {
   }
 }
 
-async function cancelCr() {
+function openDecision(action: "approve" | "reject" | "cancel") {
+  decisionAction.value = action;
+}
+
+async function cancelCr(comment?: string) {
   try {
-    await cancel(id.value);
+    await cancel(id.value, comment);
     changeRequest.value = await get(id.value);
     activity.value = await listActivity(id.value);
   } catch (error: unknown) {
@@ -1965,9 +1940,9 @@ async function cancelCr() {
   }
 }
 
-async function approveCr() {
+async function approveCr(comment?: string) {
   try {
-    changeRequest.value = await approve(id.value);
+    changeRequest.value = await approve(id.value, comment);
     approvers.value = await listApprovers(id.value);
     activity.value = await listActivity(id.value);
   } catch (error: unknown) {
@@ -1977,21 +1952,32 @@ async function approveCr() {
   }
 }
 
-async function rejectCr() {
-  if (!rejectReason.value.trim()) {
-    toastError("A rejection reason is required.");
-    return;
-  }
+async function rejectCr(comment?: string) {
   try {
-    changeRequest.value = await reject(id.value, rejectReason.value);
-    showReject.value = false;
-    rejectReason.value = "";
+    changeRequest.value = await reject(id.value, comment);
     approvers.value = await listApprovers(id.value);
     activity.value = await listActivity(id.value);
   } catch (error: unknown) {
     toastError(
       extractErrorMessage(error, "Unable to reject this change request."),
     );
+  }
+}
+
+async function confirmDecision(comment: string) {
+  if (!decisionAction.value) return;
+  decisionBusy.value = true;
+  try {
+    if (decisionAction.value === "approve") {
+      await approveCr(comment);
+    } else if (decisionAction.value === "reject") {
+      await rejectCr(comment);
+    } else {
+      await cancelCr(comment);
+    }
+    decisionAction.value = null;
+  } finally {
+    decisionBusy.value = false;
   }
 }
 

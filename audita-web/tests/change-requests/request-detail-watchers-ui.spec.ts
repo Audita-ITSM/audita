@@ -93,7 +93,6 @@ beforeEach(() => {
       description: "<p>Description</p>",
       priority: "MEDIUM",
       riskLevel: "MEDIUM",
-      category: "Infrastructure",
       status: "DRAFT",
       approvalType: "LINEAR",
       approvalStatus: "PENDING",

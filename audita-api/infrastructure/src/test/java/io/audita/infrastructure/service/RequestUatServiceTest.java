@@ -12,6 +12,7 @@ import io.audita.infrastructure.persistence.entity.RequestUatEntity;
 import io.audita.infrastructure.persistence.entity.UserEntity;
 import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
+import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
 import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
 import io.audita.infrastructure.persistence.repository.OrgSettingRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatApproverRepository;
@@ -67,6 +68,8 @@ class RequestUatServiceTest {
     @Mock
     RequestUatWatcherRepository requestUatWatcherRepository;
     @Mock
+    CrWatcherRepository crWatcherRepository;
+    @Mock
     NotificationService notificationService;
     @Mock
     EmailService emailService;
@@ -102,18 +105,37 @@ class RequestUatServiceTest {
         assertThat(result.getTitle()).isEqualTo("UAT Plan");
         assertThat(result.getDetails()).isEqualTo("details");
         assertThat(result.getStatus()).isEqualTo("IN_PROGRESS");
+        assertThat(result.getStartedBy()).isEqualTo(actorId);
+        assertThat(result.getStartedAt()).isNotNull();
         assertThat(result.isReadOnly()).isFalse();
         verify(requestUatRepository).save(any(RequestUatEntity.class));
     }
 
     @Test
-    void createUatFailsWhenRequestNotApproved() {
+    void createUatSucceedsBeforeRequestApproval() {
         UUID requestId = UUID.randomUUID();
         UUID actorId = UUID.randomUUID();
-        ChangeRequestEntity cr = new ChangeRequestEntity();
-        ReflectionTestUtils.setField(cr, "id", requestId);
+        ChangeRequestEntity cr = buildApprovedDeliveryPipelineRequest(requestId);
+        cr.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
         cr.setApprovalStatus(ChangeRequestStatus.PENDING_APPROVAL);
-        cr.setWorkflowMode(RequestWorkflowMode.DELIVERY_PIPELINE);
+
+        when(changeRequestRepository.findById(requestId)).thenReturn(Optional.of(cr));
+        when(requestUatRepository.existsByRequestId(requestId)).thenReturn(false);
+        when(requestUatRepository.save(any(RequestUatEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        RequestUatEntity result = requestUatService.createUat(requestId, "QA", "details", actorId, "ADMIN");
+
+        assertThat(result.getStatus()).isEqualTo("IN_PROGRESS");
+        verify(requestUatRepository).save(any(RequestUatEntity.class));
+    }
+
+    @Test
+    void createUatFailsWhenRequestStillDraft() {
+        UUID requestId = UUID.randomUUID();
+        UUID actorId = UUID.randomUUID();
+        ChangeRequestEntity cr = buildApprovedDeliveryPipelineRequest(requestId);
+        cr.setStatus(ChangeRequestStatus.DRAFT);
+        cr.setApprovalStatus(ChangeRequestStatus.DRAFT);
 
         when(changeRequestRepository.findById(requestId)).thenReturn(Optional.of(cr));
 
@@ -121,7 +143,7 @@ class RequestUatServiceTest {
                 InvalidStateTransitionException.class,
                 () -> requestUatService.createUat(requestId, "UAT", "d", actorId, "ADMIN"));
 
-        assertThat(ex.getMessage()).contains("approved");
+        assertThat(ex.getMessage()).contains("submitted");
         verify(requestUatRepository, never()).save(any());
     }
 

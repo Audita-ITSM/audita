@@ -1,6 +1,5 @@
 package io.audita.infrastructure.persistence.entity;
 
-import io.audita.domain.exception.DomainException;
 import io.audita.domain.model.ApproverStatus;
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;
@@ -32,6 +31,9 @@ public class CrApproverEntity {
     @Column(columnDefinition = "TEXT")
     private String rejectionReason;
 
+    @Column(name = "decision_comment", columnDefinition = "TEXT")
+    private String decisionComment;
+
     private OffsetDateTime decidedAt;
 
     @Column(nullable = false, updatable = false)
@@ -40,7 +42,8 @@ public class CrApproverEntity {
     @Column(name = "is_sample", nullable = false)
     private boolean isSample = false;
 
-    protected CrApproverEntity() {}
+    protected CrApproverEntity() {
+    }
 
     public CrApproverEntity(ChangeRequestEntity changeRequest, UserEntity user, int position) {
         this.changeRequest = changeRequest;
@@ -50,37 +53,99 @@ public class CrApproverEntity {
 
     // ── Domain logic ─────────────────────────────────────────────────────────
 
-    public void approve() {
+    public void approve(String comment) {
         this.status = ApproverStatus.APPROVED;
         this.rejectionReason = null;
+        this.decisionComment = normalizeComment(comment);
         this.decidedAt = OffsetDateTime.now();
     }
 
     public void reject(String reason) {
-        if (reason == null || reason.isBlank()) {
-            throw new DomainException("Rejection reason is required.");
-        }
         this.status = ApproverStatus.REJECTED;
-        this.rejectionReason = reason;
+        this.rejectionReason = normalizeComment(reason);
+        this.decisionComment = normalizeComment(reason);
         this.decidedAt = OffsetDateTime.now();
+    }
+
+    public void approve() {
+        approve(null);
+    }
+
+    private String normalizeComment(String comment) {
+        return comment == null || comment.isBlank() ? null : comment.trim();
     }
 
     // ── Accessors ─────────────────────────────────────────────────────────────
 
-    public UUID getId() { return id; }
-    public ChangeRequestEntity getChangeRequest() { return changeRequest; }
-    public void setChangeRequest(ChangeRequestEntity changeRequest) { this.changeRequest = changeRequest; }
-    public UserEntity getUser() { return user; }
-    public void setUser(UserEntity user) { this.user = user; }
-    public int getPosition() { return position; }
-    public void setPosition(int position) { this.position = position; }
-    public ApproverStatus getStatus() { return status; }
-    public void setStatus(ApproverStatus status) { this.status = status; }
-    public String getRejectionReason() { return rejectionReason; }
-    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
-    public OffsetDateTime getDecidedAt() { return decidedAt; }
-    public void setDecidedAt(OffsetDateTime decidedAt) { this.decidedAt = decidedAt; }
-    public OffsetDateTime getCreatedAt() { return createdAt; }
-    public boolean isSample() { return isSample; }
-    public void setSample(boolean sample) { isSample = sample; }
+    public UUID getId() {
+        return id;
+    }
+
+    public ChangeRequestEntity getChangeRequest() {
+        return changeRequest;
+    }
+
+    public void setChangeRequest(ChangeRequestEntity changeRequest) {
+        this.changeRequest = changeRequest;
+    }
+
+    public UserEntity getUser() {
+        return user;
+    }
+
+    public void setUser(UserEntity user) {
+        this.user = user;
+    }
+
+    public int getPosition() {
+        return position;
+    }
+
+    public void setPosition(int position) {
+        this.position = position;
+    }
+
+    public ApproverStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ApproverStatus status) {
+        this.status = status;
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason;
+    }
+
+    public void setRejectionReason(String rejectionReason) {
+        this.rejectionReason = rejectionReason;
+    }
+
+    public String getDecisionComment() {
+        return decisionComment;
+    }
+
+    public void setDecisionComment(String decisionComment) {
+        this.decisionComment = decisionComment;
+    }
+
+    public OffsetDateTime getDecidedAt() {
+        return decidedAt;
+    }
+
+    public void setDecidedAt(OffsetDateTime decidedAt) {
+        this.decidedAt = decidedAt;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public boolean isSample() {
+        return isSample;
+    }
+
+    public void setSample(boolean sample) {
+        isSample = sample;
+    }
 }

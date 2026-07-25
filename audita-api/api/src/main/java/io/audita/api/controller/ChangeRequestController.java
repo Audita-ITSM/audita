@@ -3,6 +3,7 @@ package io.audita.api.controller;
 import io.audita.api.dto.request.AddApproverRequest;
 import io.audita.api.dto.request.AddApproverGroupRequest;
 import io.audita.api.dto.request.AddWatchersRequest;
+import io.audita.api.dto.request.ChangeRequestDecisionRequest;
 import io.audita.api.dto.request.CreateChangeRequestRequest;
 import io.audita.api.dto.request.RejectChangeRequestRequest;
 import io.audita.api.dto.request.ReorderApproversRequest;
@@ -20,7 +21,6 @@ import io.audita.api.dto.response.CrApproverResponse;
 import io.audita.api.dto.response.CrWatcherResponse;
 import io.audita.api.dto.response.RequestLinkSearchResponse;
 import io.audita.api.security.UserPrincipal;
-import io.audita.domain.model.ApprovalType;
 import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.Priority;
 import io.audita.infrastructure.service.ChangeRequestService;
@@ -82,8 +82,8 @@ public class ChangeRequestController {
                                 req.description(),
                                 req.priority(),
                                 req.riskLevel(),
-                                req.category(),
-                                req.approvalType() != null ? req.approvalType() : ApprovalType.NON_LINEAR,
+                                null,
+                                req.approvalType(),
                                 req.scheduledStart(),
                                 req.scheduledEnd(),
                                 req.affectedSystems(),
@@ -108,10 +108,12 @@ public class ChangeRequestController {
                                 req.description(),
                                 req.priority(),
                                 req.riskLevel(),
-                                req.category(),
+                                null,
                                 req.approvalType(),
                                 req.scheduledStart(),
                                 req.scheduledEnd(),
+                                req.scheduledStartProvided(),
+                                req.scheduledEndProvided(),
                                 req.affectedSystems(),
                                 principal.userId(),
                                 principal.role(),
@@ -145,8 +147,10 @@ public class ChangeRequestController {
         @PreAuthorize("@authz.hasPermission(authentication, 'cr.cancel')")
         @ResponseStatus(HttpStatus.NO_CONTENT)
         public void cancel(@PathVariable UUID id,
+                        @RequestBody(required = false) ChangeRequestDecisionRequest req,
                         @AuthenticationPrincipal UserPrincipal principal) {
-                changeRequestService.cancel(id, principal.userId(), principal.role());
+                changeRequestService.cancel(id, principal.userId(), principal.role(),
+                                req == null ? null : req.comment());
         }
 
         @PostMapping("/{id}/complete")
@@ -320,8 +324,10 @@ public class ChangeRequestController {
         @PostMapping("/{id}/approve")
         @PreAuthorize("@authz.hasPermission(authentication, 'cr.approve')")
         public ChangeRequestResponse approve(@PathVariable UUID id,
+                        @Valid @RequestBody(required = false) ChangeRequestDecisionRequest req,
                         @AuthenticationPrincipal UserPrincipal principal) {
-                return ChangeRequestResponse.from(changeRequestService.approve(id, principal.userId()));
+                return ChangeRequestResponse.from(changeRequestService.approve(
+                                id, principal.userId(), req == null ? null : req.comment()));
         }
 
         @PostMapping("/{id}/reject")
@@ -374,7 +380,7 @@ public class ChangeRequestController {
         }
 
         @PostMapping(value = "/{id}/attachments", consumes = "multipart/form-data")
-        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
         public ResponseEntity<AttachmentResponse> uploadAttachment(
                         @PathVariable UUID id,
                         @RequestPart("file") MultipartFile file,

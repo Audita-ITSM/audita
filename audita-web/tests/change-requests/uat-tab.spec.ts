@@ -20,7 +20,6 @@ function buildCr(overrides: Partial<ChangeRequest> = {}): ChangeRequest {
     description: null,
     priority: "LOW",
     riskLevel: "LOW",
-    category: null,
     status: "APPROVED",
     approvalType: "LINEAR",
     approvalStatus: "APPROVED",
@@ -47,7 +46,14 @@ function buildCr(overrides: Partial<ChangeRequest> = {}): ChangeRequest {
 
 describe("UAT composable methods", () => {
   it("getUat calls GET /api/v1/change-requests/{id}/uat", async () => {
-    const uatData = { id: "uat-1", title: "UAT Plan", details: "<p>Test</p>", status: "DRAFT", readOnly: false, approvers: [] };
+    const uatData = {
+      id: "uat-1",
+      title: "UAT Plan",
+      details: "<p>Test</p>",
+      status: "IN_PROGRESS",
+      readOnly: false,
+      approvers: [],
+    };
     mockApi.mockResolvedValueOnce(uatData);
 
     const { getUat } = useChangeRequests();
@@ -58,11 +64,21 @@ describe("UAT composable methods", () => {
   });
 
   it("createUat calls POST /api/v1/change-requests/{id}/uat with body", async () => {
-    const uatData = { id: "uat-1", title: "UAT Plan", details: "<p>Details</p>", status: "DRAFT", readOnly: false, approvers: [] };
+    const uatData = {
+      id: "uat-1",
+      title: "UAT Plan",
+      details: "<p>Details</p>",
+      status: "IN_PROGRESS",
+      readOnly: false,
+      approvers: [],
+    };
     mockApi.mockResolvedValueOnce(uatData);
 
     const { createUat } = useChangeRequests();
-    const result = await createUat("cr-1", { title: "UAT Plan", details: "<p>Details</p>" });
+    const result = await createUat("cr-1", {
+      title: "UAT Plan",
+      details: "<p>Details</p>",
+    });
 
     expect(mockApi).toHaveBeenCalledWith("/api/v1/change-requests/cr-1/uat", {
       method: "POST",
@@ -72,11 +88,21 @@ describe("UAT composable methods", () => {
   });
 
   it("updateUat calls PATCH /api/v1/change-requests/{id}/uat with body", async () => {
-    const uatData = { id: "uat-1", title: "Updated", details: "<p>Updated</p>", status: "DRAFT", readOnly: false, approvers: [] };
+    const uatData = {
+      id: "uat-1",
+      title: "Updated",
+      details: "<p>Updated</p>",
+      status: "IN_PROGRESS",
+      readOnly: false,
+      approvers: [],
+    };
     mockApi.mockResolvedValueOnce(uatData);
 
     const { updateUat } = useChangeRequests();
-    const result = await updateUat("cr-1", { title: "Updated", details: "<p>Updated</p>" });
+    const result = await updateUat("cr-1", {
+      title: "Updated",
+      details: "<p>Updated</p>",
+    });
 
     expect(mockApi).toHaveBeenCalledWith("/api/v1/change-requests/cr-1/uat", {
       method: "PATCH",
@@ -91,10 +117,13 @@ describe("UAT composable methods", () => {
     const { addUatApprover } = useChangeRequests();
     await addUatApprover("cr-1", { userId: "u-1" });
 
-    expect(mockApi).toHaveBeenCalledWith("/api/v1/change-requests/cr-1/uat/approvers", {
-      method: "POST",
-      body: { userId: "u-1" },
-    });
+    expect(mockApi).toHaveBeenCalledWith(
+      "/api/v1/change-requests/cr-1/uat/approvers",
+      {
+        method: "POST",
+        body: { userId: "u-1" },
+      },
+    );
   });
 
   it("approveUat calls POST /api/v1/change-requests/{id}/uat/approve", async () => {
@@ -103,9 +132,12 @@ describe("UAT composable methods", () => {
     const { approveUat } = useChangeRequests();
     await approveUat("cr-1");
 
-    expect(mockApi).toHaveBeenCalledWith("/api/v1/change-requests/cr-1/uat/approve", {
-      method: "POST",
-    });
+    expect(mockApi).toHaveBeenCalledWith(
+      "/api/v1/change-requests/cr-1/uat/approve",
+      {
+        method: "POST",
+      },
+    );
   });
 
   it("rejectUat calls POST /api/v1/change-requests/{id}/uat/reject with reason", async () => {
@@ -114,10 +146,13 @@ describe("UAT composable methods", () => {
     const { rejectUat } = useChangeRequests();
     await rejectUat("cr-1", "Not ready");
 
-    expect(mockApi).toHaveBeenCalledWith("/api/v1/change-requests/cr-1/uat/reject", {
-      method: "POST",
-      body: { reason: "Not ready" },
-    });
+    expect(mockApi).toHaveBeenCalledWith(
+      "/api/v1/change-requests/cr-1/uat/reject",
+      {
+        method: "POST",
+        body: { reason: "Not ready" },
+      },
+    );
   });
 
   it("promoteUat calls POST /api/v1/change-requests/{id}/uat/promote", async () => {
@@ -126,9 +161,12 @@ describe("UAT composable methods", () => {
     const { promoteUat } = useChangeRequests();
     await promoteUat("cr-1");
 
-    expect(mockApi).toHaveBeenCalledWith("/api/v1/change-requests/cr-1/uat/promote", {
-      method: "POST",
-    });
+    expect(mockApi).toHaveBeenCalledWith(
+      "/api/v1/change-requests/cr-1/uat/promote",
+      {
+        method: "POST",
+      },
+    );
   });
 });
 
@@ -154,39 +192,73 @@ describe("UAT tab gating", () => {
 
 describe("UAT availability rules", () => {
   it("UAT is available when approvalStatus is APPROVED and workflowMode is DELIVERY_PIPELINE", () => {
-    const cr = buildCr({ approvalStatus: "APPROVED", workflowMode: "DELIVERY_PIPELINE" });
-    const isUatAvailable = cr.approvalStatus === "APPROVED" && cr.workflowMode === "DELIVERY_PIPELINE";
+    const cr = buildCr({
+      approvalStatus: "APPROVED",
+      workflowMode: "DELIVERY_PIPELINE",
+    });
+    const isUatAvailable =
+      cr.approvalStatus === "APPROVED" &&
+      cr.workflowMode === "DELIVERY_PIPELINE";
     expect(isUatAvailable).toBe(true);
   });
 
   it("UAT is not available when approvalStatus is PENDING", () => {
-    const cr = buildCr({ approvalStatus: "PENDING", workflowMode: "DELIVERY_PIPELINE" });
-    const isUatAvailable = cr.approvalStatus === "APPROVED" && cr.workflowMode === "DELIVERY_PIPELINE";
+    const cr = buildCr({
+      approvalStatus: "PENDING",
+      workflowMode: "DELIVERY_PIPELINE",
+    });
+    const isUatAvailable =
+      cr.approvalStatus === "APPROVED" &&
+      cr.workflowMode === "DELIVERY_PIPELINE";
     expect(isUatAvailable).toBe(false);
   });
 
   it("UAT is not available when approvalStatus is REJECTED", () => {
-    const cr = buildCr({ approvalStatus: "REJECTED", workflowMode: "DELIVERY_PIPELINE" });
-    const isUatAvailable = cr.approvalStatus === "APPROVED" && cr.workflowMode === "DELIVERY_PIPELINE";
+    const cr = buildCr({
+      approvalStatus: "REJECTED",
+      workflowMode: "DELIVERY_PIPELINE",
+    });
+    const isUatAvailable =
+      cr.approvalStatus === "APPROVED" &&
+      cr.workflowMode === "DELIVERY_PIPELINE";
     expect(isUatAvailable).toBe(false);
   });
 
   it("UAT is not available when approvalStatus is null", () => {
-    const cr = buildCr({ approvalStatus: null, workflowMode: "DELIVERY_PIPELINE" });
-    const isUatAvailable = cr.approvalStatus === "APPROVED" && cr.workflowMode === "DELIVERY_PIPELINE";
+    const cr = buildCr({
+      approvalStatus: null,
+      workflowMode: "DELIVERY_PIPELINE",
+    });
+    const isUatAvailable =
+      cr.approvalStatus === "APPROVED" &&
+      cr.workflowMode === "DELIVERY_PIPELINE";
     expect(isUatAvailable).toBe(false);
   });
 });
 
 describe("UAT read-only after promotion", () => {
   it("UAT with status PROMOTED should be read-only", () => {
-    const uat = { id: "uat-1", title: "UAT", details: "", status: "PROMOTED", readOnly: true, approvers: [] };
+    const uat = {
+      id: "uat-1",
+      title: "UAT",
+      details: "",
+      status: "PROMOTED",
+      readOnly: true,
+      approvers: [],
+    };
     expect(uat.readOnly).toBe(true);
     expect(uat.status).toBe("PROMOTED");
   });
 
-  it("UAT with status DRAFT should not be read-only", () => {
-    const uat = { id: "uat-1", title: "UAT", details: "", status: "DRAFT", readOnly: false, approvers: [] };
+  it("UAT with status IN_PROGRESS should not be read-only", () => {
+    const uat = {
+      id: "uat-1",
+      title: "UAT",
+      details: "",
+      status: "IN_PROGRESS",
+      readOnly: false,
+      approvers: [],
+    };
     expect(uat.readOnly).toBe(false);
   });
 });

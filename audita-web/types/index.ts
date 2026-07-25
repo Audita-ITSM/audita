@@ -46,7 +46,6 @@ export interface ChangeRequest {
   description: string | null;
   priority: Priority;
   riskLevel: RiskLevel;
-  category: string | null;
   status: CRStatus;
   approvalType: ApprovalType;
   approvalStatus: string | null;
@@ -95,6 +94,7 @@ export interface CrApprover {
   position: number;
   status: ApproverStatus;
   rejectionReason: string | null;
+  decisionComment?: string | null;
   decidedAt: string | null;
   isAdHoc: boolean;
 }
@@ -125,7 +125,7 @@ export interface Attachment {
 
 // ── UAT ────────────────────────────────────────────────────────────────────────
 
-export type UatStatus = "DRAFT" | "APPROVED" | "REJECTED" | "PROMOTED";
+export type UatStatus = "IN_PROGRESS" | "PASSED" | "REJECTED" | "PROMOTED";
 
 export interface UatApprover {
   id: string;

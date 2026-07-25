@@ -25,7 +25,6 @@ function buildCr(overrides: Partial<ChangeRequest> = {}): ChangeRequest {
     description: null,
     priority: "LOW",
     riskLevel: "LOW",
-    category: null,
     status: "DRAFT",
     approvalType: "LINEAR",
     approvalStatus: "PENDING",

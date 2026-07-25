@@ -2,10 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
-import type {
-  ChangeRequest,
-  CustomFieldDefinition,
-} from "~/types";
+import type { ChangeRequest, CustomFieldDefinition } from "~/types";
 
 import CrRequestOverviewPanel from "~/components/cr/CrRequestOverviewPanel.vue";
 import CrCompletionStatusControl from "~/components/cr/CrCompletionStatusControl.vue";
@@ -40,7 +37,6 @@ function buildCr(overrides: Partial<ChangeRequest> = {}): ChangeRequest {
     description: "<p>Hello</p>",
     priority: "MEDIUM",
     riskLevel: "HIGH",
-    category: "Infrastructure",
     status: "APPROVED",
     approvalType: "LINEAR",
     approvalStatus: "APPROVED",
@@ -80,7 +76,7 @@ describe("CrRequestOverviewPanel", () => {
     expect(wrapper.html()).toContain("Hello");
   });
 
-  it("renders priority, risk level, and category", () => {
+  it("renders formatted workflow values without category", () => {
     const wrapper = mount(CrRequestOverviewPanel, {
       props: {
         changeRequest: buildCr(),
@@ -90,9 +86,12 @@ describe("CrRequestOverviewPanel", () => {
         linkedRequestIds: [],
       },
     });
-    expect(wrapper.text()).toContain("MEDIUM");
-    expect(wrapper.text()).toContain("HIGH");
-    expect(wrapper.text()).toContain("Infrastructure");
+    expect(wrapper.text()).toContain("Medium");
+    expect(wrapper.text()).toContain("High");
+    expect(wrapper.text()).toContain("Linear");
+    expect(wrapper.text()).toContain("Delivery Pipeline");
+    expect(wrapper.text()).not.toContain("Category");
+    expect(wrapper.text()).not.toContain("Infrastructure");
   });
 
   it("renders affected systems", () => {

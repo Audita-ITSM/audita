@@ -17,23 +17,23 @@
       <dl class="space-y-1.5 text-sm">
         <div class="flex gap-2">
           <dt class="text-muted w-32 shrink-0">Priority</dt>
-          <dd class="font-medium">{{ changeRequest.priority }}</dd>
+          <dd class="font-medium">{{ enumLabel(changeRequest.priority) }}</dd>
         </div>
         <div class="flex gap-2">
           <dt class="text-muted w-32 shrink-0">Risk Level</dt>
-          <dd class="font-medium">{{ changeRequest.riskLevel }}</dd>
+          <dd class="font-medium">{{ enumLabel(changeRequest.riskLevel) }}</dd>
         </div>
         <div class="flex gap-2">
           <dt class="text-muted w-32 shrink-0">Approval Type</dt>
-          <dd class="font-medium">{{ changeRequest.approvalType }}</dd>
+          <dd class="font-medium">
+            {{ approvalTypeLabel(changeRequest.approvalType) }}
+          </dd>
         </div>
         <div class="flex gap-2">
           <dt class="text-muted w-32 shrink-0">Workflow Mode</dt>
-          <dd class="font-medium">{{ changeRequest.workflowMode ?? "—" }}</dd>
-        </div>
-        <div class="flex gap-2">
-          <dt class="text-muted w-32 shrink-0">Category</dt>
-          <dd class="font-medium">{{ changeRequest.category ?? "—" }}</dd>
+          <dd class="font-medium">
+            {{ workflowModeLabel(changeRequest.workflowMode) }}
+          </dd>
         </div>
       </dl>
     </div>
@@ -113,6 +113,11 @@ import type {
 } from "~/types";
 import { normalizeRichTextHtml } from "~/composables/richText";
 import { formatDateTimeInTenantTimezone } from "~/composables/timezone";
+import {
+  approvalTypeLabel,
+  enumLabel,
+  workflowModeLabel,
+} from "~/composables/workflowLabels";
 
 const props = defineProps<{
   changeRequest: ChangeRequest;

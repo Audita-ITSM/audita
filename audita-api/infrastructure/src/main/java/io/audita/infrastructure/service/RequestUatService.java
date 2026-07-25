@@ -23,6 +23,7 @@ import io.audita.infrastructure.persistence.repository.RequestUatApproverReposit
 import io.audita.infrastructure.persistence.repository.RequestUatCommentRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatWatcherRepository;
+import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import io.audita.infrastructure.tenant.RequestContext;
 import org.hibernate.Hibernate;
@@ -51,11 +52,14 @@ public class RequestUatService {
         private static final String ENTITY_UAT = "request_uat";
         private static final String WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY = "workflow.default_watcher_user_ids";
         private static final String WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY = "workflow.default_watcher_group_ids";
+        private static final String WORKFLOW_DEFAULT_UAT_USER_IDS_KEY = "workflow.default_uat_user_ids";
+        private static final String WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY = "workflow.default_uat_group_ids";
 
         private final ChangeRequestRepository changeRequestRepository;
         private final RequestUatRepository requestUatRepository;
         private final RequestUatApproverRepository requestUatApproverRepository;
         private final RequestUatWatcherRepository requestUatWatcherRepository;
+        private final CrWatcherRepository crWatcherRepository;
         private final RequestUatCommentRepository requestUatCommentRepository;
         private final UserRepository userRepository;
         private final GroupMemberRepository groupMemberRepository;
@@ -72,6 +76,7 @@ public class RequestUatService {
                         RequestUatRepository requestUatRepository,
                         RequestUatApproverRepository requestUatApproverRepository,
                         RequestUatWatcherRepository requestUatWatcherRepository,
+                        CrWatcherRepository crWatcherRepository,
                         RequestUatCommentRepository requestUatCommentRepository,
                         UserRepository userRepository,
                         GroupMemberRepository groupMemberRepository,
@@ -87,6 +92,7 @@ public class RequestUatService {
                 this.requestUatRepository = requestUatRepository;
                 this.requestUatApproverRepository = requestUatApproverRepository;
                 this.requestUatWatcherRepository = requestUatWatcherRepository;
+                this.crWatcherRepository = crWatcherRepository;
                 this.requestUatCommentRepository = requestUatCommentRepository;
                 this.userRepository = userRepository;
                 this.groupMemberRepository = groupMemberRepository;
@@ -104,12 +110,13 @@ public class RequestUatService {
                         UUID actorUserId, String actorRole) {
                 log.debug("createUat: requestId={}, actor={}", requestId, actorUserId);
                 ChangeRequestEntity cr = loadRequest(requestId);
-                assertCanMutate(cr, actorUserId, actorRole);
+                assertCanPhaseAct(cr, null, actorUserId, actorRole);
                 assertNotCompleted(cr);
 
-                if (cr.getApprovalStatus() != ChangeRequestStatus.APPROVED) {
+                if (cr.getStatus() != ChangeRequestStatus.PENDING_APPROVAL &&
+                                cr.getStatus() != ChangeRequestStatus.APPROVED) {
                         throw new InvalidStateTransitionException(
-                                        "UAT can only be created after the request is approved.");
+                                        "UAT can only be started after the request is submitted.");
                 }
                 if (cr.getWorkflowMode() != RequestWorkflowMode.DELIVERY_PIPELINE) {
                         throw new InvalidStateTransitionException(
@@ -125,8 +132,11 @@ public class RequestUatService {
                 uat.setTitle(title);
                 uat.setDetails(details);
                 uat.setCreatedBy(actorUserId);
+                uat.setStartedBy(actorUserId);
+                uat.setStartedAt(java.time.OffsetDateTime.now());
 
                 RequestUatEntity saved = requestUatRepository.save(uat);
+                ensureDefaultApprovers(saved, cr);
                 ensureDefaultWatchers(saved, cr);
                 auditLogService.log("UAT_CREATED", ENTITY_UAT, saved.getId(),
                                 actorUserId, resolveActorEmail(actorUserId),
@@ -144,7 +154,7 @@ public class RequestUatService {
                 log.debug("updateUat: uatId={}, actor={}", uatId, actorUserId);
                 RequestUatEntity uat = loadUat(uatId);
                 ChangeRequestEntity cr = loadRequest(uat.getRequestId());
-                assertCanMutate(cr, actorUserId, actorRole);
+                assertCanPhaseAct(cr, uat.getId(), actorUserId, actorRole);
                 assertNotCompleted(cr);
 
                 if (uat.isReadOnly()) {
@@ -174,7 +184,7 @@ public class RequestUatService {
                 log.debug("addApprover: uatId={}, userId={}, actor={}", uatId, userId, actorUserId);
                 RequestUatEntity uat = loadUat(uatId);
                 ChangeRequestEntity cr = loadRequest(uat.getRequestId());
-                assertCanMutate(cr, actorUserId, actorRole);
+                assertCanPhaseAct(cr, uatId, actorUserId, actorRole);
                 assertNotCompleted(cr);
 
                 if (uat.isReadOnly()) {
@@ -266,6 +276,22 @@ public class RequestUatService {
                 }
         }
 
+        public void signOffUat(UUID uatId, UUID actorUserId, String actorRole) {
+                RequestUatEntity uat = loadUat(uatId);
+                ChangeRequestEntity cr = loadRequest(uat.getRequestId());
+                assertCanSignOff(cr, uatId, actorUserId, actorRole);
+                assertNotCompleted(cr);
+
+                if (uat.isReadOnly()) {
+                        throw new InvalidStateTransitionException("UAT is already read-only.");
+                }
+                uat.setRequesterSignedOff(true);
+                uat.setStatus("PASSED");
+                requestUatRepository.save(uat);
+                logActivity(cr, userRepository.findById(actorUserId).orElse(null), "UAT_SIGNED_OFF",
+                                Map.of("requestId", cr.getId().toString()));
+        }
+
         public void rejectUat(UUID uatId, UUID actorUserId, String reason) {
                 log.debug("rejectUat: uatId={}, actor={}", uatId, actorUserId);
                 RequestUatEntity uat = loadUat(uatId);
@@ -300,16 +326,16 @@ public class RequestUatService {
                 log.debug("promoteToDeployment: uatId={}, actor={}", uatId, actorUserId);
                 RequestUatEntity uat = loadUat(uatId);
                 ChangeRequestEntity cr = loadRequest(uat.getRequestId());
-                assertCanMutate(cr, actorUserId, actorRole);
+                assertCanPhaseAct(cr, uatId, actorUserId, actorRole);
                 assertNotCompleted(cr);
 
                 if (uat.isReadOnly()) {
                         throw new InvalidStateTransitionException("UAT is already promoted.");
                 }
 
-                if (!uat.isRequesterSignedOff()) {
+                if (!uat.isRequesterSignedOff() || !"PASSED".equals(uat.getStatus())) {
                         throw new InvalidStateTransitionException(
-                                        "The requester must sign-off on the UAT before promotion.");
+                                        "QA must be signed off before deployment can start.");
                 }
 
                 List<RequestUatApproverEntity> approvers = requestUatApproverRepository
@@ -446,6 +472,41 @@ public class RequestUatService {
                 requestUatWatcherRepository.saveAll(additions);
                 UserEntity actor = userRepository.findById(uat.getCreatedBy()).orElse(null);
                 logActivity(cr, actor, "UAT_WATCHERS_AUTO_ADDED", Map.of("count", additions.size()));
+        }
+
+        private void ensureDefaultApprovers(RequestUatEntity uat, ChangeRequestEntity cr) {
+                List<UUID> configuredUserIds = resolveUuidListSetting(WORKFLOW_DEFAULT_UAT_USER_IDS_KEY);
+                List<UUID> configuredGroupIds = resolveUuidListSetting(WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY);
+                List<UserEntity> requestedUsers = resolveActiveWatcherUsers(configuredUserIds, configuredGroupIds);
+                if (requestedUsers.isEmpty())
+                        return;
+
+                Set<UUID> existingApproverIds = requestUatApproverRepository
+                                .findByUatIdOrderByPositionAsc(uat.getId()).stream()
+                                .map(RequestUatApproverEntity::getUserId)
+                                .collect(Collectors.toSet());
+                Set<UUID> existingWatcherIds = requestUatWatcherRepository.findByUatId(uat.getId()).stream()
+                                .map(watcher -> watcher.getUser().getId())
+                                .collect(Collectors.toSet());
+                int nextPosition = existingApproverIds.size() + 1;
+                List<RequestUatApproverEntity> additions = new ArrayList<>();
+                for (UserEntity user : requestedUsers) {
+                        UUID userId = user.getId();
+                        if (existingApproverIds.contains(userId) || existingWatcherIds.contains(userId)
+                                        || isAuditor(user)) {
+                                continue;
+                        }
+                        RequestUatApproverEntity addition = new RequestUatApproverEntity();
+                        addition.setUatId(uat.getId());
+                        addition.setUserId(userId);
+                        addition.setPosition(nextPosition++);
+                        additions.add(addition);
+                }
+                if (!additions.isEmpty()) {
+                        requestUatApproverRepository.saveAll(additions);
+                        logActivity(cr, userRepository.findById(uat.getCreatedBy()).orElse(null),
+                                        "UAT_APPROVERS_AUTO_ADDED", Map.of("count", additions.size()));
+                }
         }
 
         private List<UserEntity> resolveActiveWatcherUsers(List<UUID> userIds, List<UUID> groupIds) {
@@ -651,6 +712,8 @@ public class RequestUatService {
                 logActivity(cr, actor, "UAT_COMMENT_ADDED", Map.of("commentId", saved.getId().toString()));
                 Set<UserEntity> mentionedUsers = mentionNotifier.processMentions(body, authorId, cr.getTitle(),
                                 "/change-requests/" + uat.getRequestId());
+                mentionNotifier.notifyUnmentionedParticipants(cr, authorId, mentionedUsers,
+                                "/change-requests/" + uat.getRequestId());
                 mentionWatcherEnrollmentService.ensureMentionedUsersCanViewRequest(cr, authorId, mentionedUsers);
                 return saved;
         }
@@ -721,6 +784,32 @@ public class RequestUatService {
                         throw new DomainNotPermittedException("FORBIDDEN",
                                         "You are not allowed to modify this UAT record.");
                 }
+        }
+
+        private void assertCanSignOff(ChangeRequestEntity cr, UUID uatId, UUID actorUserId, String actorRole) {
+                assertCanPhaseAct(cr, uatId, actorUserId, actorRole);
+        }
+
+        private void assertCanPhaseAct(ChangeRequestEntity cr, UUID uatId, UUID actorUserId, String actorRole) {
+                if (isElevated(actorRole) ||
+                                (cr.getCreatedBy() != null && cr.getCreatedBy().getId().equals(actorUserId))) {
+                        return;
+                }
+                boolean requestApprover = cr.getApprovers().stream()
+                                .anyMatch(approver -> approver.getUser().getId().equals(actorUserId));
+                boolean requestWatcher = crWatcherRepository != null &&
+                                crWatcherRepository.existsByChangeRequestIdAndUserId(cr.getId(), actorUserId);
+                boolean uatParticipant = uatId != null &&
+                                (requestUatApproverRepository.findByUatIdAndUserId(uatId, actorUserId).isPresent() ||
+                                                requestUatWatcherRepository.existsByUatIdAndUserId(uatId, actorUserId));
+                if (requestApprover || requestWatcher || uatParticipant) {
+                        return;
+                }
+                throw new DomainNotPermittedException("FORBIDDEN", "You cannot act on this QA phase.");
+        }
+
+        private boolean isElevated(String actorRole) {
+                return actorRole != null && ELEVATED_ROLES.contains(actorRole.toUpperCase());
         }
 
         private void assertCanMutate(ChangeRequestEntity cr, UUID actorUserId, String actorRole) {

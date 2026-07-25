@@ -328,9 +328,6 @@
                 >
                   {{ cr.title }}
                 </p>
-                <p class="text-xs text-muted mt-0.5 truncate">
-                  {{ cr.category }}
-                </p>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <CrStatusBadge
@@ -468,7 +465,9 @@ async function fetchPage(pageIndex: number) {
     currentPage.value = pageIndex;
     liveAnnouncement.value = `Loaded ${nextPage.totalElements} change requests.`;
   } catch (error) {
-    toastError(resolveApiErrorMessage(error, "Failed to load change requests."));
+    toastError(
+      resolveApiErrorMessage(error, "Failed to load change requests."),
+    );
   } finally {
     isLoading.value = false;
   }

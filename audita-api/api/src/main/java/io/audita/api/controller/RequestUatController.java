@@ -53,7 +53,7 @@ public class RequestUatController {
         }
 
         @PostMapping
-        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
         public ResponseEntity<RequestUatResponse> create(
                         @PathVariable UUID requestId,
                         @Valid @RequestBody CreateRequestUatRequest req,
@@ -68,7 +68,7 @@ public class RequestUatController {
         }
 
         @PatchMapping
-        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
         public RequestUatResponse update(
                         @PathVariable UUID requestId,
                         @Valid @RequestBody CreateRequestUatRequest req,
@@ -178,7 +178,7 @@ public class RequestUatController {
         }
 
         @PostMapping("/approve")
-        @PreAuthorize("@authz.hasPermission(authentication, 'uat.signoff')")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
         @ResponseStatus(HttpStatus.NO_CONTENT)
         public void approve(
                         @PathVariable UUID requestId,
@@ -188,8 +188,19 @@ public class RequestUatController {
                 requestUatService.approveUat(uat.getId(), principal.userId());
         }
 
+        @PostMapping("/sign-off")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        public void signOff(
+                        @PathVariable UUID requestId,
+                        @AuthenticationPrincipal UserPrincipal principal) {
+                RequestUatEntity uat = requestUatService.getByRequestId(requestId)
+                                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "UAT not found"));
+                requestUatService.signOffUat(uat.getId(), principal.userId(), principal.role());
+        }
+
         @PostMapping("/reject")
-        @PreAuthorize("@authz.hasPermission(authentication, 'uat.signoff')")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
         @ResponseStatus(HttpStatus.NO_CONTENT)
         public void reject(
                         @PathVariable UUID requestId,
@@ -201,7 +212,7 @@ public class RequestUatController {
         }
 
         @PostMapping("/promote")
-        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
+        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
         public RequestUatResponse promote(
                         @PathVariable UUID requestId,
                         @AuthenticationPrincipal UserPrincipal principal) {
