@@ -1243,9 +1243,11 @@ async function saveSettings() {
       settings.slaDefaults,
       settings.autoApproverDefaults,
       settings.autoWatcherDefaults,
-      settings.defaultUatSources,
-      settings.defaultDeploymentSources,
       settings.auditDefaults,
+      {
+        defaultUatSources: settings.defaultUatSources,
+        defaultDeploymentSources: settings.defaultDeploymentSources,
+      },
     );
     toastSuccess("Settings saved successfully.");
   } catch (error: unknown) {
@@ -1421,36 +1423,60 @@ function updateDeploymentGroupQuery(value: string) {
 }
 
 function addWorkflowSource(
-  candidate: ApproverCandidate,
+  candidate: { id: string; label: string; secondary?: string | null },
+  kind: "USER" | "GROUP",
   target: { userIds: string[]; groupIds: string[] },
   labels: Ref<Record<string, { label: string }>>,
 ) {
-  const ids = candidate.kind === "USER" ? target.userIds : target.groupIds;
+  const ids = kind === "USER" ? target.userIds : target.groupIds;
   if (ids.includes(candidate.id)) return;
   ids.push(candidate.id);
   labels.value[candidate.id] = {
     label:
-      candidate.kind === "USER"
+      kind === "USER"
         ? `${candidate.label} (${candidate.secondary ?? ""})`.trim()
         : candidate.label,
   };
 }
 
-function addUatUser(candidate: ApproverCandidate) {
-  addWorkflowSource(candidate, settings.defaultUatSources, selectedUatUsers);
+function addUatUser(candidate: {
+  id: string;
+  label: string;
+  secondary?: string | null;
+}) {
+  addWorkflowSource(
+    candidate,
+    "USER",
+    settings.defaultUatSources,
+    selectedUatUsers,
+  );
   uatUserQuery.value = "";
   uatUserResults.value = [];
 }
 
-function addUatGroup(candidate: ApproverCandidate) {
-  addWorkflowSource(candidate, settings.defaultUatSources, selectedUatGroups);
+function addUatGroup(candidate: {
+  id: string;
+  label: string;
+  secondary?: string | null;
+}) {
+  addWorkflowSource(
+    candidate,
+    "GROUP",
+    settings.defaultUatSources,
+    selectedUatGroups,
+  );
   uatGroupQuery.value = "";
   uatGroupResults.value = [];
 }
 
-function addDeploymentUser(candidate: ApproverCandidate) {
+function addDeploymentUser(candidate: {
+  id: string;
+  label: string;
+  secondary?: string | null;
+}) {
   addWorkflowSource(
     candidate,
+    "USER",
     settings.defaultDeploymentSources,
     selectedDeploymentUsers,
   );
@@ -1458,9 +1484,14 @@ function addDeploymentUser(candidate: ApproverCandidate) {
   deploymentUserResults.value = [];
 }
 
-function addDeploymentGroup(candidate: ApproverCandidate) {
+function addDeploymentGroup(candidate: {
+  id: string;
+  label: string;
+  secondary?: string | null;
+}) {
   addWorkflowSource(
     candidate,
+    "GROUP",
     settings.defaultDeploymentSources,
     selectedDeploymentGroups,
   );

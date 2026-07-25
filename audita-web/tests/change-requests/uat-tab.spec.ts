@@ -50,7 +50,7 @@ describe("UAT composable methods", () => {
       id: "uat-1",
       title: "UAT Plan",
       details: "<p>Test</p>",
-      status: "DRAFT",
+      status: "IN_PROGRESS",
       readOnly: false,
       approvers: [],
     };
@@ -68,7 +68,7 @@ describe("UAT composable methods", () => {
       id: "uat-1",
       title: "UAT Plan",
       details: "<p>Details</p>",
-      status: "DRAFT",
+      status: "IN_PROGRESS",
       readOnly: false,
       approvers: [],
     };
@@ -92,7 +92,7 @@ describe("UAT composable methods", () => {
       id: "uat-1",
       title: "Updated",
       details: "<p>Updated</p>",
-      status: "DRAFT",
+      status: "IN_PROGRESS",
       readOnly: false,
       approvers: [],
     };
@@ -250,12 +250,12 @@ describe("UAT read-only after promotion", () => {
     expect(uat.status).toBe("PROMOTED");
   });
 
-  it("UAT with status DRAFT should not be read-only", () => {
+  it("UAT with status IN_PROGRESS should not be read-only", () => {
     const uat = {
       id: "uat-1",
       title: "UAT",
       details: "",
-      status: "DRAFT",
+      status: "IN_PROGRESS",
       readOnly: false,
       approvers: [],
     };

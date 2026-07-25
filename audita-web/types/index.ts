@@ -125,7 +125,7 @@ export interface Attachment {
 
 // ── UAT ────────────────────────────────────────────────────────────────────────
 
-export type UatStatus = "DRAFT" | "APPROVED" | "REJECTED" | "PROMOTED";
+export type UatStatus = "IN_PROGRESS" | "PASSED" | "REJECTED" | "PROMOTED";
 
 export interface UatApprover {
   id: string;

@@ -627,9 +627,9 @@ const canStartDeploy = computed(() => {
 const statusClass = computed(() => {
   if (!uat.value) return "";
   switch (uat.value.status) {
-    case "DRAFT":
+    case "IN_PROGRESS":
       return "bg-primary/15 text-primary";
-    case "APPROVED":
+    case "PASSED":
       return "bg-success/15 text-success";
     case "REJECTED":
       return "bg-danger/15 text-danger";
