@@ -53,6 +53,14 @@ describe("admin settings form interaction logic", () => {
       slaDefaults,
       autoApproverDefaults,
       autoWatcherDefaults,
+      defaultUatSources: {
+        userIds: [],
+        groupIds: [],
+      },
+      defaultDeploymentSources: {
+        userIds: [],
+        groupIds: [],
+      },
       auditDefaults,
     );
 
