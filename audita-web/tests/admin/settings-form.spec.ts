@@ -116,10 +116,12 @@ describe("admin settings form interaction logic", () => {
           ],
         },
         autoWatcherDefaults,
-        auditDefaults,
-      ),
+        {
+          ...auditDefaults,
           defaultUatSources: { userIds: [], groupIds: [] },
           defaultDeploymentSources: { userIds: [], groupIds: [] },
+        },
+      ),
     ).toBe(true);
   });
 
