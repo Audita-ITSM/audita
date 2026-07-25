@@ -54,6 +54,16 @@ describe("admin settings form interaction logic", () => {
       autoApproverDefaults,
       autoWatcherDefaults,
       auditDefaults,
+      {
+        defaultUatSources: {
+          userIds: [],
+          groupIds: [],
+        },
+        defaultDeploymentSources: {
+          userIds: [],
+          groupIds: [],
+        },
+      },
     );
 
     expect(
@@ -64,7 +74,11 @@ describe("admin settings form interaction logic", () => {
         slaDefaults,
         autoApproverDefaults,
         autoWatcherDefaults,
-        auditDefaults,
+        {
+          ...auditDefaults,
+          defaultUatSources: { userIds: [], groupIds: [] },
+          defaultDeploymentSources: { userIds: [], groupIds: [] },
+        },
       ),
     ).toBe(false);
   });
@@ -185,6 +199,14 @@ describe("admin settings form interaction logic", () => {
       slaDefaults,
       autoApproverDefaults,
       autoWatcherDefaults,
+      defaultUatSources: {
+        userIds: [],
+        groupIds: [],
+      },
+      defaultDeploymentSources: {
+        userIds: [],
+        groupIds: [],
+      },
       auditDefaults,
     });
   });
