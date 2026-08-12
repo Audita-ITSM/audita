@@ -18,7 +18,7 @@ COPY api/build.gradle.kts api/
 RUN chmod +x ./gradlew
 
 # Prime Gradle dependency cache using only build scripts.
-RUN --mount=type=cache,id=gradle-cache,target=/root/.gradle,sharing=locked \
+RUN --mount=type=cache,id=cacheKey-gradle-cache,target=/root/.gradle,sharing=locked \
     sh -c 'for i in 1 2 3; do ./gradlew :api:dependencies --no-daemon && exit 0; sleep 5; done; exit 1'
 
 COPY domain/src domain/src
@@ -26,7 +26,7 @@ COPY application/src application/src
 COPY infrastructure/src infrastructure/src
 COPY api/src api/src
 
-RUN --mount=type=cache,id=gradle-cache,target=/root/.gradle,sharing=locked \
+RUN --mount=type=cache,id=cacheKey-gradle-cache,target=/root/.gradle,sharing=locked \
     sh -c 'for i in 1 2 3; do ./gradlew :api:bootJar --no-daemon && exit 0; sleep 5; done; exit 1'
 
 # ── Runtime stage ────────────────────────────────────────────────────────────────
