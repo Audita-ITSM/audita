@@ -18,16 +18,14 @@ COPY api/build.gradle.kts api/
 RUN chmod +x ./gradlew
 
 # Prime Gradle dependency cache using only build scripts.
-RUN --mount=type=cache,id=cacheKey-gradle-cache,target=/root/.gradle,sharing=locked \
-    sh -c 'for i in 1 2 3; do ./gradlew :api:dependencies --no-daemon && exit 0; sleep 5; done; exit 1'
+RUN sh -c 'for i in 1 2 3; do ./gradlew :api:dependencies --no-daemon && exit 0; sleep 5; done; exit 1'
 
 COPY domain/src domain/src
 COPY application/src application/src
 COPY infrastructure/src infrastructure/src
 COPY api/src api/src
 
-RUN --mount=type=cache,id=cacheKey-gradle-cache,target=/root/.gradle,sharing=locked \
-    sh -c 'for i in 1 2 3; do ./gradlew :api:bootJar --no-daemon && exit 0; sleep 5; done; exit 1'
+RUN sh -c 'for i in 1 2 3; do ./gradlew :api:bootJar --no-daemon && exit 0; sleep 5; done; exit 1'
 
 # ── Runtime stage ────────────────────────────────────────────────────────────────
 FROM eclipse-temurin:25.0.3_9-jre-noble
@@ -38,7 +36,6 @@ COPY --from=builder --chown=65532:65532 /app/api/build/libs/audita-api.jar app.j
 USER 65532:65532
 
 EXPOSE 8080
-ENV HOST="0.0.0.0"
 
 # Virtual threads available natively in Java 25 — no flag needed
 ENTRYPOINT ["java", "-jar", "app.jar"]
