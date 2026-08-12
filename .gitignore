@@ -1,36 +1,376 @@
-.env
-.env.local
-*.local
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# OPERATING SYSTEM & IDE
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# macOS
 .DS_Store
-*.log
-*.pid
-*.seed
-*.pid.lock
-node_modules/
-dist/
-coverage/
-build/
-tmp/
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.VolumeIcon.icns
+Icon
+Thumbs.db
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+.directory
+*.swp
+*~
+
+# IDEs
+.vscode/
 .idea/
 *.iml
-*.sublime-project
+*.iws
+*.ipr
+.project
+.classpath
+.c9/
+*.launch
+.settings/
 *.sublime-workspace
+.DS_Store
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode-test
+.history
+.ionide
+
+# Editor temp files
+*~
+*.bak
+*.swp
+*.swo
+*.tmp
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# FRONTEND (Node/npm, Nuxt, Vue, React, Webpack, Build)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Production & Build
+dist/
+.next/
+.nuxt/
+.vuepress/dist
+out/
+.cache/
+.turbo/
+.parcel-cache
+
+# Environment
+.env
+.env.local
+.env.*.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Coverage & Testing
+coverage/
+.nyc_output/
+jest.config.js.bak
+
+# IDE-specific Frontend
+.eslintcache
+.stylelintcache
+.prettier-cache
+
+# Temporary build
+.vercel
+.firebase/
+*.tsbuildinfo
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# JAVA & SPRING BOOT
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+.m2/
+
+# Gradle
+.gradle/
+build/
+gradle-app.setting
+!gradle-wrapper.jar
+.gradletasknamecache
+
+# IDE Maven/Gradle
+.factorypath
+*.class
+*.classpath
+
+# Java compilation
+*.jar
+!gradle-wrapper.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Log files
+*.log
+
+# JVM
+hs_err_pid*
+
+# Spring Boot
+HELP.md
+.gradle
+buildNumber.properties
+.spring-boot-devtools.properties
+
+# Database
+*.db
+*.h2.db
+*.sqlite
+*.sqlite3
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# .NET & VISUAL STUDIO
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Visual Studio
+.vs/
+.vscode/
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+bin/
+obj/
+
+# Visual Studio cache/options
+.vs/
+.vscode/
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+.nuget/packages/
+*.nuget.props
+*.nuget.targets
+
+# ReSharper
+.resharper
+.resharper.user
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+
+# Test Results
+TestResult.xml
+TestResults/
+coverage/
+opencover/
+
+# Local DotSettings
+*.DotSettings
+
+# User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# TERRAFORM & INFRASTRUCTURE AS CODE
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Terraform state files (CRITICAL: Never commit)
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+*.tfstate.lock.info
+
+# Terraform lock file (track separately if coordinating upgrades)
+.terraform.lock.hcl
+
+# Terraform directories
+.terraform/
+.terraform.d/
+terraform.tfvars
+terraform.tfvars.json
+*.tfvars
+*.tfvars.json
+
+# Override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Variable files (often contain secrets)
+terraform.tfvars
+*.tfvars
+!example.tfvars
+!example.tfvars.json
+
+# Excluded Terraform files
+*gitignore*.tf
+
+# SSH Keys & Certificates
+*.pem
+*.key
+*.pub
+*.ppk
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# SSH config
+.ssh/
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# SECRETS & CREDENTIALS (CRITICAL)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Environment & Config
+.env
+.env.local
+.env.*.local
+.env.secret
 *.env
-*.env.local
-*.env.development
-*.env.test
-*.env.production
-mailpit_data/
-.kilo/
-audita-api/logs/*
-!audita-api/logs/.gitkeep
-.mcp.json
-.sugar
-.sugar/
-memory-bank
-memory-bank/
-AGENTS.md
-.opencode/
-sonar-scan.sh
+config/secrets
+secrets/
+private/
+
+# AWS Credentials
+~/.aws/credentials
+~/.aws/config
+.aws-credentials
+aws_access_key_id
+aws_secret_access_key
+
+# API Keys & Tokens
+.apikey
+*.apikey
+api_key
+api_secret
+token
+oauth_token
+
+# Service Account Keys
+*service-account*.json
+*service-account*.key
+*credentials*.json
+*key*.json
+google-*.json
+
+# Database URLs & Connection Strings
+.db_url
+.database_url
+connection_string
+
+# Private Keys
+*.key
+*.pem
+*.p8
+private_key
+id_rsa*
+id_ed25519*
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# SONARQUBE & SCANNING
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+.sonar/
+.scannerwork/
+sonar-project.properties.bak
+*.sonarrc
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# CI/CD & DEPLOYMENT
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+.github/workflows/secrets.yml
+.gitlab-ci.yml.local
+.circleci/config.yml.local
+terraform.tfplan
+
+# Docker
+.dockerignore
+docker-compose.override.yml
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# MISC & LOGS
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Logs
+logs/
+*.log
+*.logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Temp files
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# OS-specific
+Thumbs.db
+.DS_Store
+._*
+
+# Backup files
+*.backup
+*.bk
+*.orig
+*.rej
+
 .playwright-mcp
+.opencode
+.kilo
+.sugar
 .superpowers
