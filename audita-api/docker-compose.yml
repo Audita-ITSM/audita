@@ -1,0 +1,110 @@
+services:
+  api:
+    image: skylarng89/audita-api:${IMAGE_TAG}
+    restart: unless-stopped
+    user: "${UID}:${GID}"
+    environment:
+      TZ: ${TIMEZONE}
+      JAVA_OPTS: ${JAVA_OPTS}
+      DATABASE_URL: ${DB_URL}
+      DATABASE_USERNAME: ${DB_USERNAME}
+      DATABASE_PASSWORD: ${DB_PASSWORD}
+      HIKARI_MAXIMUM_POOL_SIZE: ${HIKARI_MAXIMUM_POOL_SIZE}
+      HIKARI_MINIMUM_IDLE: ${HIKARI_MINIMUM_IDLE}
+      HIKARI_CONNECTION_TIMEOUT: ${HIKARI_CONNECTION_TIMEOUT}
+      HIKARI_VALIDATION_TIMEOUT: ${HIKARI_VALIDATION_TIMEOUT}
+      HIKARI_IDLE_TIMEOUT: ${HIKARI_IDLE_TIMEOUT}
+      HIKARI_MAX_LIFETIME: ${HIKARI_MAX_LIFETIME}
+      HIKARI_KEEPALIVE_TIME: ${HIKARI_KEEPALIVE_TIME}
+      JPA_DDL_AUTO: ${JPA_DDL_AUTO}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRY_SECONDS: ${JWT_EXPIRY_SECONDS}
+      JWT_STREAM_EXPIRY_SECONDS: ${JWT_STREAM_EXPIRY_SECONDS}
+      REFRESH_TOKEN_EXPIRY_DAYS: ${REFRESH_TOKEN_EXPIRY_DAYS}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+      APP_BASE_URL: ${APP_BASE_URL}
+      API_BASE_URL: ${API_BASE_URL}
+      API_INTERNAL_BASE_URL: ${API_INTERNAL_BASE_URL}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      TRUST_FORWARDED_HEADERS: ${TRUST_FORWARDED_HEADERS}
+      BOOTSTRAP_SETUP_TOKEN: ${BOOTSTRAP_SETUP_TOKEN}
+      SMTP_FROM: ${SMTP_FROM}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USERNAME: ${SMTP_USERNAME}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      SMTP_AUTH: ${SMTP_AUTH}
+      SMTP_TLS: ${SMTP_TLS}
+      STORAGE_BACKEND: ${STORAGE_BACKEND}
+      STORAGE_LOCAL_BASE_PATH: ${STORAGE_LOCAL_BASE_PATH}
+      STORAGE_S3_BUCKET: ${STORAGE_S3_BUCKET}
+      STORAGE_S3_REGION: ${STORAGE_S3_REGION}
+      STORAGE_S3_ACCESS_KEY: ${STORAGE_S3_ACCESS_KEY}
+      STORAGE_S3_SECRET_KEY: ${STORAGE_S3_SECRET_KEY}
+      UPLOAD_MAX_SIZE_BYTES: ${UPLOAD_MAX_SIZE_BYTES}
+      UPLOAD_MAX_SIZE: ${UPLOAD_MAX_SIZE}
+      UPLOAD_ALLOWED_MIME_TYPES: ${UPLOAD_ALLOWED_MIME_TYPES}
+      MANAGEMENT_HEALTH_MAIL_ENABLED: ${MANAGEMENT_HEALTH_MAIL_ENABLED}
+      INVITE_EXPIRY_HOURS: ${INVITE_EXPIRY_HOURS}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE}
+      AUDITA_AUTH_REFRESH_COOKIE_ENCRYPTION_KEY: ${AUDITA_AUTH_REFRESH_COOKIE_ENCRYPTION_KEY}
+      PORT: ${PORT}
+      MIGRATION_STARTUP_ENABLED: ${MIGRATION_STARTUP_ENABLED}
+      OTEL_TRACING_SAMPLING_PROBABILITY: ${OTEL_TRACING_SAMPLING_PROBABILITY}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      AUDIT_EXPORT_STORAGE_PATH: ${AUDIT_EXPORT_STORAGE_PATH}
+      LOG_LEVEL_ROOT: ${LOG_LEVEL_ROOT}
+      LOG_LEVEL_APP: ${LOG_LEVEL_APP}
+      LOG_LEVEL_FLYWAY: ${LOG_LEVEL_FLYWAY}
+      LOG_FILE: ${LOG_FILE}
+      LOG_FILE_MAX_SIZE: ${LOG_FILE_MAX_SIZE}
+      LOG_FILE_MAX_HISTORY: ${LOG_FILE_MAX_HISTORY}
+      LOG_FILE_TOTAL_SIZE_CAP: ${LOG_FILE_TOTAL_SIZE_CAP}
+    volumes:
+      - audita_logs:/tmp/logs
+      - audita_uploads:/tmp/uploads
+    ports:
+      - "7080:8080"
+    healthcheck:
+      test:
+        ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
+      interval: 25s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 1G
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    networks:
+      ulcservers_swarm:
+        aliases:
+          - api.audita.internal
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  audita_logs:
+    name: audita_logs
+  audita_uploads:
+    name: audita_uploads
+
+networks:
+  ulcservers_swarm:
+    external: true

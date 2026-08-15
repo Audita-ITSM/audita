@@ -31,6 +31,9 @@ RUN sh -c 'for i in 1 2 3; do ./gradlew :api:bootJar --no-daemon && exit 0; slee
 FROM eclipse-temurin:25.0.3_9-jre-noble
 WORKDIR /app
 
+# Install curl for Docker healthcheck (not included in JRE base image)
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+
 COPY --from=builder --chown=65532:65532 /app/api/build/libs/audita-api.jar app.jar
 
 USER 65532:65532
