@@ -63,6 +63,10 @@ services:
       LOG_FILE_MAX_SIZE: ${LOG_FILE_MAX_SIZE}
       LOG_FILE_MAX_HISTORY: ${LOG_FILE_MAX_HISTORY}
       LOG_FILE_TOTAL_SIZE_CAP: ${LOG_FILE_TOTAL_SIZE_CAP}
+      DEBUG: "true"
+      SPRING_MAIN_APPLICATION_STARTUP: buffering
+      MANAGEMENT_ENDPOINT_STARTUP_ENABLED: "true"
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus,startup
     volumes:
       - audita_logs:/tmp/logs
       - audita_uploads:/tmp/uploads
