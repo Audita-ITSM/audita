@@ -39,6 +39,8 @@ COPY --from=builder --chown=65532:65532 /app/api/build/libs/audita-api.jar app.j
 USER 65532:65532
 
 EXPOSE 8080
+ENV HOST=0.0.0.0
+ENV HOSTNAME=0.0.0.0
 
 # Virtual threads available natively in Java 25 — no flag needed
 ENTRYPOINT ["java", "-jar", "app.jar"]
