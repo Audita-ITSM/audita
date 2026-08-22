@@ -29,6 +29,8 @@ COPY --from=builder --chown=65532:65532 /app/.output ./
 
 USER 65532:65532
 EXPOSE 3000
+ENV HOST=0.0.0.0
+ENV HOSTNAME=0.0.0.0
 ENV NODE_ENV=production
 ENV NUXT_PUBLIC_APP_VERSION=${APP_VERSION}
 CMD ["node", "server/index.mjs"]

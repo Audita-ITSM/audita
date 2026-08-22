@@ -1,0 +1,280 @@
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# CRITICAL: SECRETS & CREDENTIALS
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Environment files with potential secrets
+
+.env
+.env.local
+.env._.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.secret
+.env.secrets
+_.env
+.env\*
+!.env.example
+
+# AWS Credentials
+
+~/.aws/credentials
+~/.aws/config
+.aws/credentials
+.aws/config
+aws_credentials
+aws_config
+.awsprofile
+
+# GCP Service Accounts
+
+_service-account_.json
+google-_.json
+_-gcp-key.json
+gcp\_\*.json
+
+# Azure Credentials
+
+azure\_*.json
+*azure\*.json
+.azure/
+
+# API Keys & Tokens (Generic)
+
+.apikey
+_.apikey
+api_key
+api_keys
+_.api_key
+api_secret
+api_secrets
+api_token
+access_token
+secret_key
+secret_keys
+oauth_token
+bearer_token
+
+# Database Credentials & URLs
+
+.db_url
+.database_url
+connection_string
+db_password
+db_credentials
+\*.dsn
+mongodb+srv://
+mysql://
+postgres://
+postgresql://
+
+# SSH & Private Keys
+
+.ssh/
+_.pem
+_.key
+_.pub
+_.ppk
+_.crt
+_.cer
+_.p12
+_.pfx
+id_rsa*
+id_ed25519*
+id_dsa*
+id_ecdsa*
+private_key
+rsa_key
+\*.jks
+keystore
+
+# Certificates & Encryption
+
+_.crt
+_.cer
+_.der
+_.p7b
+_.p7c
+_.pfx
+\*.p12
+certificate
+ssl_cert
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# TERRAFORM & INFRASTRUCTURE
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# State files (contain infrastructure secrets)
+
+_.tfstate
+_.tfstate.\*
+_.tfstate.backup
+_.tfstate.lock.info
+
+# Variable files with potential secrets
+
+terraform.tfvars
+terraform.tfvars.json
+_.tfvars
+_.tfvars.json
+!example.tfvars
+!example.tfvars.json
+
+# Terraform directories
+
+.terraform/
+.terraform.d/
+.terraformrc
+terraform.rc
+
+# Override files
+
+override.tf
+override.tf.json
+_\_override.tf
+_\_override.tf.json
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# DOCKER & CONTAINER REGISTRIES
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+.docker/
+.dockercfg
+~/.docker/config.json
+docker-compose.override.yml
+.docker-env
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# CI/CD PIPELINE SECRETS
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+.github/workflows/secrets.yml
+.github/workflows/_secret_.yml
+.gitlab-ci.yml.local
+.circleci/config.yml.local
+.github/secrets
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# PROPRIETARY & BUSINESS-SENSITIVE
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Internal documentation
+
+internal/
+confidential/
+proprietary/
+_-internal.md
+_-confidential.md
+business-strategy/
+pricing/
+
+# Private configs
+
+config/private/
+config/secrets/
+secrets/
+private/
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# PERSONAL & PII
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Personal identification data
+
+pii/
+personal/
+_personal_.json
+_personal_.yaml
+_personal_.yml
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# GENERATED & BUILD ARTIFACTS (Large, unnecessary for training)
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Build outputs (bloat context window)
+
+dist/
+build/
+.next/
+.nuxt/
+out/
+.cache/
+.turbo/
+node_modules/
+.playwright-mcp
+.opencode
+.kilo
+.sugar
+.superpowers
+
+# Compiled Java/Gradle
+
+target/
+build/
+.gradle/
+bin/
+obj/
+
+# .NET build artifacts
+
+.vs/
+bin/
+obj/
+
+# Large log files
+
+_.log
+logs/
+_.logs
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# THIRD-PARTY & DEPENDENCIES
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# NPM/Yarn (rarely need AI analysis)
+
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Maven/Gradle
+
+.m2/
+.gradle/
+gradle/
+
+# NuGet
+
+packages/
+.nuget/
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# COMPLIANCE & SENSITIVE FILES
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# PCI DSS, GDPR, compliance docs (may contain sensitive examples)
+
+compliance/
+_pci_.md
+_gdpr_.md
+_hipaa_.md
+audit/
