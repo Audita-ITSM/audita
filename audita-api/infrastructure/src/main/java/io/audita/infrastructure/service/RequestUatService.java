@@ -108,44 +108,10 @@ public class RequestUatService {
         public RequestUatEntity createUat(UUID requestId, String title, String details,
                         UUID actorUserId, String actorRole) {
                 log.debug("createUat: requestId={}, actor={}", requestId, actorUserId);
-                ChangeRequestEntity cr = loadRequest(requestId);
-                assertCanPhaseAct(cr, null, actorUserId, actorRole);
-                assertNotCompleted(cr);
-
-                if (cr.getStatus() != ChangeRequestStatus.PENDING_APPROVAL &&
-                                cr.getStatus() != ChangeRequestStatus.APPROVED) {
-                        throw new InvalidStateTransitionException(
-                                        "UAT can only be started after the request is submitted.");
-                }
                 // Delivery pipeline mode was removed in the PM-style refactor.
                 // UAT is no longer available; this dormant service always rejects.
                 throw new InvalidStateTransitionException(
                                 "UAT is no longer available. Delivery pipeline mode was removed.");
-                if (requestUatRepository.existsByRequestId(requestId)) {
-                        throw new InvalidStateTransitionException(
-                                        "A UAT record already exists for this request.");
-                }
-
-                RequestUatEntity uat = new RequestUatEntity();
-                uat.setRequestId(requestId);
-                uat.setTitle(title);
-                uat.setDetails(details);
-                uat.setCreatedBy(actorUserId);
-                uat.setStartedBy(actorUserId);
-                uat.setStartedAt(java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC));
-
-                RequestUatEntity saved = requestUatRepository.save(uat);
-                ensureDefaultApprovers(saved, cr);
-                ensureDefaultWatchers(saved, cr);
-                auditLogService.log("UAT_CREATED", ENTITY_UAT, saved.getId(),
-                                actorUserId, resolveActorEmail(actorUserId),
-                                Map.of("requestId", requestId.toString(), "title", title),
-                                RequestContext.getCurrentIp());
-                UserEntity actor = userRepository.findById(actorUserId).orElse(null);
-                logActivity(cr, actor, "UAT_CREATED",
-                                Map.of("requestId", requestId.toString(), "title", title));
-                log.info("UAT created {} for request {}", saved.getId(), requestId);
-                return saved;
         }
 
         public RequestUatEntity updateUat(UUID uatId, String title, String details,
