@@ -6,7 +6,7 @@ package io.audita.domain.model;
  *             Will be fully deleted in the next release via V18.
  */
 @Deprecated(forRemoval = true)
-@SuppressWarnings("removal")
+@SuppressWarnings({ "removal", "java:S1123", "java:S1874", "java:S1133" })
 public enum RequestWorkflowMode {
     APPROVAL_ONLY,
     DELIVERY_PIPELINE

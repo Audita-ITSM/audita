@@ -59,9 +59,13 @@ public class RequestUatService {
         private static final String ACTIVITY_UAT_WATCHER_ADDED = "UAT_WATCHER_ADDED";
         private static final String ACTIVITY_UAT_WATCHER_PROMOTED = "UAT_WATCHER_PROMOTED";
         private static final String ACTIVITY_UAT_APPROVER_DEMOTED = "UAT_APPROVER_DEMOTED";
+        @SuppressWarnings("unused")
         private static final String WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY = "workflow.default_watcher_user_ids";
+        @SuppressWarnings("unused")
         private static final String WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY = "workflow.default_watcher_group_ids";
+        @SuppressWarnings("unused")
         private static final String WORKFLOW_DEFAULT_UAT_USER_IDS_KEY = "workflow.default_uat_user_ids";
+        @SuppressWarnings("unused")
         private static final String WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY = "workflow.default_uat_group_ids";
 
         private final ChangeRequestRepository changeRequestRepository;
@@ -72,6 +76,7 @@ public class RequestUatService {
         private final RequestUatCommentRepository requestUatCommentRepository;
         private final UserRepository userRepository;
         private final GroupMemberRepository groupMemberRepository;
+        @SuppressWarnings("unused")
         private final OrgSettingRepository orgSettingRepository;
         private final RequestDeploymentService deploymentService;
         private final AuditLogService auditLogService;
@@ -437,6 +442,7 @@ public class RequestUatService {
                                 .toList();
         }
 
+        @SuppressWarnings("unused")
         private List<UUID> resolveUuidListSetting(String key) {
                 return orgSettingRepository.findById(key)
                                 .map(setting -> setting.getValue() == null ? "" : setting.getValue())

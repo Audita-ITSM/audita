@@ -208,74 +208,11 @@ public class ChangeRequestService {
         ChangeRequestEntity current = getById(request.id());
         assertCanMutate(current, request.actorUserId(), request.actorRole());
 
-        if (current.getStatus() == ChangeRequestStatus.DRAFT) {
-            // Full edit allowed in DRAFT
-            if (request.title() != null) {
-                current.setTitle(request.title());
-            }
-            if (request.description() != null) {
-                current.setDescription(sanitizeRichText(request.description()));
-            }
-            if (request.priority() != null) {
-                current.setPriority(request.priority());
-            }
-            if (request.scheduledStartProvided()) {
-                current.setScheduledStart(request.scheduledStart());
-            }
-            if (request.scheduledEndProvided()) {
-                current.setScheduledEnd(request.scheduledEnd());
-            }
-            if (request.affectedSystems() != null) {
-                current.setAffectedSystems(normalizeAffectedSystems(request.affectedSystems()));
-            }
-            if (request.requestDepartmentId() != null) {
-                current.setRequestDepartmentId(request.requestDepartmentId());
-            }
-            if (request.destinationDepartmentId() != null) {
-                current.setDestinationDepartmentId(request.destinationDepartmentId());
-            }
-            if (request.requestGroupId() != null) {
-                current.setRequestGroupId(request.requestGroupId());
-            }
-            if (request.destinationGroupId() != null) {
-                current.setDestinationGroupId(request.destinationGroupId());
-            }
-        } else if (current.getStatus() == ChangeRequestStatus.PENDING_APPROVAL) {
-            // Limited-field whitelist in PENDING_APPROVAL: description, affectedSystems,
-            // dates
-            // Title and scope (description) are locked once submitted — but description is
-            // allowed per spec
-            if (request.title() != null && !request.title().equals(current.getTitle())) {
-                throw new InvalidStateTransitionException("TITLE_LOCKED",
-                        "Title cannot be changed after submission.");
-            }
-            if (request.description() != null) {
-                current.setDescription(sanitizeRichText(request.description()));
-            }
-            if (request.scheduledStartProvided()) {
-                current.setScheduledStart(request.scheduledStart());
-            }
-            if (request.scheduledEndProvided()) {
-                current.setScheduledEnd(request.scheduledEnd());
-            }
-            if (request.affectedSystems() != null) {
-                current.setAffectedSystems(normalizeAffectedSystems(request.affectedSystems()));
-            }
-            // Notify existing approvers that the request was modified
-            List<CrApproverEntity> existingApprovers = crApproverRepository
-                    .findByChangeRequestIdOrderByPositionAsc(current.getId());
-            for (CrApproverEntity approver : existingApprovers) {
-                notificationService.createAndPush(approver.getUser().getId(), NOTIFICATION_CR_MODIFIED,
-                        "Request modified: " + current.getTitle(),
-                        "A change request you are reviewing has been updated.",
-                        CR_LINK_PREFIX + current.getId());
-            }
-            logActivity(current, current.getCreatedBy(), ACTIVITY_CR_MODIFIED_WHILE_PENDING,
-                    Map.of(PAYLOAD_STATUS, current.getStatus().name()));
-            auditLogService.log(ACTIVITY_CR_MODIFIED_WHILE_PENDING, ENTITY_CHANGE_REQUEST, current.getId(),
-                    request.actorUserId(), resolveActorEmail(request.actorUserId()),
-                    Map.of(PAYLOAD_STATUS, current.getStatus().name()),
-                    RequestContext.getCurrentIp());
+        ChangeRequestStatus status = current.getStatus();
+        if (status == ChangeRequestStatus.DRAFT) {
+            applyDraftUpdate(current, request);
+        } else if (status == ChangeRequestStatus.PENDING_APPROVAL) {
+            applyPendingUpdate(current, request);
         } else {
             throw new InvalidStateTransitionException("CR_NOT_EDITABLE",
                     "Change request can only be edited while in DRAFT or PENDING_APPROVAL status.");
@@ -285,6 +222,76 @@ public class ChangeRequestService {
         logActivity(updated, updated.getCreatedBy(), "CR_UPDATED", Map.of(PAYLOAD_STATUS, updated.getStatus().name()));
         initializeCreator(updated);
         return updated;
+    }
+
+    private void applyDraftUpdate(ChangeRequestEntity current, UpdateRequest request) {
+        if (request.title() != null) {
+            current.setTitle(request.title());
+        }
+        if (request.description() != null) {
+            current.setDescription(sanitizeRichText(request.description()));
+        }
+        if (request.priority() != null) {
+            current.setPriority(request.priority());
+        }
+        if (request.scheduledStartProvided()) {
+            current.setScheduledStart(request.scheduledStart());
+        }
+        if (request.scheduledEndProvided()) {
+            current.setScheduledEnd(request.scheduledEnd());
+        }
+        if (request.affectedSystems() != null) {
+            current.setAffectedSystems(normalizeAffectedSystems(request.affectedSystems()));
+        }
+        if (request.requestDepartmentId() != null) {
+            current.setRequestDepartmentId(request.requestDepartmentId());
+        }
+        if (request.destinationDepartmentId() != null) {
+            current.setDestinationDepartmentId(request.destinationDepartmentId());
+        }
+        if (request.requestGroupId() != null) {
+            current.setRequestGroupId(request.requestGroupId());
+        }
+        if (request.destinationGroupId() != null) {
+            current.setDestinationGroupId(request.destinationGroupId());
+        }
+    }
+
+    private void applyPendingUpdate(ChangeRequestEntity current, UpdateRequest request) {
+        if (request.title() != null && !request.title().equals(current.getTitle())) {
+            throw new InvalidStateTransitionException("TITLE_LOCKED",
+                    "Title cannot be changed after submission.");
+        }
+        if (request.description() != null) {
+            current.setDescription(sanitizeRichText(request.description()));
+        }
+        if (request.scheduledStartProvided()) {
+            current.setScheduledStart(request.scheduledStart());
+        }
+        if (request.scheduledEndProvided()) {
+            current.setScheduledEnd(request.scheduledEnd());
+        }
+        if (request.affectedSystems() != null) {
+            current.setAffectedSystems(normalizeAffectedSystems(request.affectedSystems()));
+        }
+        notifyApproversOfModification(current);
+        logActivity(current, current.getCreatedBy(), ACTIVITY_CR_MODIFIED_WHILE_PENDING,
+                Map.of(PAYLOAD_STATUS, current.getStatus().name()));
+        auditLogService.log(ACTIVITY_CR_MODIFIED_WHILE_PENDING, ENTITY_CHANGE_REQUEST, current.getId(),
+                request.actorUserId(), resolveActorEmail(request.actorUserId()),
+                Map.of(PAYLOAD_STATUS, current.getStatus().name()),
+                RequestContext.getCurrentIp());
+    }
+
+    private void notifyApproversOfModification(ChangeRequestEntity current) {
+        List<CrApproverEntity> existingApprovers = crApproverRepository
+                .findByChangeRequestIdOrderByPositionAsc(current.getId());
+        for (CrApproverEntity approver : existingApprovers) {
+            notificationService.createAndPush(approver.getUser().getId(), NOTIFICATION_CR_MODIFIED,
+                    "Request modified: " + current.getTitle(),
+                    "A change request you are reviewing has been updated.",
+                    CR_LINK_PREFIX + current.getId());
+        }
     }
 
     public ChangeRequestEntity submit(UUID id, UUID actorUserId, String actorRole) {
@@ -485,8 +492,15 @@ public class ChangeRequestService {
         assertWatcherManagementAllowed(cr);
 
         List<CrWatcherEntity> added = new ArrayList<>();
+        addIndividualWatchers(cr, crId, userIds, actorUserId, added);
+        addWatcherGroups(cr, crId, groupIds, actorUserId);
 
-        // Add individual watchers
+        log.info("Added {} watchers to CR {}", added.size(), crId);
+        return added;
+    }
+
+    private void addIndividualWatchers(ChangeRequestEntity cr, UUID crId, List<UUID> userIds,
+            UUID actorUserId, List<CrWatcherEntity> added) {
         List<UUID> safeUserIds = userIds == null ? List.of() : userIds;
         for (UUID userId : safeUserIds) {
             if (crWatcherRepository.existsByChangeRequestIdAndUserId(crId, userId)) {
@@ -514,8 +528,9 @@ public class ChangeRequestService {
                         CR_LINK_PREFIX + crId);
             }
         }
+    }
 
-        // Add watcher groups (stored as group-level rows, resolved at query time)
+    private void addWatcherGroups(ChangeRequestEntity cr, UUID crId, List<UUID> groupIds, UUID actorUserId) {
         List<UUID> safeGroupIds = groupIds == null ? List.of() : groupIds;
         for (UUID groupId : safeGroupIds) {
             if (crWatcherGroupRepository.existsByChangeRequestIdAndGroupId(crId, groupId)) {
@@ -533,18 +548,19 @@ public class ChangeRequestService {
             logActivity(cr, cr.getCreatedBy(), ACTIVITY_CR_WATCHER_GROUP_ADDED,
                     Map.of(PAYLOAD_GROUP_ID, groupId.toString(), PAYLOAD_GROUP_NAME, group.getName()));
             if (cr.getStatus() != ChangeRequestStatus.DRAFT) {
-                List<UserEntity> groupMembers = groupMemberRepository
-                        .findDistinctUsersByGroupIdInAndUserStatus(List.of(groupId), UserStatus.ACTIVE);
-                for (UserEntity member : groupMembers) {
-                    notificationService.createAndPush(member.getId(), NOTIFICATION_CR_WATCHER_ADDED,
-                            "Added as Watcher via group", "You have been added as a watcher to: " + cr.getTitle(),
-                            CR_LINK_PREFIX + crId);
-                }
+                notifyGroupMembersOfWatcherAddition(cr, crId, groupId);
             }
         }
+    }
 
-        log.info("Added {} watchers to CR {}", added.size(), crId);
-        return added;
+    private void notifyGroupMembersOfWatcherAddition(ChangeRequestEntity cr, UUID crId, UUID groupId) {
+        List<UserEntity> groupMembers = groupMemberRepository
+                .findDistinctUsersByGroupIdInAndUserStatus(List.of(groupId), UserStatus.ACTIVE);
+        for (UserEntity member : groupMembers) {
+            notificationService.createAndPush(member.getId(), NOTIFICATION_CR_WATCHER_ADDED,
+                    "Added as Watcher via group", "You have been added as a watcher to: " + cr.getTitle(),
+                    CR_LINK_PREFIX + crId);
+        }
     }
 
     @Transactional
@@ -1268,31 +1284,39 @@ public class ChangeRequestService {
         boolean allGroupsApproved = true;
         boolean anyGroupRejected = false;
         for (CrApproverGroupEntity ag : approverGroups) {
-            List<UserEntity> groupMembers = groupMemberRepository
-                    .findDistinctUsersByGroupIdInAndUserStatus(
-                            List.of(ag.getGroup().getId()), UserStatus.ACTIVE);
-            boolean groupHasApproval = false;
-            boolean groupHasRejection = false;
-            for (UserEntity member : groupMembers) {
-                var directApprover = crApproverRepository.findByChangeRequestIdAndUserId(
-                        changeRequest.getId(), member.getId());
-                if (directApprover.isPresent()) {
-                    if (directApprover.get().getStatus() == ApproverStatus.APPROVED) {
-                        groupHasApproval = true;
-                    }
-                    if (directApprover.get().getStatus() == ApproverStatus.REJECTED) {
-                        groupHasRejection = true;
-                    }
-                }
-            }
-            if (!groupHasApproval) {
+            GroupApprovalResult result = evaluateGroupApproval(changeRequest, ag);
+            if (!result.approved()) {
                 allGroupsApproved = false;
             }
-            if (groupHasRejection) {
+            if (result.rejected()) {
                 anyGroupRejected = true;
             }
         }
         changeRequest.evaluateApprovalClosure(allGroupsApproved, anyGroupRejected);
+    }
+
+    private GroupApprovalResult evaluateGroupApproval(ChangeRequestEntity changeRequest, CrApproverGroupEntity ag) {
+        List<UserEntity> groupMembers = groupMemberRepository
+                .findDistinctUsersByGroupIdInAndUserStatus(
+                        List.of(ag.getGroup().getId()), UserStatus.ACTIVE);
+        boolean groupHasApproval = false;
+        boolean groupHasRejection = false;
+        for (UserEntity member : groupMembers) {
+            var directApprover = crApproverRepository.findByChangeRequestIdAndUserId(
+                    changeRequest.getId(), member.getId());
+            if (directApprover.isPresent()) {
+                if (directApprover.get().getStatus() == ApproverStatus.APPROVED) {
+                    groupHasApproval = true;
+                }
+                if (directApprover.get().getStatus() == ApproverStatus.REJECTED) {
+                    groupHasRejection = true;
+                }
+            }
+        }
+        return new GroupApprovalResult(groupHasApproval, groupHasRejection);
+    }
+
+    private record GroupApprovalResult(boolean approved, boolean rejected) {
     }
 
     private void initializeActivityActor(ActivityStreamEntity activityStream) {
