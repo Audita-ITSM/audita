@@ -40,7 +40,7 @@
     </div>
 
     <div
-      v-if="changeRequest.completionStatus === 'COMPLETED'"
+      v-if="changeRequest.status === 'COMPLETED'"
       class="rounded-lg bg-info-light border border-info/30 px-4 py-3 text-sm text-info mb-4"
     >
       This request is completed and read-only.
@@ -133,7 +133,14 @@
                 v-model="editForm.title"
                 class="input mt-1"
                 maxlength="500"
+                :disabled="changeRequest.status === 'PENDING_APPROVAL'"
               />
+              <p
+                v-if="changeRequest.status === 'PENDING_APPROVAL'"
+                class="text-xs text-muted mt-1"
+              >
+                Title cannot be changed after submission.
+              </p>
             </div>
 
             <!-- Priority -->
@@ -143,6 +150,7 @@
                 id="edit-priority"
                 v-model="editForm.priority"
                 class="input mt-1"
+                :disabled="changeRequest.status === 'PENDING_APPROVAL'"
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
@@ -160,6 +168,7 @@
                 id="edit-request-group"
                 v-model="editForm.requestGroupId"
                 class="input mt-1"
+                :disabled="changeRequest.status === 'PENDING_APPROVAL'"
               >
                 <option value="">— None —</option>
                 <option
@@ -181,6 +190,7 @@
                 id="edit-destination-group"
                 v-model="editForm.destinationGroupId"
                 class="input mt-1"
+                :disabled="changeRequest.status === 'PENDING_APPROVAL'"
               >
                 <option value="">— None —</option>
                 <option
@@ -1098,8 +1108,14 @@ const isCreator = computed(
   () => !!changeRequest.value && changeRequest.value.createdBy === auth.userId,
 );
 const canEditCR = computed(() => {
-  if (changeRequest.value?.completionStatus === "COMPLETED") return false;
-  if (changeRequest.value?.status !== "DRAFT") return false;
+  if (changeRequest.value?.status === "COMPLETED") return false;
+  if (changeRequest.value?.status === "REJECTED") return false;
+  if (changeRequest.value?.status === "CANCELLED") return false;
+  if (
+    changeRequest.value?.status !== "DRAFT" &&
+    changeRequest.value?.status !== "PENDING_APPROVAL"
+  )
+    return false;
   return isCreator.value || auth.isAdmin || auth.isSuperAdmin;
 });
 const creatorCanSelfApprove = computed(
@@ -1115,7 +1131,9 @@ const canCancel = computed(() => {
   );
 });
 const canManageApprovers = computed(() => {
-  if (changeRequest.value?.completionStatus === "COMPLETED") return false;
+  if (changeRequest.value?.status === "COMPLETED") return false;
+  if (changeRequest.value?.status === "REJECTED") return false;
+  if (changeRequest.value?.status === "CANCELLED") return false;
   if (!auth.hasPermission("cr.manage_participants")) return false;
   return isCreator.value || auth.isAdmin || auth.isSuperAdmin;
 });
@@ -1126,8 +1144,12 @@ const approverManagementDisabledReason = computed(() => {
   if (!changeRequest.value) {
     return "Approver management is unavailable while loading this change request.";
   }
-  if (changeRequest.value.completionStatus === "COMPLETED") {
-    return "This request is completed and read-only.";
+  if (
+    changeRequest.value.status === "COMPLETED" ||
+    changeRequest.value.status === "REJECTED" ||
+    changeRequest.value.status === "CANCELLED"
+  ) {
+    return "This request is closed and read-only.";
   }
   if (!auth.hasPermission("cr.manage_participants")) {
     return "You do not have permission to manage participants.";
