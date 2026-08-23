@@ -24,7 +24,6 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequestEnti
        @Query("SELECT cr FROM ChangeRequestEntity cr " +
                      "WHERE (:status IS NULL OR cr.status = :status) " +
                      "AND (:priority IS NULL OR cr.priority = :priority) " +
-                     "AND (:category IS NULL OR LOWER(cr.category) = LOWER(CAST(:category AS String))) " +
                      "AND (:createdById IS NULL OR cr.createdBy.id = :createdById) " +
                      // Draft CRs are private — only the creator can see their own drafts.
                      "AND (cr.status <> :draftStatus OR cr.createdBy.id = :viewerId) " +
@@ -47,10 +46,6 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequestEnti
        Page<ChangeRequestEntity> findAllFiltered(
                      @Param("status") ChangeRequestStatus status,
                      @Param("priority") Priority priority,
-                     @Param("category") String category,
-                     @Param("createdById") UUID createdById,
-                     @Param("viewerId") UUID viewerId,
-                     @Param("viewerHasGlobalAccess") boolean viewerHasGlobalAccess,
                      @Param("draftStatus") ChangeRequestStatus draftStatus,
                      Pageable pageable);
 
@@ -62,18 +57,15 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequestEnti
 
        Page<ChangeRequestEntity> findByCreatedById(UUID userId, Pageable pageable);
 
-       @Query("SELECT DISTINCT cr.category FROM ChangeRequestEntity cr WHERE cr.category IS NOT NULL AND cr.category <> ''")
-       List<String> findDistinctCategories();
-
-       // CRs pending SLA breach evaluation: deadline passed and not yet flagged
-       @Query("SELECT cr FROM ChangeRequestEntity cr WHERE cr.slaDeadline IS NOT NULL " +
-                     "AND cr.slaDeadline < :now AND cr.slaBreached = FALSE " +
+       // CRs pending SLA breach evaluation: scheduledEnd passed and not yet flagged
+       @Query("SELECT cr FROM ChangeRequestEntity cr WHERE cr.scheduledEnd IS NOT NULL " +
+                     "AND cr.scheduledEnd < :now AND cr.slaBreached = FALSE " +
                      "AND cr.status = 'PENDING_APPROVAL'")
        List<ChangeRequestEntity> findSlaBreached(@Param("now") OffsetDateTime now);
 
        // CRs approaching SLA warning threshold
-       @Query("SELECT cr FROM ChangeRequestEntity cr WHERE cr.slaDeadline IS NOT NULL " +
-                     "AND cr.slaDeadline BETWEEN :now AND :warningAt " +
+       @Query("SELECT cr FROM ChangeRequestEntity cr WHERE cr.scheduledEnd IS NOT NULL " +
+                     "AND cr.scheduledEnd BETWEEN :now AND :warningAt " +
                      "AND cr.slaBreached = FALSE AND cr.status = 'PENDING_APPROVAL'")
        List<ChangeRequestEntity> findSlaWarning(
                      @Param("now") OffsetDateTime now,

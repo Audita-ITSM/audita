@@ -156,21 +156,14 @@ public class ChangeRequestController {
         public PageResponse<ChangeRequestResponse> list(
                         @RequestParam(required = false) ChangeRequestStatus status,
                         @RequestParam(required = false) Priority priority,
-                        @RequestParam(required = false) String category,
                         @RequestParam(required = false) UUID createdBy,
                         @PageableDefault(size = 20) Pageable pageable,
                         @AuthenticationPrincipal UserPrincipal principal) {
 
                 return PageResponse.from(
-                                changeRequestService.list(status, priority, category, createdBy, principal.userId(),
+                                changeRequestService.list(status, priority, createdBy, principal.userId(),
                                                 principal.role(), pageable),
                                 ChangeRequestResponse::from);
-        }
-
-        @GetMapping("/categories")
-        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-        public List<String> listCategories() {
-                return changeRequestService.listCategories();
         }
 
         @GetMapping("/{id}")

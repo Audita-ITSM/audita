@@ -31,12 +31,6 @@ public class ChangeRequestEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private RiskLevel riskLevel;
-
-    private String category;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private ChangeRequestStatus status = ChangeRequestStatus.DRAFT;
 
     private OffsetDateTime scheduledStart;
@@ -191,22 +185,6 @@ public class ChangeRequestEntity {
 
     public void setPriority(Priority priority) {
         this.priority = priority;
-    }
-
-    public RiskLevel getRiskLevel() {
-        return riskLevel;
-    }
-
-    public void setRiskLevel(RiskLevel riskLevel) {
-        this.riskLevel = riskLevel;
-    }
-
-    public String getCategory() {
-        return category;
-    }
-
-    public void setCategory(String category) {
-        this.category = category;
     }
 
     public ChangeRequestStatus getStatus() {

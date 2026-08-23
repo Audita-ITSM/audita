@@ -370,7 +370,6 @@ public class ChangeRequestService {
     @Transactional(readOnly = true)
     public Page<ChangeRequestEntity> list(ChangeRequestStatus status,
             Priority priority,
-            String category,
             UUID createdBy,
             UUID viewerId,
             String viewerRole,
@@ -379,7 +378,6 @@ public class ChangeRequestService {
         return changeRequestRepository.findAllFiltered(
                 status,
                 priority,
-                category,
                 createdBy,
                 viewerId,
                 viewerHasGlobalAccess,
@@ -389,17 +387,6 @@ public class ChangeRequestService {
                     initializeCreator(changeRequest);
                     return changeRequest;
                 });
-    }
-
-    @Transactional(readOnly = true)
-    public List<String> listCategories() {
-        return changeRequestRepository.findDistinctCategories().stream()
-                .flatMap(raw -> java.util.Arrays.stream(raw.split(",")))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .distinct()
-                .sorted()
-                .toList();
     }
 
     @Transactional(readOnly = true)
