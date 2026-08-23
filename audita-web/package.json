@@ -8,10 +8,10 @@
     "name": "Patrick Aziken",
     "email": "onaziken@gmail.com"
   },
-  "description": "Audita web interface",
+  "description": "Audita ITSM web interface",
   "scripts": {
     "build": "nuxt build",
-    "dev": "nuxt dev",
+    "dev": "nuxt dev --port 7110",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
