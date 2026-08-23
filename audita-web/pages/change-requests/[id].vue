@@ -1924,7 +1924,6 @@ async function batchAddApprovers() {
       } else {
         await addApproverGroup(id.value, {
           groupId: sel.id,
-          isRequired: false,
         });
       }
     }

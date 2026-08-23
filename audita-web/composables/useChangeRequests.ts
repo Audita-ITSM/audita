@@ -151,9 +151,9 @@ export function useChangeRequests() {
 
   async function addApproverGroup(
     id: string,
-    body: { groupId: string; isRequired: boolean },
-  ): Promise<CrApprover[]> {
-    return api<CrApprover[]>(`/api/v1/change-requests/${id}/approvers/groups`, {
+    body: { groupId: string },
+  ): Promise<void> {
+    await api(`/api/v1/change-requests/${id}/approvers/groups`, {
       method: "POST",
       body,
     });
