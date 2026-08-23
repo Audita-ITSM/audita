@@ -36,9 +36,6 @@ public class SampleDataService implements SampleDataPort {
         private final AttachmentRepository attachmentRepository;
         private final ChangeRequestCustomFieldRepository changeRequestCustomFieldRepository;
         private final OrgSettingRepository orgSettingRepository;
-        private final RequestUatRepository requestUatRepository;
-        private final RequestUatWatcherRepository requestUatWatcherRepository;
-        private final RequestDeploymentRepository requestDeploymentRepository;
         private final PasswordEncoder passwordEncoder;
 
         public SampleDataService(UserRepository userRepository,
@@ -56,9 +53,6 @@ public class SampleDataService implements SampleDataPort {
                         AttachmentRepository attachmentRepository,
                         ChangeRequestCustomFieldRepository changeRequestCustomFieldRepository,
                         OrgSettingRepository orgSettingRepository,
-                        RequestUatRepository requestUatRepository,
-                        RequestUatWatcherRepository requestUatWatcherRepository,
-                        RequestDeploymentRepository requestDeploymentRepository,
                         PasswordEncoder passwordEncoder) {
                 this.userRepository = userRepository;
                 this.roleRepository = roleRepository;
@@ -75,9 +69,6 @@ public class SampleDataService implements SampleDataPort {
                 this.attachmentRepository = attachmentRepository;
                 this.changeRequestCustomFieldRepository = changeRequestCustomFieldRepository;
                 this.orgSettingRepository = orgSettingRepository;
-                this.requestUatRepository = requestUatRepository;
-                this.requestUatWatcherRepository = requestUatWatcherRepository;
-                this.requestDeploymentRepository = requestDeploymentRepository;
                 this.passwordEncoder = passwordEncoder;
         }
 
@@ -141,7 +132,6 @@ public class SampleDataService implements SampleDataPort {
                 activityStreamRepository.deleteByIsSampleTrue();
                 crApproverRepository.deleteByIsSampleTrue();
                 crWatcherRepository.deleteByIsSampleTrue();
-                requestUatWatcherRepository.deleteByIsSampleTrue();
                 changeRequestCustomFieldRepository.deleteByIsSampleTrue();
                 commentRepository.deleteByIsSampleTrue();
                 attachmentRepository.deleteByIsSampleTrue();
@@ -320,48 +310,48 @@ public class SampleDataService implements SampleDataPort {
                 crs.put("pg_upgrade", createCR(
                                 "Upgrade PostgreSQL to v17 in Production",
                                 "PostgreSQL 17 brings significant performance improvements including improved query planning, faster WAL processing, and enhanced partition pruning. This upgrade will reduce query latency by an estimated 15-20% across all production databases.\n\n**Scope**: All primary and replica instances in us-east-1 and eu-west-1.\n**Impact**: Rolling upgrade with <5min downtime per instance.\n**Rollback**: PG 16 images on standby.",
-                                Priority.HIGH, RiskLevel.HIGH, ChangeRequestStatus.APPROVED,
-                                ApprovalType.LINEAR, james, now,
+                                Priority.HIGH, ChangeRequestStatus.APPROVED,
+                                james, now,
                                 new String[] { "postgresql", "database", "production" },
                                 now.plusDays(3), now.plusDays(5)));
 
                 crs.put("payment_v2", createCR(
                                 "Deploy Payment Service v2.5.0",
                                 "Payment Service v2.5.0 introduces PCI-DSS v4.0 compliant tokenisation, revised fee calculation engine, and webhook retry with exponential backoff.\n\n**Scope**: All payment gateway endpoints.\n**Impact**: Zero-downtime blue-green deployment.\n**Rollback**: Revert traffic to v2.4.2 canary.",
-                                Priority.CRITICAL, RiskLevel.CRITICAL, ChangeRequestStatus.PENDING_APPROVAL,
-                                ApprovalType.LINEAR, maria, now,
+                                Priority.CRITICAL, ChangeRequestStatus.PENDING_APPROVAL,
+                                maria, now,
                                 new String[] { "payment-service", "api", "production" },
                                 now.plusDays(1), now.plusDays(3)));
 
                 crs.put("k8s_migration", createCR(
                                 "Migrate Auth Service to New Kubernetes Cluster",
                                 "The current k8s cluster (prod-01) has reached 85% capacity. This change migrates the Auth Service to the new prod-02 cluster with improved node autoscaler policies.\n\n**Scope**: Auth Service + Redis session store.\n**Impact**: DNS cutover with <30s interruption.\n**Rollback**: Re-point DNS to prod-01.",
-                                Priority.HIGH, RiskLevel.HIGH, ChangeRequestStatus.APPROVED,
-                                ApprovalType.NON_LINEAR, james, now,
+                                Priority.HIGH, ChangeRequestStatus.APPROVED,
+                                james, now,
                                 new String[] { "kubernetes", "auth-service", "infrastructure" },
                                 now.plusDays(2), now.plusDays(4)));
 
                 crs.put("ssl_renewal", createCR(
                                 "Update SSL Certificates for *.upperloftcreations.com",
                                 "Annual SSL certificate renewal for the wildcard domain. Current certificates expire in 14 days. New certificates have been provisioned via Let's Encrypt.\n\n**Scope**: All edge proxies and load balancers.\n**Impact**: Zero downtime — certs are hot-swapped.\n**Rollback**: Retain existing certs until expiry.",
-                                Priority.MEDIUM, RiskLevel.LOW, ChangeRequestStatus.APPROVED,
-                                ApprovalType.LINEAR, sarah, now,
+                                Priority.MEDIUM, ChangeRequestStatus.APPROVED,
+                                sarah, now,
                                 new String[] { "ssl", "security", "networking" },
                                 now.plusDays(1), now.plusDays(2)));
 
                 crs.put("network_switches", createCR(
                                 "Replace Network Switches in Data Center B",
                                 "End-of-life Cisco Catalyst 9300 switches in rack rows B1-B4 are causing intermittent link flapping. Replacement with Arista 7050X3 is approved by procurement.\n\n**Scope**: 12 switches across 4 rack rows.\n**Impact**: 15-minute maintenance window per rack row.\n**Rollback**: Re-seat existing switches if new units fail POST.",
-                                Priority.CRITICAL, RiskLevel.HIGH, ChangeRequestStatus.APPROVED,
-                                ApprovalType.LINEAR, david, now,
+                                Priority.CRITICAL, ChangeRequestStatus.APPROVED,
+                                david, now,
                                 new String[] { "networking", "data-center", "hardware" },
                                 now.plusDays(7), now.plusDays(9)));
 
                 ChangeRequestEntity kafkaCR = createCR(
                                 "Upgrade Kafka to v3.7",
                                 "Kafka 3.7 introduces KRaft mode (no ZooKeeper dependency), improved tiered storage, and 30% faster consumer group rebalancing.\n\n**Scope**: All Kafka clusters in us-east-1.\n**Impact**: Rolling broker restart with <2min consumer lag per broker.\n**Rollback**: Downgrade broker binaries to 3.6.",
-                                Priority.MEDIUM, RiskLevel.MEDIUM, ChangeRequestStatus.PENDING_APPROVAL,
-                                ApprovalType.NON_LINEAR, alex, now,
+                                Priority.MEDIUM, ChangeRequestStatus.PENDING_APPROVAL,
+                                alex, now,
                                 new String[] { "kafka", "messaging", "production" },
                                 now.plusDays(5), now.plusDays(7));
                 crs.put("kafka_upgrade", kafkaCR);
@@ -369,8 +359,8 @@ public class SampleDataService implements SampleDataPort {
                 ChangeRequestEntity blueGreenCR = createCR(
                                 "Implement Blue-Green Deployment Pipeline",
                                 "Introduce blue-green deployment pattern to the CI/CD pipeline for all stateless services. Currently deployments use canary which increases blast radius.\n\n**Scope**: Deployment pipeline config, ingress controller, health-check endpoints.\n**Impact**: No production impact — pipeline-only change.\n**Rollback**: Revert pipeline config to previous canary setup.",
-                                Priority.MEDIUM, RiskLevel.MEDIUM, ChangeRequestStatus.DRAFT,
-                                ApprovalType.LINEAR, priya, now,
+                                Priority.MEDIUM, ChangeRequestStatus.DRAFT,
+                                priya, now,
                                 new String[] { "deployment", "ci-cd", "infrastructure" },
                                 null, null);
                 crs.put("blue_green", blueGreenCR);
@@ -378,16 +368,16 @@ public class SampleDataService implements SampleDataPort {
                 crs.put("spring_cve", createCR(
                                 "Patch Spring Framework CVE-2026-1234",
                                 "Critical RCE vulnerability (CVSS 9.8) in Spring Framework affects all Java services. Patch to 6.2.4 is available and tested in staging.\n\n**Scope**: All Java services (Auth, Payment, Notification, Analytics).\n**Impact**: Rolling restart per service.\n**Rollback**: Revert to 6.2.3 images.",
-                                Priority.CRITICAL, RiskLevel.HIGH, ChangeRequestStatus.APPROVED,
-                                ApprovalType.LINEAR, robert, now,
+                                Priority.CRITICAL, ChangeRequestStatus.APPROVED,
+                                robert, now,
                                 new String[] { "security", "spring", "vulnerability" },
                                 now, now.plusDays(1)));
 
                 ChangeRequestEntity dbPoolCR = createCR(
                                 "Refactor Database Connection Pooling",
                                 "Current HikariCP configuration causes connection leaks under high load (p99 latency spikes from 50ms to 800ms). Refactor to use virtual-thread-aware connection pool.\n\n**Scope**: Connection pool configuration across all data services.\n**Impact**: No downtime — config change only.\n**Rollback**: Restore previous pool config.",
-                                Priority.LOW, RiskLevel.LOW, ChangeRequestStatus.CANCELLED,
-                                ApprovalType.LINEAR, maria, now,
+                                Priority.LOW, ChangeRequestStatus.CANCELLED,
+                                maria, now,
                                 new String[] { "database", "performance" },
                                 null, null);
                 crs.put("db_pooling", dbPoolCR);
@@ -395,32 +385,32 @@ public class SampleDataService implements SampleDataPort {
                 crs.put("monitoring", createCR(
                                 "Deploy Monitoring Stack (Prometheus + Grafana)",
                                 "Set up a dedicated observability stack with Prometheus for metrics collection, Grafana for dashboards, and Alertmanager for routing alerts to PagerDuty.\n\n**Scope**: New observability namespace in prod-02 cluster.\n**Impact**: None — this is additive infrastructure.\n**Rollback**: Delete namespace.",
-                                Priority.MEDIUM, RiskLevel.MEDIUM, ChangeRequestStatus.APPROVED,
-                                ApprovalType.NON_LINEAR, james, now,
+                                Priority.MEDIUM, ChangeRequestStatus.APPROVED,
+                                james, now,
                                 new String[] { "monitoring", "infrastructure", "observability" },
                                 now.plusDays(4), now.plusDays(6)));
 
                 crs.put("redis_migrate", createCR(
                                 "Migrate Redis Cluster to v7.2",
                                 "Redis 7.2 brings native function support, improved memory efficiency, and 23% faster replication.\n\n**Scope**: All Redis clusters in us-east-1.\n**Impact**: Online migration using replica-of redirection.\n**Rollback**: Re-point clients to old cluster.",
-                                Priority.HIGH, RiskLevel.MEDIUM, ChangeRequestStatus.PENDING_APPROVAL,
-                                ApprovalType.LINEAR, alex, now,
+                                Priority.HIGH, ChangeRequestStatus.PENDING_APPROVAL,
+                                alex, now,
                                 new String[] { "redis", "cache", "production" },
                                 now.plusDays(3), now.plusDays(5)));
 
                 crs.put("firewall", createCR(
                                 "Update Firewall Rules for New API Gateway",
                                 "New API gateway requires opening ports 8443 and 9090 on the DMZ firewalls. Rules have been reviewed by Network Engineering.\n\n**Scope**: DMZ firewall rulesets in us-east-1 and eu-west-1.\n**Impact**: Rules apply immediately; no traffic disruption.\n**Rollback**: Revert rule changes via firewall manager.",
-                                Priority.HIGH, RiskLevel.HIGH, ChangeRequestStatus.APPROVED,
-                                ApprovalType.LINEAR, robert, now,
+                                Priority.HIGH, ChangeRequestStatus.APPROVED,
+                                robert, now,
                                 new String[] { "networking", "security", "firewall" },
                                 now.plusDays(2), now.plusDays(3)));
 
                 ChangeRequestEntity zeroTrustCR = createCR(
                                 "Implement Zero-Trust Network Architecture",
                                 "Phase 1 of zero-trust migration: implement mTLS between all service meshes, deploy service mesh proxy (Istio), and enforce identity-based access policies.\n\n**Scope**: All production services in both regions.\n**Impact**: Progressive rollout; no downtime expected.\n**Rollback**: Remove mTLS enforcement; revert to network-policy-based access.",
-                                Priority.CRITICAL, RiskLevel.CRITICAL, ChangeRequestStatus.DRAFT,
-                                ApprovalType.NON_LINEAR, sarah, now,
+                                Priority.CRITICAL, ChangeRequestStatus.DRAFT,
+                                sarah, now,
                                 new String[] { "security", "networking", "zero-trust" },
                                 null, null);
                 crs.put("zero_trust", zeroTrustCR);
@@ -428,8 +418,8 @@ public class SampleDataService implements SampleDataPort {
                 ChangeRequestEntity lbCR = createCR(
                                 "Upgrade Load Balancer Firmware",
                                 "HAProxy 2.10 patches a connection-draining bug under high concurrency. Staging tests show 40% improvement in connection teardown latency.\n\n**Scope**: All HAProxy instances in us-east-1.\n**Impact**: Rolling restart with <1s connection interruption per instance.\n**Rollback**: Downgrade to 2.9.",
-                                Priority.MEDIUM, RiskLevel.LOW, ChangeRequestStatus.REJECTED,
-                                ApprovalType.LINEAR, david, now,
+                                Priority.MEDIUM, ChangeRequestStatus.REJECTED,
+                                david, now,
                                 new String[] { "load-balancer", "infrastructure" },
                                 now.plusDays(6), now.plusDays(7));
                 crs.put("lb_upgrade", lbCR);
@@ -437,25 +427,66 @@ public class SampleDataService implements SampleDataPort {
                 crs.put("encryption_at_rest", createCR(
                                 "Deploy Customer Data Encryption at Rest",
                                 "Implement AES-256 encryption at rest for all customer-facing data stores (PostgreSQL, S3, Redis) to meet SOC 2 Type II and PCI-DSS v4.0 requirements.\n\n**Scope**: All databases, object storage, and cache layers.\n**Impact**: Online encryption with negligible performance overhead.\n**Rollback**: Disable encryption policies; data remains encrypted.",
-                                Priority.HIGH, RiskLevel.MEDIUM, ChangeRequestStatus.APPROVED,
-                                ApprovalType.LINEAR, lisa, now,
+                                Priority.HIGH, ChangeRequestStatus.APPROVED,
+                                lisa, now,
                                 new String[] { "security", "encryption", "compliance" },
                                 now.plusDays(10), now.plusDays(15)));
+
+                // Generate additional CRs to reach ~80 total for a richer demo dataset.
+                List<UserEntity> creators = List.of(james, maria, david, robert, alex, priya, lisa, sarah);
+                Priority[] priorities = Priority.values();
+                ChangeRequestStatus[] statuses = {
+                                ChangeRequestStatus.DRAFT,
+                                ChangeRequestStatus.PENDING_APPROVAL,
+                                ChangeRequestStatus.APPROVED,
+                                ChangeRequestStatus.COMPLETED,
+                                ChangeRequestStatus.REJECTED,
+                                ChangeRequestStatus.CANCELLED
+                };
+                String[][] systems = {
+                                { "api", "backend" },
+                                { "database", "postgresql" },
+                                { "frontend", "web" },
+                                { "infrastructure", "kubernetes" },
+                                { "security", "compliance" },
+                                { "networking", "firewall" },
+                                { "cache", "redis" },
+                                { "messaging", "kafka" }
+                };
+                java.util.Random rng = new java.util.Random(20260823L);
+                int extra = 0;
+                while (crs.size() < 80 && extra < 200) {
+                        extra++;
+                        int ci = rng.nextInt(creators.size());
+                        int pi = rng.nextInt(priorities.length);
+                        int si = rng.nextInt(statuses.length);
+                        int sysi = rng.nextInt(systems.length);
+                        UserEntity creator = creators.get(ci);
+                        Priority priority = priorities[pi];
+                        ChangeRequestStatus status = statuses[si];
+                        String[] sys = systems[sysi];
+                        String title = "Sample Request " + extra + ": " + sys[0] + " " + sys[1] + " change";
+                        String desc = "Generated sample change request for " + sys[0] + " / " + sys[1]
+                                        + ". This request demonstrates the " + status.name().toLowerCase()
+                                        + " lifecycle state.";
+                        OffsetDateTime start = now.plusDays(rng.nextInt(30));
+                        OffsetDateTime end = start.plusDays(1 + rng.nextInt(14));
+                        ChangeRequestEntity cr = createCR(title, desc, priority, status, creator, now, sys, start, end);
+                        crs.put("sample_" + extra, cr);
+                }
 
                 return crs;
         }
 
         private ChangeRequestEntity createCR(String title, String description,
-                        Priority priority, RiskLevel riskLevel, ChangeRequestStatus status,
-                        ApprovalType approvalType, UserEntity createdBy, OffsetDateTime now,
+                        Priority priority, ChangeRequestStatus status,
+                        UserEntity createdBy, OffsetDateTime now,
                         String[] affectedSystems, OffsetDateTime scheduledStart, OffsetDateTime scheduledEnd) {
                 ChangeRequestEntity cr = new ChangeRequestEntity();
                 cr.setTitle(title);
                 cr.setDescription(description);
                 cr.setPriority(priority);
-                cr.setRiskLevel(riskLevel);
                 cr.setStatus(status);
-                cr.setApprovalType(approvalType);
                 cr.setCreatedBy(createdBy);
                 cr.setAffectedSystems(affectedSystems);
                 cr.setSample(true);
@@ -465,11 +496,6 @@ public class SampleDataService implements SampleDataPort {
                 }
                 if (scheduledEnd != null) {
                         cr.setScheduledEnd(scheduledEnd);
-                }
-
-                if (status == ChangeRequestStatus.PENDING_APPROVAL || status.isClosed()) {
-                        cr.setSlaDeadline(now.plusDays(
-                                        priority == Priority.CRITICAL ? 1 : priority == Priority.HIGH ? 3 : 7));
                 }
 
                 return changeRequestRepository.save(cr);
@@ -483,64 +509,55 @@ public class SampleDataService implements SampleDataPort {
                 UserEntity sarah = users.get("sarah_chen");
 
                 ChangeRequestEntity pg = crs.get("pg_upgrade");
-                addApprover(pg, david, 1, ApproverStatus.APPROVED, now.minusDays(4));
-                addApprover(pg, robert, 2, ApproverStatus.APPROVED, now.minusDays(3));
-                pg.setApprovalLocked(true);
+                addApprover(pg, david, ApproverStatus.APPROVED, now.minusDays(4));
+                addApprover(pg, robert, ApproverStatus.APPROVED, now.minusDays(3));
 
                 ChangeRequestEntity payment = crs.get("payment_v2");
-                addApprover(payment, david, 1, ApproverStatus.PENDING, null);
-                addApprover(payment, robert, 2, ApproverStatus.PENDING, null);
+                addApprover(payment, david, ApproverStatus.PENDING, null);
+                addApprover(payment, robert, ApproverStatus.PENDING, null);
 
                 ChangeRequestEntity k8s = crs.get("k8s_migration");
-                addApprover(k8s, david, 1, ApproverStatus.APPROVED, now.minusDays(2));
-                addApprover(k8s, robert, 2, ApproverStatus.APPROVED, now.minusDays(1));
-                addApprover(k8s, priya, 3, ApproverStatus.APPROVED, now.minusDays(1));
-                k8s.setApprovalLocked(true);
+                addApprover(k8s, david, ApproverStatus.APPROVED, now.minusDays(2));
+                addApprover(k8s, robert, ApproverStatus.APPROVED, now.minusDays(1));
+                addApprover(k8s, priya, ApproverStatus.APPROVED, now.minusDays(1));
 
                 ChangeRequestEntity ssl = crs.get("ssl_renewal");
-                addApprover(ssl, david, 1, ApproverStatus.APPROVED, now.minusDays(1));
-                ssl.setApprovalLocked(true);
+                addApprover(ssl, david, ApproverStatus.APPROVED, now.minusDays(1));
 
                 ChangeRequestEntity networkSw = crs.get("network_switches");
-                addApprover(networkSw, robert, 1, ApproverStatus.APPROVED, now.minusDays(6));
-                addApprover(networkSw, david, 2, ApproverStatus.APPROVED, now.minusDays(5));
-                networkSw.setApprovalLocked(true);
+                addApprover(networkSw, robert, ApproverStatus.APPROVED, now.minusDays(6));
+                addApprover(networkSw, david, ApproverStatus.APPROVED, now.minusDays(5));
 
                 ChangeRequestEntity kafka = crs.get("kafka_upgrade");
-                addApprover(kafka, david, 1, ApproverStatus.PENDING, null);
-                addApprover(kafka, priya, 2, ApproverStatus.PENDING, null);
+                addApprover(kafka, david, ApproverStatus.PENDING, null);
+                addApprover(kafka, priya, ApproverStatus.PENDING, null);
 
                 ChangeRequestEntity spring = crs.get("spring_cve");
-                addApprover(spring, david, 1, ApproverStatus.APPROVED, now.minusHours(12));
-                addApprover(spring, robert, 2, ApproverStatus.APPROVED, now.minusHours(6));
-                spring.setApprovalLocked(true);
+                addApprover(spring, david, ApproverStatus.APPROVED, now.minusHours(12));
+                addApprover(spring, robert, ApproverStatus.APPROVED, now.minusHours(6));
 
                 ChangeRequestEntity monitoring = crs.get("monitoring");
-                addApprover(monitoring, david, 1, ApproverStatus.APPROVED, now.minusDays(3));
-                addApprover(monitoring, robert, 2, ApproverStatus.APPROVED, now.minusDays(2));
-                monitoring.setApprovalLocked(true);
+                addApprover(monitoring, david, ApproverStatus.APPROVED, now.minusDays(3));
+                addApprover(monitoring, robert, ApproverStatus.APPROVED, now.minusDays(2));
 
                 ChangeRequestEntity redis = crs.get("redis_migrate");
-                addApprover(redis, david, 1, ApproverStatus.PENDING, null);
+                addApprover(redis, david, ApproverStatus.PENDING, null);
 
                 ChangeRequestEntity firewall = crs.get("firewall");
-                addApprover(firewall, robert, 1, ApproverStatus.APPROVED, now.minusDays(2));
-                addApprover(firewall, david, 2, ApproverStatus.APPROVED, now.minusDays(1));
-                firewall.setApprovalLocked(true);
+                addApprover(firewall, robert, ApproverStatus.APPROVED, now.minusDays(2));
+                addApprover(firewall, david, ApproverStatus.APPROVED, now.minusDays(1));
 
                 ChangeRequestEntity encryption = crs.get("encryption_at_rest");
-                addApprover(encryption, robert, 1, ApproverStatus.APPROVED, now.minusDays(4));
-                addApprover(encryption, sarah, 2, ApproverStatus.APPROVED, now.minusDays(3));
-                encryption.setApprovalLocked(true);
+                addApprover(encryption, robert, ApproverStatus.APPROVED, now.minusDays(4));
+                addApprover(encryption, sarah, ApproverStatus.APPROVED, now.minusDays(3));
 
                 ChangeRequestEntity lb = crs.get("lb_upgrade");
-                addApprover(lb, robert, 1, ApproverStatus.REJECTED, now.minusDays(2));
-                lb.setApprovalLocked(true);
+                addApprover(lb, robert, ApproverStatus.REJECTED, now.minusDays(2));
         }
 
         private void addApprover(ChangeRequestEntity cr, UserEntity user,
-                        int position, ApproverStatus status, OffsetDateTime decidedAt) {
-                CrApproverEntity approver = new CrApproverEntity(cr, user, position);
+                        ApproverStatus status, OffsetDateTime decidedAt) {
+                CrApproverEntity approver = new CrApproverEntity(cr, user, 0);
                 approver.setSample(true);
                 approver.setStatus(status);
                 approver.setDecidedAt(decidedAt);
@@ -568,45 +585,7 @@ public class SampleDataService implements SampleDataPort {
 
         private void createSampleDeployments(Map<String, ChangeRequestEntity> crs, Map<String, UserEntity> users,
                         OffsetDateTime now) {
-                UserEntity david = users.get("david_kim");
-
-                ChangeRequestEntity pg = crs.get("pg_upgrade");
-                pg.setWorkflowMode(RequestWorkflowMode.DELIVERY_PIPELINE);
-                pg.setApprovalStatus(ChangeRequestStatus.APPROVED);
-                RequestUatEntity pgUat = createSampleUat(pg, pg.getCreatedBy(), now);
-                createDeployment(pg, pgUat, david, "COMPLETED", now.minusDays(2), now.minusDays(1));
-
-                ChangeRequestEntity k8s = crs.get("k8s_migration");
-                k8s.setWorkflowMode(RequestWorkflowMode.DELIVERY_PIPELINE);
-                k8s.setApprovalStatus(ChangeRequestStatus.APPROVED);
-                RequestUatEntity k8sUat = createSampleUat(k8s, k8s.getCreatedBy(), now);
-                createDeployment(k8s, k8sUat, david, "PENDING", now.minusDays(1), null);
-        }
-
-        private RequestUatEntity createSampleUat(ChangeRequestEntity cr, UserEntity creator, OffsetDateTime now) {
-                RequestUatEntity uat = new RequestUatEntity();
-                uat.setRequestId(cr.getId());
-                uat.setTitle("UAT for " + cr.getTitle());
-                uat.setDetails("Sample UAT details");
-                uat.setStatus("PROMOTED");
-                uat.setReadOnly(true);
-                uat.setCreatedBy(creator.getId());
-                return requestUatRepository.save(uat);
-        }
-
-        private RequestDeploymentEntity createDeployment(ChangeRequestEntity cr, RequestUatEntity uat,
-                        UserEntity assignee, String status, OffsetDateTime promotedAt, OffsetDateTime completedAt) {
-                RequestDeploymentEntity deployment = new RequestDeploymentEntity();
-                deployment.setRequestId(cr.getId());
-                deployment.setUatId(uat.getId());
-                deployment.setAssignee(assignee);
-                deployment.setStatus(status);
-                deployment.setCreatedBy(cr.getCreatedBy().getId());
-                deployment.setPromotedAt(promotedAt);
-                if (completedAt != null) {
-                        deployment.setCompletedAt(completedAt);
-                }
-                return requestDeploymentRepository.save(deployment);
+                // Delivery pipeline removed in PM-style refactor — no-op.
         }
 
         private void createSampleCustomFieldValues(Map<String, ChangeRequestEntity> crs,

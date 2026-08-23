@@ -29,8 +29,16 @@ export default defineNuxtConfig({
         "object-src": ["'none'"],
         "img-src": ["'self'", "'data:'", "blob:", "https:"],
         "font-src": ["'self'", "'data:'", "https://fonts.gstatic.com"],
-        "style-src": ["'self'", "'nonce-{{nonce}}'", "https://fonts.googleapis.com"],
-        "style-src-elem": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        "style-src": [
+          "'self'",
+          "'nonce-{{nonce}}'",
+          "https://fonts.googleapis.com",
+        ],
+        "style-src-elem": [
+          "'self'",
+          "'unsafe-inline'",
+          "https://fonts.googleapis.com",
+        ],
         "style-src-attr": ["'unsafe-inline'"],
         "script-src": ["'self'", "'nonce-{{nonce}}'"],
         "script-src-attr": ["'unsafe-hashes'"],
@@ -110,6 +118,10 @@ export default defineNuxtConfig({
         {
           rel: "stylesheet",
           href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
+        },
+        {
+          rel: "stylesheet",
+          href: "https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css",
         },
       ],
     },
