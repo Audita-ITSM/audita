@@ -170,37 +170,6 @@
               </select>
             </div>
 
-            <!-- Approval Type -->
-            <div>
-              <label class="field-label" for="edit-approval-type"
-                >Approval Type</label
-              >
-              <select
-                id="edit-approval-type"
-                v-model="editForm.approvalType"
-                class="input mt-1"
-              >
-                <option value="LINEAR">Linear</option>
-                <option value="NON_LINEAR">Freeform</option>
-              </select>
-            </div>
-
-            <!-- Workflow Mode -->
-            <div>
-              <label class="field-label" for="edit-workflow-mode"
-                >Workflow Mode</label
-              >
-              <select
-                id="edit-workflow-mode"
-                v-model="editForm.workflowMode"
-                class="input mt-1"
-              >
-                <option value="">— Default —</option>
-                <option value="APPROVAL_ONLY">Approval Only</option>
-                <option value="DELIVERY_PIPELINE">Delivery Pipeline</option>
-              </select>
-            </div>
-
             <!-- Request Group -->
             <div>
               <label class="field-label" for="edit-request-group"
@@ -1293,21 +1262,12 @@ const submitDisabledReason = computed(() => {
 });
 
 // ── Tab list with counts ────────────────────────────────────────────────────
-const isDeliveryPipeline = computed(
-  () => changeRequest.value?.workflowMode === "DELIVERY_PIPELINE",
-);
 
 const crTabs = computed(() => {
   const tabs = [
     { key: "details", label: "Details" },
     { key: "approvers", label: "Approvers", count: approvers.value.length },
   ];
-  if (isDeliveryPipeline.value) {
-    tabs.push(
-      { key: "uat", label: "UAT" },
-      { key: "deployment", label: "Deployment" },
-    );
-  }
   tabs.push(
     { key: "activity", label: "Activity", count: activity.value.length },
     { key: "comments", label: "Comments", count: comments.value.length },

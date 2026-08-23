@@ -243,7 +243,6 @@ export interface AuditLogEntry {
 // ── Settings ──────────────────────────────────────────────────────────────────
 
 export interface OrgSettings {
-  approvalType: ApprovalType;
   maxUploadSizeMb: number;
   storageBackend: "LOCAL" | "S3";
   smtpHost: string;
