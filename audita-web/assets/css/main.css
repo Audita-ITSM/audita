@@ -12,26 +12,26 @@
 
   /* ── Semantic colour tokens ────────────────────────────────────────────── */
   :root {
-    --c-base: #f7f9fb;
-    --c-chrome: #00236f;
+    --c-base: #f8fafc;
+    --c-chrome: #4f46e5;
     --c-surface: #ffffff;
-    --c-surface-raised: #f7f9fb;
-    --c-surface-highest: #eceef0;
+    --c-surface-raised: #f8fafc;
+    --c-surface-highest: #eef2ff;
     --c-input: #ffffff;
-    --c-border: #c5c5d3;
-    --c-border-subtle: #e0e3e5;
-    --c-text-primary: #191c1e;
-    --c-text-secondary: #444651;
-    --c-text-muted: #757682;
-    --c-accent: #00236f;
-    --c-accent-hover: #001a52;
-    --c-accent-text: #00236f;
-    --c-accent-subtle: rgba(0, 35, 111, 0.1);
+    --c-border: #e2e8f0;
+    --c-border-subtle: #eef2f7;
+    --c-text-primary: #1e293b;
+    --c-text-secondary: #475569;
+    --c-text-muted: #94a3b8;
+    --c-accent: #4f46e5;
+    --c-accent-hover: #4338ca;
+    --c-accent-text: #4f46e5;
+    --c-accent-subtle: rgba(79, 70, 229, 0.1);
   }
 
   html.dark {
     --c-base: #0f172a;
-    --c-chrome: #0a1120;
+    --c-chrome: #1e1b4b;
     --c-surface: #1e293b;
     --c-surface-raised: #253449;
     --c-surface-highest: #2e3f57;
@@ -41,10 +41,10 @@
     --c-text-primary: #f1f5f9;
     --c-text-secondary: #cbd5e1;
     --c-text-muted: #64748b;
-    --c-accent: #60a5fa;
-    --c-accent-hover: #93c5fd;
-    --c-accent-text: #60a5fa;
-    --c-accent-subtle: rgba(96, 165, 250, 0.12);
+    --c-accent: #818cf8;
+    --c-accent-hover: #a5b4fc;
+    --c-accent-text: #818cf8;
+    --c-accent-subtle: rgba(129, 140, 248, 0.12);
   }
 
   html {
@@ -55,6 +55,33 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--c-accent-subtle);
+    color: var(--c-accent-text);
+  }
+
+  /* Custom scrollbar — soft, theme-aware */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-border) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--c-border);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--c-text-muted);
   }
 
   html.dark {
@@ -811,37 +838,37 @@
    CSS-variable overrides in html.dark don't cascade to utility classes.
    These unlayered rules (cascade layer = "none", highest implicit priority)
    fix inline usages of text-primary, bg-primary/*, etc. in page templates.
-   ── Updated for token system: accent = #60a5fa, text colours from tokens ─ */
+   ── Updated for token system: accent = #818cf8, text colours from tokens ─ */
 .dark .text-primary {
-  color: #60a5fa;
+  color: #818cf8;
 }
 .dark .text-primary\/60 {
-  color: rgb(96 165 250 / 0.6);
+  color: rgb(129 140 248 / 0.6);
 }
 .dark .text-primary\/70 {
-  color: rgb(96 165 250 / 0.7);
+  color: rgb(129 140 248 / 0.7);
 }
 .dark .text-primary\/80 {
-  color: rgb(96 165 250 / 0.8);
+  color: rgb(129 140 248 / 0.8);
 }
 
 /* bg-primary used directly in templates (logos, step indicators, etc.) */
 .dark .bg-primary {
-  background-color: rgba(96, 165, 250, 0.12);
+  background-color: rgba(129, 140, 248, 0.12);
 }
 .dark .hover\:bg-primary-dark:hover {
-  background-color: rgba(147, 197, 253, 0.2);
+  background-color: rgba(165, 180, 252, 0.2);
 }
 
 /* Translucent primary used for tag chips, active tabs, avatar rings */
 .dark .bg-primary\/10 {
-  background-color: rgba(96, 165, 250, 0.1);
+  background-color: rgba(129, 140, 248, 0.1);
 }
 .dark .bg-primary\/15 {
-  background-color: rgba(96, 165, 250, 0.15);
+  background-color: rgba(129, 140, 248, 0.15);
 }
 .dark .bg-primary\/20 {
-  background-color: rgba(96, 165, 250, 0.2);
+  background-color: rgba(129, 140, 248, 0.2);
 }
 
 /* Semantic text tokens used inline (without a component class wrapper) */
@@ -857,8 +884,8 @@
 
 /* Border and outline tokens */
 .dark .border-primary {
-  border-color: #60a5fa;
+  border-color: #818cf8;
 }
 .dark .outline-primary {
-  outline-color: #60a5fa;
+  outline-color: #818cf8;
 }
