@@ -123,10 +123,17 @@ public class ChangeRequestEntity {
     }
 
     /**
-     * Re-evaluates and applies closure state after every approver decision (WF-09,
-     * WF-10, WF-12).
+     * Re-evaluates and applies closure state after every approver decision.
+     * For direct approvers: all must approve for APPROVED, any rejection for
+     * REJECTED.
+     * For group approvers: at least one member per group must approve.
+     *
+     * @param allGroupsApproved true if every approver group has at least one member
+     *                          who approved;
+     *                          also true if there are no approver-groups
+     * @param anyGroupRejected  true if any approver group member rejected
      */
-    public void evaluateApprovalClosure() {
+    public void evaluateApprovalClosure(boolean allGroupsApproved, boolean anyGroupRejected) {
         if (this.status != ChangeRequestStatus.PENDING_APPROVAL) {
             return;
         }
@@ -143,11 +150,14 @@ public class ChangeRequestEntity {
                 approvedCount++;
             }
         }
-        if (approvedCount == approvers.size()) {
+        boolean allDirectApproved = approvedCount == approvers.size();
+        boolean allDirectRejected = rejectedCount == approvers.size() ||
+                (approvers.size() == 1 && rejectedCount == 1);
+
+        if (allDirectApproved && allGroupsApproved) {
             this.status = ChangeRequestStatus.APPROVED;
             this.approvalStatus = ChangeRequestStatus.APPROVED;
-        } else if (rejectedCount == approvers.size() ||
-                (approvers.size() == 1 && rejectedCount == 1)) {
+        } else if (allDirectRejected || anyGroupRejected) {
             this.status = ChangeRequestStatus.REJECTED;
             this.approvalStatus = ChangeRequestStatus.REJECTED;
         }

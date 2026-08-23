@@ -15,7 +15,10 @@ import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
 import io.audita.infrastructure.persistence.entity.ChangeRequestCustomFieldEntity;
 import io.audita.infrastructure.persistence.entity.CustomFieldDefinitionEntity;
 import io.audita.infrastructure.persistence.entity.CrApproverEntity;
+import io.audita.infrastructure.persistence.entity.CrApproverGroupEntity;
 import io.audita.infrastructure.persistence.entity.CrWatcherEntity;
+import io.audita.infrastructure.persistence.entity.CrWatcherGroupEntity;
+import io.audita.infrastructure.persistence.entity.GroupEntity;
 import io.audita.infrastructure.persistence.entity.OrgSettingEntity;
 import io.audita.infrastructure.persistence.entity.UserEntity;
 import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
@@ -23,7 +26,9 @@ import io.audita.infrastructure.persistence.repository.AttachmentRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestCustomFieldRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
 import io.audita.infrastructure.persistence.repository.CustomFieldDefinitionRepository;
+import io.audita.infrastructure.persistence.repository.CrApproverGroupRepository;
 import io.audita.infrastructure.persistence.repository.CrApproverRepository;
+import io.audita.infrastructure.persistence.repository.CrWatcherGroupRepository;
 import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
 import io.audita.infrastructure.persistence.repository.GroupRepository;
 import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
@@ -82,6 +87,8 @@ public class ChangeRequestService {
     private final ChangeRequestRepository changeRequestRepository;
     private final CrApproverRepository crApproverRepository;
     private final CrWatcherRepository crWatcherRepository;
+    private final CrApproverGroupRepository crApproverGroupRepository;
+    private final CrWatcherGroupRepository crWatcherGroupRepository;
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final ChangeRequestCustomFieldRepository customFieldRepository;
@@ -107,6 +114,8 @@ public class ChangeRequestService {
     public ChangeRequestService(ChangeRequestRepository changeRequestRepository,
             CrApproverRepository crApproverRepository,
             CrWatcherRepository crWatcherRepository,
+            CrApproverGroupRepository crApproverGroupRepository,
+            CrWatcherGroupRepository crWatcherGroupRepository,
             GroupRepository groupRepository,
             GroupMemberRepository groupMemberRepository,
             ChangeRequestCustomFieldRepository customFieldRepository,
@@ -122,6 +131,8 @@ public class ChangeRequestService {
         this.changeRequestRepository = changeRequestRepository;
         this.crApproverRepository = crApproverRepository;
         this.crWatcherRepository = crWatcherRepository;
+        this.crApproverGroupRepository = crApproverGroupRepository;
+        this.crWatcherGroupRepository = crWatcherGroupRepository;
         this.groupRepository = groupRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.customFieldRepository = customFieldRepository;
@@ -457,21 +468,16 @@ public class ChangeRequestService {
         assertCanMutate(cr, actorUserId, actorPermissions);
         assertWatcherManagementAllowed(cr);
 
-        List<UserEntity> requestedUsers = resolveActiveWatcherUsers(userIds, groupIds);
-
         List<CrWatcherEntity> added = new ArrayList<>();
-        for (UserEntity user : requestedUsers) {
-            UUID userId = user.getId();
+
+        // Add individual watchers
+        List<UUID> safeUserIds = userIds == null ? List.of() : userIds;
+        for (UUID userId : safeUserIds) {
             if (crWatcherRepository.existsByChangeRequestIdAndUserId(crId, userId)) {
                 continue;
             }
-            CrApproverEntity existingApprover = cr.getApprovers().stream()
-                    .filter(a -> a.getUser().getId().equals(userId))
-                    .findFirst().orElse(null);
-            if (existingApprover != null) {
-                cr.getApprovers().remove(existingApprover);
-                crApproverRepository.delete(existingApprover);
-            }
+            UserEntity user = userRepository.findById(userId)
+                    .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, "User not found."));
             if (isAuditor(user)) {
                 throw new DomainNotPermittedException("FORBIDDEN",
                         "Auditors cannot be added as watchers.");
@@ -492,6 +498,35 @@ public class ChangeRequestService {
                         "/change-requests/" + crId);
             }
         }
+
+        // Add watcher groups (stored as group-level rows, resolved at query time)
+        List<UUID> safeGroupIds = groupIds == null ? List.of() : groupIds;
+        for (UUID groupId : safeGroupIds) {
+            if (crWatcherGroupRepository.existsByChangeRequestIdAndGroupId(crId, groupId)) {
+                continue;
+            }
+            GroupEntity group = groupRepository.findById(groupId)
+                    .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, "Group not found."));
+            CrWatcherGroupEntity watcherGroup = new CrWatcherGroupEntity(cr, group);
+            crWatcherGroupRepository.save(watcherGroup);
+
+            auditLogService.log("CR_WATCHER_GROUP_ADDED", ENTITY_CHANGE_REQUEST, crId, actorUserId,
+                    resolveActorEmail(actorUserId),
+                    Map.of("groupId", groupId.toString(), "groupName", group.getName()),
+                    RequestContext.getCurrentIp());
+            logActivity(cr, cr.getCreatedBy(), "CR_WATCHER_GROUP_ADDED",
+                    Map.of("groupId", groupId.toString(), "groupName", group.getName()));
+            if (cr.getStatus() != ChangeRequestStatus.DRAFT) {
+                List<UserEntity> groupMembers = groupMemberRepository
+                        .findDistinctUsersByGroupIdInAndUserStatus(List.of(groupId), UserStatus.ACTIVE);
+                for (UserEntity member : groupMembers) {
+                    notificationService.createAndPush(member.getId(), "CR_WATCHER_ADDED",
+                            "Added as Watcher via group", "You have been added as a watcher to: " + cr.getTitle(),
+                            "/change-requests/" + crId);
+                }
+            }
+        }
+
         log.info("Added {} watchers to CR {}", added.size(), crId);
         return added;
     }
@@ -566,7 +601,7 @@ public class ChangeRequestService {
         UUID movedUserId = movedUser.getId();
         cr.getApprovers().remove(approver);
         crApproverRepository.delete(approver);
-        cr.evaluateApprovalClosure();
+        evaluateApprovalClosureWithGroups(cr);
 
         CrWatcherEntity watcher = new CrWatcherEntity(cr, movedUser);
         crWatcherRepository.save(watcher);
@@ -627,64 +662,47 @@ public class ChangeRequestService {
                 .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, "Approver not found."));
     }
 
-    public List<CrApproverEntity> addApproverGroup(UUID changeRequestId,
+    public CrApproverGroupEntity addApproverGroup(UUID changeRequestId,
             UUID groupId,
-            boolean isRequired,
             UUID actorUserId,
             String actorRole) {
         ChangeRequestEntity changeRequest = getById(changeRequestId);
         assertCanMutate(changeRequest, actorUserId, actorRole);
         assertApproverManagementAllowed(changeRequest);
 
-        if (!groupRepository.existsById(groupId)) {
-            throw new DomainNotPermittedException(ERROR_NOT_FOUND, "Group not found.");
+        GroupEntity group = groupRepository.findById(groupId)
+                .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, "Group not found."));
+
+        // Duplicate check: group already an approver
+        if (crApproverGroupRepository.existsByChangeRequestIdAndGroupId(changeRequestId, groupId)) {
+            throw new DomainNotPermittedException("DUPLICATE_APPROVER_GROUP",
+                    "This group is already an approver on this change request.");
         }
 
-        List<UserEntity> groupUsers = groupMemberRepository
-                .findDistinctUsersByGroupIdInAndUserStatus(List.of(groupId), UserStatus.ACTIVE);
-        if (groupUsers.isEmpty()) {
-            return List.of();
-        }
+        CrApproverGroupEntity approverGroup = new CrApproverGroupEntity(changeRequest, group);
+        CrApproverGroupEntity saved = crApproverGroupRepository.save(approverGroup);
 
-        List<CrApproverEntity> existing = crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId);
-        Set<UUID> existingUserIds = existing.stream()
-                .map(entry -> entry.getUser().getId())
-                .collect(java.util.stream.Collectors.toSet());
-
-        int nextPosition = existing.size() + 1;
-        List<CrApproverEntity> additions = new java.util.ArrayList<>();
-        for (UserEntity user : groupUsers.stream().sorted(java.util.Comparator.comparing(UserEntity::getFullName))
-                .toList()) {
-            if (existingUserIds.contains(user.getId())) {
-                continue;
-            }
-            additions.add(new CrApproverEntity(changeRequest, user, nextPosition++));
-        }
-        if (additions.isEmpty()) {
-            return List.of();
-        }
-
-        List<CrApproverEntity> saved = crApproverRepository.saveAll(additions);
         logActivity(changeRequest, changeRequest.getCreatedBy(), "CR_APPROVER_GROUP_ADDED",
-                Map.of("groupId", groupId.toString(), PAYLOAD_COUNT, saved.size()));
+                Map.of("groupId", groupId.toString(), "groupName", group.getName()));
         auditLogService.log("CR_APPROVER_GROUP_ADDED", ENTITY_CHANGE_REQUEST, changeRequestId,
                 actorUserId, resolveActorEmail(actorUserId),
-                Map.of("groupId", groupId.toString(), PAYLOAD_COUNT, saved.size(), "isRequired", isRequired),
+                Map.of("groupId", groupId.toString(), "groupName", group.getName()),
                 RequestContext.getCurrentIp());
+
+        // Notify group members if not in DRAFT
         if (changeRequest.getStatus() != ChangeRequestStatus.DRAFT) {
-            for (CrApproverEntity a : saved) {
-                notificationService.createAndPush(a.getUser().getId(), "APPROVER_ADDED",
-                        "Added as approver: " + changeRequest.getTitle(),
-                        "You have been added as an approver via group.",
+            List<UserEntity> groupMembers = groupMemberRepository
+                    .findDistinctUsersByGroupIdInAndUserStatus(List.of(groupId), UserStatus.ACTIVE);
+            for (UserEntity member : groupMembers) {
+                notificationService.createAndPush(member.getId(), "APPROVER_ADDED",
+                        "Added as approver via group: " + changeRequest.getTitle(),
+                        "You have been added as an approver via group '" + group.getName() + "'.",
                         "/change-requests/" + changeRequestId);
-                emailService.sendApprovalRequestEmail(a.getUser().getEmail(), a.getUser().getFullName(),
-                        changeRequest.getTitle(), changeRequest.getId().toString());
+                emailService.sendApprovalRequestEmail(member.getEmail(), member.getFullName(),
+                        changeRequest.getTitle(), changeRequestId.toString());
             }
         }
-        Set<UUID> savedIds = saved.stream().map(CrApproverEntity::getId).collect(java.util.stream.Collectors.toSet());
-        return crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId).stream()
-                .filter(a -> savedIds.contains(a.getId()))
-                .toList();
+        return saved;
     }
 
     public void removeApprover(UUID changeRequestId, UUID approverId, UUID actorUserId, String actorRole) {
@@ -713,7 +731,7 @@ public class ChangeRequestService {
         auditLogService.log("CR_APPROVER_REMOVED", ENTITY_CHANGE_REQUEST, changeRequestId,
                 actorUserId, resolveActorEmail(actorUserId),
                 Map.of(PAYLOAD_APPROVER_ID, approverId.toString()), RequestContext.getCurrentIp());
-        changeRequest.evaluateApprovalClosure();
+        evaluateApprovalClosureWithGroups(changeRequest);
     }
 
     @Transactional(readOnly = true)
@@ -781,7 +799,7 @@ public class ChangeRequestService {
         assertCreatorSelfApprovalRule(changeRequest, actorUserId, actor);
 
         approver.approve(comment);
-        changeRequest.evaluateApprovalClosure();
+        evaluateApprovalClosureWithGroups(changeRequest);
         crApproverRepository.save(approver);
         ChangeRequestEntity updated = changeRequestRepository.save(changeRequest);
         Map<String, Object> approvalPayload = new HashMap<>();
@@ -820,7 +838,7 @@ public class ChangeRequestService {
         assertCreatorSelfApprovalRule(changeRequest, actorUserId, actor);
 
         approver.reject(reason);
-        changeRequest.evaluateApprovalClosure();
+        evaluateApprovalClosureWithGroups(changeRequest);
         crApproverRepository.save(approver);
         ChangeRequestEntity updated = changeRequestRepository.save(changeRequest);
         Map<String, Object> rejectionPayload = new HashMap<>();
@@ -1219,6 +1237,46 @@ public class ChangeRequestService {
         }
     }
 
+    /**
+     * Evaluates approval closure with group-awareness.
+     * A group is approved when ANY of its members has a direct APPROVED approver
+     * row.
+     * A group is rejected when ANY of its members has a direct REJECTED approver
+     * row.
+     */
+    private void evaluateApprovalClosureWithGroups(ChangeRequestEntity changeRequest) {
+        List<CrApproverGroupEntity> approverGroups = crApproverGroupRepository
+                .findByChangeRequestId(changeRequest.getId());
+        boolean allGroupsApproved = true;
+        boolean anyGroupRejected = false;
+        for (CrApproverGroupEntity ag : approverGroups) {
+            List<UserEntity> groupMembers = groupMemberRepository
+                    .findDistinctUsersByGroupIdInAndUserStatus(
+                            List.of(ag.getGroup().getId()), UserStatus.ACTIVE);
+            boolean groupHasApproval = false;
+            boolean groupHasRejection = false;
+            for (UserEntity member : groupMembers) {
+                var directApprover = crApproverRepository.findByChangeRequestIdAndUserId(
+                        changeRequest.getId(), member.getId());
+                if (directApprover.isPresent()) {
+                    if (directApprover.get().getStatus() == ApproverStatus.APPROVED) {
+                        groupHasApproval = true;
+                    }
+                    if (directApprover.get().getStatus() == ApproverStatus.REJECTED) {
+                        groupHasRejection = true;
+                    }
+                }
+            }
+            if (!groupHasApproval) {
+                allGroupsApproved = false;
+            }
+            if (groupHasRejection) {
+                anyGroupRejected = true;
+            }
+        }
+        changeRequest.evaluateApprovalClosure(allGroupsApproved, anyGroupRejected);
+    }
+
     private void initializeActivityActor(ActivityStreamEntity activityStream) {
         UserEntity actor = activityStream.getActor();
         if (actor != null) {
@@ -1330,6 +1388,17 @@ public class ChangeRequestService {
             return true;
         }
         if (crWatcherRepository.existsByChangeRequestIdAndUserId(changeRequest.getId(), viewerId)) {
+            return true;
+        }
+        // Check group-level participation: is the viewer a member of any approver or
+        // watcher group?
+        List<UUID> approverGroupIds = crApproverGroupRepository.findGroupIdsByChangeRequestId(changeRequest.getId());
+        if (!approverGroupIds.isEmpty()
+                && groupMemberRepository.existsByGroupIdInAndUserId(approverGroupIds, viewerId)) {
+            return true;
+        }
+        List<UUID> watcherGroupIds = crWatcherGroupRepository.findGroupIdsByChangeRequestId(changeRequest.getId());
+        if (!watcherGroupIds.isEmpty() && groupMemberRepository.existsByGroupIdInAndUserId(watcherGroupIds, viewerId)) {
             return true;
         }
         return false;

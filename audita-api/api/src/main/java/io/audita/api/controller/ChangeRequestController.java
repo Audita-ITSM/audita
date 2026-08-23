@@ -214,16 +214,15 @@ public class ChangeRequestController {
 
         @PostMapping("/{id}/approvers/groups")
         @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
-        public ResponseEntity<List<CrApproverResponse>> addApproverGroup(@PathVariable UUID id,
+        public ResponseEntity<Void> addApproverGroup(@PathVariable UUID id,
                         @Valid @RequestBody AddApproverGroupRequest req,
                         @AuthenticationPrincipal UserPrincipal principal) {
-                List<CrApproverResponse> created = changeRequestService.addApproverGroup(
+                changeRequestService.addApproverGroup(
                                 id,
                                 req.groupId(),
-                                req.isRequired(),
                                 principal.userId(),
-                                principal.role()).stream().map(CrApproverResponse::from).toList();
-                return new ResponseEntity<>(created, HttpStatus.CREATED);
+                                principal.role());
+                return new ResponseEntity<>(HttpStatus.CREATED);
         }
 
         @DeleteMapping("/{id}/approvers/{approverId}")
