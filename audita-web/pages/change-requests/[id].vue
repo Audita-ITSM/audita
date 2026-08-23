@@ -19,8 +19,6 @@
           :request-id="id"
           :completion-status="changeRequest.completionStatus"
           :approval-status="changeRequest.approvalStatus"
-          :workflow-mode="changeRequest.workflowMode"
-          :deployment-done="deploymentDone"
           :is-creator="isCreator"
           @completed="onMarkComplete"
         />
@@ -1546,9 +1544,6 @@ function enterEditMode() {
   const cr = changeRequest.value;
   editForm.title = cr.title;
   editForm.priority = cr.priority;
-  editForm.riskLevel = cr.riskLevel;
-  editForm.approvalType = cr.approvalType;
-  editForm.workflowMode = cr.workflowMode ?? "";
   editForm.requestGroupId = cr.requestGroupId ?? "";
   editForm.destinationGroupId = cr.destinationGroupId ?? "";
   if (cr.scheduledStart) {
@@ -1588,9 +1583,6 @@ async function saveEditAction() {
       title: editForm.title.trim(),
       description: editEditor.value?.getHTML() ?? null,
       priority: editForm.priority,
-      riskLevel: editForm.riskLevel,
-      approvalType: editForm.approvalType,
-      workflowMode: editForm.workflowMode || null,
       requestGroupId: editForm.requestGroupId || null,
       destinationGroupId: editForm.destinationGroupId || null,
       scheduledStart:
