@@ -1,7 +1,6 @@
 package io.audita.infrastructure.service;
 
 import io.audita.application.port.TenantSettingsPort;
-import io.audita.domain.model.ApprovalType;
 import io.audita.domain.model.TenantStatus;
 import io.audita.infrastructure.persistence.entity.OrgSettingEntity;
 import io.audita.infrastructure.persistence.entity.TenantEntity;
@@ -71,7 +70,6 @@ class TenantServiceSettingsTest {
                 TenantSettingsPort.TenantSettings settings = tenantService.getTenantSettings("acme");
 
                 assertThat(settings.profile().name()).isEqualTo("Acme Corp");
-                assertThat(settings.workflowDefaults().approvalTypeDefault()).isEqualTo(ApprovalType.LINEAR);
                 assertThat(settings.workflowDefaults().requireDefaultApprovers()).isTrue();
                 assertThat(settings.slaDefaults().lowHours()).isEqualTo(72);
                 assertThat(settings.slaDefaults().mediumHours()).isEqualTo(48);
@@ -105,7 +103,6 @@ class TenantServiceSettingsTest {
 
                 TenantSettingsPort.TenantSettings settings = tenantService.getTenantSettings("acme");
 
-                assertThat(settings.workflowDefaults().approvalTypeDefault()).isEqualTo(ApprovalType.LINEAR);
                 assertThat(settings.workflowDefaults().requireDefaultApprovers()).isFalse();
                 assertThat(settings.slaDefaults().lowHours()).isEqualTo(72);
                 assertThat(settings.slaDefaults().mediumHours()).isEqualTo(48);
@@ -121,15 +118,14 @@ class TenantServiceSettingsTest {
                                 .thenAnswer(invocation -> invocation.getArgument(0));
 
                 tenantService.updateWorkflowDefaults("acme",
-                                new TenantSettingsPort.WorkflowDefaults(ApprovalType.NON_LINEAR, false));
+                                new TenantSettingsPort.WorkflowDefaults(false));
 
                 org.mockito.ArgumentCaptor<OrgSettingEntity> captor = org.mockito.ArgumentCaptor
                                 .forClass(OrgSettingEntity.class);
-                verify(orgSettingRepository, times(2)).save(captor.capture());
+                verify(orgSettingRepository, times(1)).save(captor.capture());
                 Map<String, String> byKey = captor.getAllValues().stream()
                                 .collect(Collectors.toMap(OrgSettingEntity::getKey, OrgSettingEntity::getValue));
 
-                assertThat(byKey).containsEntry("workflow.approval_type_default", "NON_LINEAR");
                 assertThat(byKey).containsEntry("workflow.require_default_approvers", "false");
         }
 
