@@ -1,5 +1,4 @@
 export type WorkflowDefaults = {
-  approvalTypeDefault: "LINEAR" | "NON_LINEAR";
   requireDefaultApprovers: boolean;
 };
 
@@ -152,7 +151,6 @@ export function buildSettingsPatchPayload(
       timezone: profile.timezone,
     },
     workflowDefaults: {
-      approvalTypeDefault: workflowDefaults.approvalTypeDefault,
       requireDefaultApprovers: workflowDefaults.requireDefaultApprovers,
     },
     slaDefaults: {
