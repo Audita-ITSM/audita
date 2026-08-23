@@ -80,13 +80,15 @@ wait_for_port() {
     ok "$label is up on port $port (${elapsed}s)"
 }
 
-# Kill any process listening on the given port.
-# Uses lsof (preferred) or fuser as fallback.
+# Kill any process LISTENING on the given port.
+# Only targets listening sockets — avoids killing processes that merely have
+# a client connection to the port (e.g. a JDBC connection to PostgreSQL).
 kill_port() {
     local port="$1"
     local pids
     if command -v lsof &>/dev/null; then
-        pids=$(lsof -ti :"$port" 2>/dev/null || true)
+        # -sTCP:LISTEN filters to only listening sockets
+        pids=$(lsof -ti -sTCP:LISTEN :"$port" 2>/dev/null || true)
     elif command -v fuser &>/dev/null; then
         pids=$(fuser "$port"/tcp 2>/dev/null | tr -s ' ' '\n' || true)
     else
@@ -94,7 +96,7 @@ kill_port() {
         return 0
     fi
     if [[ -n "$pids" ]]; then
-        warn "Killing leftover process(es) on port $port: $pids"
+        warn "Killing leftover process(es) listening on port $port: $pids"
         echo "$pids" | xargs kill -9 2>/dev/null || true
         sleep 1
     fi
