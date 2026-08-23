@@ -39,13 +39,6 @@ public class ChangeRequestEntity {
     @Column(nullable = false)
     private ChangeRequestStatus status = ChangeRequestStatus.DRAFT;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private ApprovalType approvalType;
-
-    @Column(nullable = false)
-    private boolean approvalLocked = false;
-
     private OffsetDateTime scheduledStart;
     private OffsetDateTime scheduledEnd;
 
@@ -72,10 +65,6 @@ public class ChangeRequestEntity {
     @Column(name = "completion_status", nullable = false)
     private CompletionStatus completionStatus = CompletionStatus.IN_PROGRESS;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "workflow_mode", nullable = false)
-    private RequestWorkflowMode workflowMode = RequestWorkflowMode.APPROVAL_ONLY;
-
     @Column(name = "request_department_id")
     private UUID requestDepartmentId;
 
@@ -99,7 +88,6 @@ public class ChangeRequestEntity {
     private OffsetDateTime updatedAt = OffsetDateTime.now();
 
     @OneToMany(mappedBy = "changeRequest", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @OrderBy("position ASC")
     private List<CrApproverEntity> approvers = new ArrayList<>();
 
     public ChangeRequestEntity() {
@@ -128,10 +116,6 @@ public class ChangeRequestEntity {
         }
         this.status = ChangeRequestStatus.CANCELLED;
         this.approvalStatus = ChangeRequestStatus.CANCELLED;
-    }
-
-    public void markApprovalLocked() {
-        this.approvalLocked = true;
     }
 
     public void markSlaBreached() {
@@ -221,22 +205,6 @@ public class ChangeRequestEntity {
 
     public void setStatus(ChangeRequestStatus status) {
         this.status = status;
-    }
-
-    public ApprovalType getApprovalType() {
-        return approvalType;
-    }
-
-    public void setApprovalType(ApprovalType approvalType) {
-        this.approvalType = approvalType;
-    }
-
-    public boolean isApprovalLocked() {
-        return approvalLocked;
-    }
-
-    public void setApprovalLocked(boolean approvalLocked) {
-        this.approvalLocked = approvalLocked;
     }
 
     public OffsetDateTime getScheduledStart() {
@@ -329,14 +297,6 @@ public class ChangeRequestEntity {
 
     public void setCompletionStatus(CompletionStatus completionStatus) {
         this.completionStatus = completionStatus;
-    }
-
-    public RequestWorkflowMode getWorkflowMode() {
-        return workflowMode;
-    }
-
-    public void setWorkflowMode(RequestWorkflowMode workflowMode) {
-        this.workflowMode = workflowMode;
     }
 
     public UUID getRequestDepartmentId() {

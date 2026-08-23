@@ -1,9 +1,6 @@
 package io.audita.api.dto.request;
 
-import io.audita.domain.model.ApprovalType;
 import io.audita.domain.model.Priority;
-import io.audita.domain.model.RequestWorkflowMode;
-import io.audita.domain.model.RiskLevel;
 import jakarta.validation.constraints.Size;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
@@ -17,12 +14,9 @@ public class UpdateChangeRequestRequest {
         private String title;
         private String description;
         private Priority priority;
-        private RiskLevel riskLevel;
-        private ApprovalType approvalType;
         private OffsetDateTime scheduledStart;
         private OffsetDateTime scheduledEnd;
         private List<String> affectedSystems;
-        private RequestWorkflowMode workflowMode;
         private UUID requestDepartmentId;
         private UUID destinationDepartmentId;
         private UUID requestGroupId;
@@ -48,14 +42,6 @@ public class UpdateChangeRequestRequest {
                 return priority;
         }
 
-        public RiskLevel riskLevel() {
-                return riskLevel;
-        }
-
-        public ApprovalType approvalType() {
-                return approvalType;
-        }
-
         public OffsetDateTime scheduledStart() {
                 return scheduledStart;
         }
@@ -66,10 +52,6 @@ public class UpdateChangeRequestRequest {
 
         public List<String> affectedSystems() {
                 return affectedSystems;
-        }
-
-        public RequestWorkflowMode workflowMode() {
-                return workflowMode;
         }
 
         public UUID requestDepartmentId() {
@@ -120,20 +102,8 @@ public class UpdateChangeRequestRequest {
                 priority = value;
         }
 
-        public void setRiskLevel(RiskLevel value) {
-                riskLevel = value;
-        }
-
-        public void setApprovalType(ApprovalType value) {
-                approvalType = value;
-        }
-
         public void setAffectedSystems(List<String> value) {
                 affectedSystems = value;
-        }
-
-        public void setWorkflowMode(RequestWorkflowMode value) {
-                workflowMode = value;
         }
 
         public void setRequestDepartmentId(UUID value) {

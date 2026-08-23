@@ -1,11 +1,8 @@
 package io.audita.api.dto.response;
 
-import io.audita.domain.model.ApprovalType;
 import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.CompletionStatus;
 import io.audita.domain.model.Priority;
-import io.audita.domain.model.RequestWorkflowMode;
-import io.audita.domain.model.RiskLevel;
 import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
 
 import java.time.OffsetDateTime;
@@ -18,11 +15,7 @@ public record ChangeRequestResponse(
         String title,
         String description,
         Priority priority,
-        RiskLevel riskLevel,
-        String category,
         ChangeRequestStatus status,
-        ApprovalType approvalType,
-        boolean approvalLocked,
         OffsetDateTime scheduledStart,
         OffsetDateTime scheduledEnd,
         List<String> affectedSystems,
@@ -36,13 +29,11 @@ public record ChangeRequestResponse(
         String displayId,
         ChangeRequestStatus approvalStatus,
         CompletionStatus completionStatus,
-        RequestWorkflowMode workflowMode,
         UUID requestDepartmentId,
         UUID destinationDepartmentId,
         UUID requestGroupId,
         UUID destinationGroupId,
-        List<CrWatcherResponse> watchers
-) {
+        List<CrWatcherResponse> watchers) {
     public static ChangeRequestResponse from(ChangeRequestEntity entity) {
         return from(entity, List.of());
     }
@@ -61,11 +52,7 @@ public record ChangeRequestResponse(
                 entity.getTitle(),
                 entity.getDescription(),
                 entity.getPriority(),
-                entity.getRiskLevel(),
-                entity.getCategory(),
                 entity.getStatus(),
-                entity.getApprovalType(),
-                entity.isApprovalLocked(),
                 entity.getScheduledStart(),
                 entity.getScheduledEnd(),
                 systems,
@@ -79,12 +66,10 @@ public record ChangeRequestResponse(
                 entity.getDisplayId(),
                 entity.getApprovalStatus(),
                 entity.getCompletionStatus(),
-                entity.getWorkflowMode(),
                 entity.getRequestDepartmentId(),
                 entity.getDestinationDepartmentId(),
                 entity.getRequestGroupId(),
                 entity.getDestinationGroupId(),
-                resolvedWatchers
-        );
+                resolvedWatchers);
     }
 }
