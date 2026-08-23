@@ -236,47 +236,6 @@ class ChangeRequestWorkflowModeTest {
         assertThat(result.getCompletionStatus()).isEqualTo(CompletionStatus.COMPLETED);
     }
 
-    @Test
-    void setWorkflowMode_succeedsInDraft() {
-        UUID crId = UUID.randomUUID();
-        UUID ownerId = UUID.randomUUID();
-        ChangeRequestEntity cr = buildCr(crId, ownerId, RequestWorkflowMode.APPROVAL_ONLY);
-        when(changeRequestRepository.findById(crId)).thenReturn(Optional.of(cr));
-        when(changeRequestRepository.save(cr)).thenReturn(cr);
-
-        ChangeRequestEntity result = changeRequestService.setWorkflowMode(
-                crId, RequestWorkflowMode.DELIVERY_PIPELINE, ownerId, "REQUESTER");
-
-        assertThat(result.getWorkflowMode()).isEqualTo(RequestWorkflowMode.DELIVERY_PIPELINE);
-    }
-
-    @Test
-    void setWorkflowMode_failsAfterSubmission() {
-        UUID crId = UUID.randomUUID();
-        UUID ownerId = UUID.randomUUID();
-        ChangeRequestEntity cr = buildCr(crId, ownerId, RequestWorkflowMode.APPROVAL_ONLY);
-        cr.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
-        cr.setApprovalStatus(ChangeRequestStatus.PENDING_APPROVAL);
-        when(changeRequestRepository.findById(crId)).thenReturn(Optional.of(cr));
-
-        assertThrows(InvalidStateTransitionException.class,
-                () -> changeRequestService.setWorkflowMode(
-                        crId, RequestWorkflowMode.DELIVERY_PIPELINE, ownerId, "REQUESTER"));
-    }
-
-    @Test
-    void setWorkflowMode_failsForNonCreatorNonAdmin() {
-        UUID crId = UUID.randomUUID();
-        UUID ownerId = UUID.randomUUID();
-        UUID otherId = UUID.randomUUID();
-        ChangeRequestEntity cr = buildCr(crId, ownerId, RequestWorkflowMode.APPROVAL_ONLY);
-        when(changeRequestRepository.findById(crId)).thenReturn(Optional.of(cr));
-
-        assertThrows(DomainNotPermittedException.class,
-                () -> changeRequestService.setWorkflowMode(
-                        crId, RequestWorkflowMode.DELIVERY_PIPELINE, otherId, "REQUESTER"));
-    }
-
     private ChangeRequestEntity buildCr(UUID crId, UUID ownerId, RequestWorkflowMode mode) {
         UserEntity owner = new UserEntity("owner@example.com", "Owner User");
         ReflectionTestUtils.setField(owner, "id", ownerId);

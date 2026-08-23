@@ -79,7 +79,7 @@ class ChangeRequestEntityTest {
         a1.setStatus(ApproverStatus.APPROVED);
         changeRequest.getApprovers().add(a1);
 
-        changeRequest.evaluateApprovalClosure();
+        changeRequest.evaluateApprovalClosure(true, false);
 
         assertEquals(ChangeRequestStatus.APPROVED, changeRequest.getStatus());
         assertEquals(ChangeRequestStatus.APPROVED, changeRequest.getApprovalStatus());
