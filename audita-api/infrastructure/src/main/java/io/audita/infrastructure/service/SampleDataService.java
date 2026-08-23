@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.*;
 
 @Service
@@ -87,21 +88,21 @@ public class SampleDataService implements SampleDataPort {
                 }
 
                 String passwordHash = passwordEncoder.encode(SAMPLE_DATA_DEFAULT_PASSWORD);
-                OffsetDateTime now = OffsetDateTime.now();
+                OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
 
-                Map<String, UserEntity> sampleUsers = createSampleUsers(passwordHash, now);
-                Map<String, GroupEntity> sampleGroups = createSampleGroups(sampleUsers, now);
+                Map<String, UserEntity> sampleUsers = createSampleUsers(passwordHash);
+                Map<String, GroupEntity> sampleGroups = createSampleGroups(sampleUsers);
                 createSampleGroupMembers(sampleUsers, sampleGroups);
-                Map<String, CustomFieldDefinitionEntity> sampleFields = createSampleCustomFields(now);
+                Map<String, CustomFieldDefinitionEntity> sampleFields = createSampleCustomFields();
                 Map<String, ChangeRequestEntity> sampleCRs = createSampleChangeRequests(sampleUsers, now);
                 createSampleApprovers(sampleCRs, sampleUsers, now);
-                createSampleWatchers(sampleCRs, sampleUsers, now);
-                createSampleDeployments(sampleCRs, sampleUsers, now);
+                createSampleWatchers(sampleCRs, sampleUsers);
+                createSampleDeployments();
                 createSampleCustomFieldValues(sampleCRs, sampleFields);
-                createSampleComments(sampleCRs, sampleUsers, now);
-                createSampleActivityStream(sampleCRs, sampleUsers, now);
-                createSampleNotifications(sampleUsers, sampleCRs, now);
-                createSampleAttachments(sampleCRs, sampleUsers, now);
+                createSampleComments(sampleCRs, sampleUsers);
+                createSampleActivityStream(sampleCRs, sampleUsers);
+                createSampleNotifications(sampleUsers, sampleCRs);
+                createSampleAttachments(sampleCRs, sampleUsers);
 
                 orgSettingRepository.save(new OrgSettingEntity(SAMPLE_DATA_IMPORTED_KEY, "true"));
 
@@ -160,7 +161,7 @@ public class SampleDataService implements SampleDataPort {
                                 message);
         }
 
-        private Map<String, UserEntity> createSampleUsers(String passwordHash, OffsetDateTime now) {
+        private Map<String, UserEntity> createSampleUsers(String passwordHash) {
                 RoleEntity adminRole = roleRepository.findByName("Admin")
                                 .orElseThrow(() -> new IllegalStateException("Admin role not found"));
                 RoleEntity requesterRole = roleRepository.findByName("Requester")
@@ -216,7 +217,7 @@ public class SampleDataService implements SampleDataPort {
                 return userRepository.save(user);
         }
 
-        private Map<String, GroupEntity> createSampleGroups(Map<String, UserEntity> users, OffsetDateTime now) {
+        private Map<String, GroupEntity> createSampleGroups(Map<String, UserEntity> users) {
                 UserEntity sarah = users.get("sarah_chen");
                 Map<String, GroupEntity> groups = new LinkedHashMap<>();
 
@@ -264,7 +265,7 @@ public class SampleDataService implements SampleDataPort {
                 groupMemberRepository.save(gm);
         }
 
-        private Map<String, CustomFieldDefinitionEntity> createSampleCustomFields(OffsetDateTime now) {
+        private Map<String, CustomFieldDefinitionEntity> createSampleCustomFields() {
                 Map<String, CustomFieldDefinitionEntity> fields = new LinkedHashMap<>();
                 int order = 1;
 
@@ -311,7 +312,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Upgrade PostgreSQL to v17 in Production",
                                 "PostgreSQL 17 brings significant performance improvements including improved query planning, faster WAL processing, and enhanced partition pruning. This upgrade will reduce query latency by an estimated 15-20% across all production databases.\n\n**Scope**: All primary and replica instances in us-east-1 and eu-west-1.\n**Impact**: Rolling upgrade with <5min downtime per instance.\n**Rollback**: PG 16 images on standby.",
                                 Priority.HIGH, ChangeRequestStatus.APPROVED,
-                                james, now,
+                                james,
                                 new String[] { "postgresql", "database", "production" },
                                 now.plusDays(3), now.plusDays(5)));
 
@@ -319,7 +320,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Deploy Payment Service v2.5.0",
                                 "Payment Service v2.5.0 introduces PCI-DSS v4.0 compliant tokenisation, revised fee calculation engine, and webhook retry with exponential backoff.\n\n**Scope**: All payment gateway endpoints.\n**Impact**: Zero-downtime blue-green deployment.\n**Rollback**: Revert traffic to v2.4.2 canary.",
                                 Priority.CRITICAL, ChangeRequestStatus.PENDING_APPROVAL,
-                                maria, now,
+                                maria,
                                 new String[] { "payment-service", "api", "production" },
                                 now.plusDays(1), now.plusDays(3)));
 
@@ -327,7 +328,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Migrate Auth Service to New Kubernetes Cluster",
                                 "The current k8s cluster (prod-01) has reached 85% capacity. This change migrates the Auth Service to the new prod-02 cluster with improved node autoscaler policies.\n\n**Scope**: Auth Service + Redis session store.\n**Impact**: DNS cutover with <30s interruption.\n**Rollback**: Re-point DNS to prod-01.",
                                 Priority.HIGH, ChangeRequestStatus.APPROVED,
-                                james, now,
+                                james,
                                 new String[] { "kubernetes", "auth-service", "infrastructure" },
                                 now.plusDays(2), now.plusDays(4)));
 
@@ -335,7 +336,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Update SSL Certificates for *.upperloftcreations.com",
                                 "Annual SSL certificate renewal for the wildcard domain. Current certificates expire in 14 days. New certificates have been provisioned via Let's Encrypt.\n\n**Scope**: All edge proxies and load balancers.\n**Impact**: Zero downtime — certs are hot-swapped.\n**Rollback**: Retain existing certs until expiry.",
                                 Priority.MEDIUM, ChangeRequestStatus.APPROVED,
-                                sarah, now,
+                                sarah,
                                 new String[] { "ssl", "security", "networking" },
                                 now.plusDays(1), now.plusDays(2)));
 
@@ -343,7 +344,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Replace Network Switches in Data Center B",
                                 "End-of-life Cisco Catalyst 9300 switches in rack rows B1-B4 are causing intermittent link flapping. Replacement with Arista 7050X3 is approved by procurement.\n\n**Scope**: 12 switches across 4 rack rows.\n**Impact**: 15-minute maintenance window per rack row.\n**Rollback**: Re-seat existing switches if new units fail POST.",
                                 Priority.CRITICAL, ChangeRequestStatus.APPROVED,
-                                david, now,
+                                david,
                                 new String[] { "networking", "data-center", "hardware" },
                                 now.plusDays(7), now.plusDays(9)));
 
@@ -351,7 +352,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Upgrade Kafka to v3.7",
                                 "Kafka 3.7 introduces KRaft mode (no ZooKeeper dependency), improved tiered storage, and 30% faster consumer group rebalancing.\n\n**Scope**: All Kafka clusters in us-east-1.\n**Impact**: Rolling broker restart with <2min consumer lag per broker.\n**Rollback**: Downgrade broker binaries to 3.6.",
                                 Priority.MEDIUM, ChangeRequestStatus.PENDING_APPROVAL,
-                                alex, now,
+                                alex,
                                 new String[] { "kafka", "messaging", "production" },
                                 now.plusDays(5), now.plusDays(7));
                 crs.put("kafka_upgrade", kafkaCR);
@@ -360,7 +361,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Implement Blue-Green Deployment Pipeline",
                                 "Introduce blue-green deployment pattern to the CI/CD pipeline for all stateless services. Currently deployments use canary which increases blast radius.\n\n**Scope**: Deployment pipeline config, ingress controller, health-check endpoints.\n**Impact**: No production impact — pipeline-only change.\n**Rollback**: Revert pipeline config to previous canary setup.",
                                 Priority.MEDIUM, ChangeRequestStatus.DRAFT,
-                                priya, now,
+                                priya,
                                 new String[] { "deployment", "ci-cd", "infrastructure" },
                                 null, null);
                 crs.put("blue_green", blueGreenCR);
@@ -369,7 +370,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Patch Spring Framework CVE-2026-1234",
                                 "Critical RCE vulnerability (CVSS 9.8) in Spring Framework affects all Java services. Patch to 6.2.4 is available and tested in staging.\n\n**Scope**: All Java services (Auth, Payment, Notification, Analytics).\n**Impact**: Rolling restart per service.\n**Rollback**: Revert to 6.2.3 images.",
                                 Priority.CRITICAL, ChangeRequestStatus.APPROVED,
-                                robert, now,
+                                robert,
                                 new String[] { "security", "spring", "vulnerability" },
                                 now, now.plusDays(1)));
 
@@ -377,7 +378,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Refactor Database Connection Pooling",
                                 "Current HikariCP configuration causes connection leaks under high load (p99 latency spikes from 50ms to 800ms). Refactor to use virtual-thread-aware connection pool.\n\n**Scope**: Connection pool configuration across all data services.\n**Impact**: No downtime — config change only.\n**Rollback**: Restore previous pool config.",
                                 Priority.LOW, ChangeRequestStatus.CANCELLED,
-                                maria, now,
+                                maria,
                                 new String[] { "database", "performance" },
                                 null, null);
                 crs.put("db_pooling", dbPoolCR);
@@ -386,7 +387,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Deploy Monitoring Stack (Prometheus + Grafana)",
                                 "Set up a dedicated observability stack with Prometheus for metrics collection, Grafana for dashboards, and Alertmanager for routing alerts to PagerDuty.\n\n**Scope**: New observability namespace in prod-02 cluster.\n**Impact**: None — this is additive infrastructure.\n**Rollback**: Delete namespace.",
                                 Priority.MEDIUM, ChangeRequestStatus.APPROVED,
-                                james, now,
+                                james,
                                 new String[] { "monitoring", "infrastructure", "observability" },
                                 now.plusDays(4), now.plusDays(6)));
 
@@ -394,7 +395,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Migrate Redis Cluster to v7.2",
                                 "Redis 7.2 brings native function support, improved memory efficiency, and 23% faster replication.\n\n**Scope**: All Redis clusters in us-east-1.\n**Impact**: Online migration using replica-of redirection.\n**Rollback**: Re-point clients to old cluster.",
                                 Priority.HIGH, ChangeRequestStatus.PENDING_APPROVAL,
-                                alex, now,
+                                alex,
                                 new String[] { "redis", "cache", "production" },
                                 now.plusDays(3), now.plusDays(5)));
 
@@ -402,7 +403,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Update Firewall Rules for New API Gateway",
                                 "New API gateway requires opening ports 8443 and 9090 on the DMZ firewalls. Rules have been reviewed by Network Engineering.\n\n**Scope**: DMZ firewall rulesets in us-east-1 and eu-west-1.\n**Impact**: Rules apply immediately; no traffic disruption.\n**Rollback**: Revert rule changes via firewall manager.",
                                 Priority.HIGH, ChangeRequestStatus.APPROVED,
-                                robert, now,
+                                robert,
                                 new String[] { "networking", "security", "firewall" },
                                 now.plusDays(2), now.plusDays(3)));
 
@@ -410,7 +411,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Implement Zero-Trust Network Architecture",
                                 "Phase 1 of zero-trust migration: implement mTLS between all service meshes, deploy service mesh proxy (Istio), and enforce identity-based access policies.\n\n**Scope**: All production services in both regions.\n**Impact**: Progressive rollout; no downtime expected.\n**Rollback**: Remove mTLS enforcement; revert to network-policy-based access.",
                                 Priority.CRITICAL, ChangeRequestStatus.DRAFT,
-                                sarah, now,
+                                sarah,
                                 new String[] { "security", "networking", "zero-trust" },
                                 null, null);
                 crs.put("zero_trust", zeroTrustCR);
@@ -419,7 +420,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Upgrade Load Balancer Firmware",
                                 "HAProxy 2.10 patches a connection-draining bug under high concurrency. Staging tests show 40% improvement in connection teardown latency.\n\n**Scope**: All HAProxy instances in us-east-1.\n**Impact**: Rolling restart with <1s connection interruption per instance.\n**Rollback**: Downgrade to 2.9.",
                                 Priority.MEDIUM, ChangeRequestStatus.REJECTED,
-                                david, now,
+                                david,
                                 new String[] { "load-balancer", "infrastructure" },
                                 now.plusDays(6), now.plusDays(7));
                 crs.put("lb_upgrade", lbCR);
@@ -428,7 +429,7 @@ public class SampleDataService implements SampleDataPort {
                                 "Deploy Customer Data Encryption at Rest",
                                 "Implement AES-256 encryption at rest for all customer-facing data stores (PostgreSQL, S3, Redis) to meet SOC 2 Type II and PCI-DSS v4.0 requirements.\n\n**Scope**: All databases, object storage, and cache layers.\n**Impact**: Online encryption with negligible performance overhead.\n**Rollback**: Disable encryption policies; data remains encrypted.",
                                 Priority.HIGH, ChangeRequestStatus.APPROVED,
-                                lisa, now,
+                                lisa,
                                 new String[] { "security", "encryption", "compliance" },
                                 now.plusDays(10), now.plusDays(15)));
 
@@ -470,8 +471,8 @@ public class SampleDataService implements SampleDataPort {
                                         + ". This request demonstrates the " + status.name().toLowerCase()
                                         + " lifecycle state.";
                         OffsetDateTime start = now.plusDays(rng.nextInt(30));
-                        OffsetDateTime end = start.plusDays(1 + rng.nextInt(14));
-                        ChangeRequestEntity cr = createCR(title, desc, priority, status, creator, now, sys, start, end);
+                        OffsetDateTime end = start.plusDays(1L + rng.nextInt(14));
+                        ChangeRequestEntity cr = createCR(title, desc, priority, status, creator, sys, start, end);
                         crs.put("sample_" + extra, cr);
                 }
 
@@ -480,7 +481,7 @@ public class SampleDataService implements SampleDataPort {
 
         private ChangeRequestEntity createCR(String title, String description,
                         Priority priority, ChangeRequestStatus status,
-                        UserEntity createdBy, OffsetDateTime now,
+                        UserEntity createdBy,
                         String[] affectedSystems, OffsetDateTime scheduledStart, OffsetDateTime scheduledEnd) {
                 ChangeRequestEntity cr = new ChangeRequestEntity();
                 cr.setTitle(title);
@@ -568,8 +569,7 @@ public class SampleDataService implements SampleDataPort {
                 crApproverRepository.save(approver);
         }
 
-        private void createSampleWatchers(Map<String, ChangeRequestEntity> crs, Map<String, UserEntity> users,
-                        OffsetDateTime now) {
+        private void createSampleWatchers(Map<String, ChangeRequestEntity> crs, Map<String, UserEntity> users) {
                 addWatcher(crs.get("pg_upgrade"), users.get("lisa_patel"));
                 addWatcher(crs.get("payment_v2"), users.get("alex_thompson"));
                 addWatcher(crs.get("k8s_migration"), users.get("maria_garcia"));
@@ -583,8 +583,7 @@ public class SampleDataService implements SampleDataPort {
                 crWatcherRepository.save(watcher);
         }
 
-        private void createSampleDeployments(Map<String, ChangeRequestEntity> crs, Map<String, UserEntity> users,
-                        OffsetDateTime now) {
+        private void createSampleDeployments() {
                 // Delivery pipeline removed in PM-style refactor — no-op.
         }
 
@@ -599,7 +598,8 @@ public class SampleDataService implements SampleDataPort {
                 createCustomField(crs.get("pg_upgrade"), bizJust,
                                 "Performance gains of 15-20% from PG17 query planner improvements");
                 createCustomField(crs.get("pg_upgrade"), riskScore, "7");
-                createCustomField(crs.get("pg_upgrade"), targetDate, OffsetDateTime.now().plusDays(14).toString());
+                createCustomField(crs.get("pg_upgrade"), targetDate,
+                                OffsetDateTime.now(ZoneOffset.UTC).plusDays(14).toString());
                 createCustomField(crs.get("pg_upgrade"), deployEnv, "Production");
                 createCustomField(crs.get("pg_upgrade"), downtime, "true");
 
@@ -634,47 +634,46 @@ public class SampleDataService implements SampleDataPort {
                 changeRequestCustomFieldRepository.save(cf);
         }
 
-        private void createSampleComments(Map<String, ChangeRequestEntity> crs, Map<String, UserEntity> users,
-                        OffsetDateTime now) {
+        private void createSampleComments(Map<String, ChangeRequestEntity> crs, Map<String, UserEntity> users) {
                 createCommentWithMentions(crs.get("pg_upgrade"), users.get("david_kim"),
                                 "I've reviewed the upgrade plan. The rolling strategy looks solid. My team will be on standby during the maintenance window.",
-                                List.of(users.get("james_wilson")), now.minusHours(2));
+                                List.of(users.get("james_wilson")));
 
                 createCommentWithMentions(crs.get("pg_upgrade"), users.get("robert_johnson"),
                                 "<p>Security review passed. Please ensure the <strong>pg_dump</strong> backup completes before starting the upgrade.</p>",
-                                List.of(), now.minusHours(1));
+                                List.of());
 
                 createCommentWithMentions(crs.get("payment_v2"), users.get("priya_sharma"),
                                 "<p>Tested on staging — all webhook integration tests pass. Ready for production deploy.</p>",
-                                List.of(users.get("maria_garcia")), now.minusHours(3));
+                                List.of(users.get("maria_garcia")));
 
                 createCommentWithMentions(crs.get("payment_v2"), users.get("lisa_patel"),
                                 "<p>Audit trail for the new tokenisation flow is properly configured. PCI-DSS compliance verified.</p>",
-                                List.of(), now.minusHours(2));
+                                List.of());
 
                 createCommentWithMentions(crs.get("k8s_migration"), users.get("david_kim"),
                                 "DNS cutover plan is reviewed. We tested the failover and it works within 15 seconds.",
-                                List.of(), now.minusHours(4));
+                                List.of());
 
                 createCommentWithMentions(crs.get("spring_cve"), users.get("james_wilson"),
                                 "<p>Patch 6.2.4 deployed to staging. Running full regression suite now — ETA 2 hours.</p>",
-                                List.of(users.get("robert_johnson")), now.minusHours(5));
+                                List.of(users.get("robert_johnson")));
 
                 createCommentWithMentions(crs.get("blue_green"), users.get("sarah_chen"),
                                 "<p>Priya, can you add the rollback procedure details? We need explicit steps for reverting the ingress config.</p>",
-                                List.of(users.get("priya_sharma")), now.minusHours(1));
+                                List.of(users.get("priya_sharma")));
 
                 createCommentWithMentions(crs.get("zero_trust"), users.get("robert_johnson"),
                                 "<p>Phase 1 scope looks right. Let's ensure we have <strong>mTLS health checks</strong> before enabling enforcement.</p>",
-                                List.of(users.get("sarah_chen")), now.minusMinutes(30));
+                                List.of(users.get("sarah_chen")));
 
                 createCommentWithMentions(crs.get("lb_upgrade"), users.get("james_wilson"),
                                 "<p>Staging tests confirm the connection-draining fix. +1 from me.</p>",
-                                List.of(), now.minusHours(6));
+                                List.of());
         }
 
         private void createCommentWithMentions(ChangeRequestEntity cr, UserEntity author, String body,
-                        List<UserEntity> mentioned, OffsetDateTime createdAt) {
+                        List<UserEntity> mentioned) {
                 CommentEntity comment = new CommentEntity(cr, author, body);
                 comment.setSample(true);
                 commentRepository.save(comment);
@@ -686,92 +685,81 @@ public class SampleDataService implements SampleDataPort {
                 }
         }
 
-        private void createSampleActivityStream(Map<String, ChangeRequestEntity> crs, Map<String, UserEntity> users,
-                        OffsetDateTime now) {
+        private void createSampleActivityStream(Map<String, ChangeRequestEntity> crs, Map<String, UserEntity> users) {
                 createActivity(crs.get("pg_upgrade"), users.get("james_wilson"), "created",
-                                Map.of("title", "Upgrade PostgreSQL to v17 in Production"), now.minusDays(5));
-                createActivity(crs.get("pg_upgrade"), users.get("james_wilson"), "submitted", Map.of(),
-                                now.minusDays(4));
-                createActivity(crs.get("pg_upgrade"), users.get("david_kim"), "approved", Map.of(), now.minusDays(3));
+                                Map.of("title", "Upgrade PostgreSQL to v17 in Production"));
+                createActivity(crs.get("pg_upgrade"), users.get("james_wilson"), "submitted", Map.of());
+                createActivity(crs.get("pg_upgrade"), users.get("david_kim"), "approved", Map.of());
 
                 createActivity(crs.get("payment_v2"), users.get("maria_garcia"), "created",
-                                Map.of("title", "Deploy Payment Service v2.5.0"), now.minusDays(2));
-                createActivity(crs.get("payment_v2"), users.get("maria_garcia"), "submitted", Map.of(),
-                                now.minusDays(1));
+                                Map.of("title", "Deploy Payment Service v2.5.0"));
+                createActivity(crs.get("payment_v2"), users.get("maria_garcia"), "submitted", Map.of());
 
                 createActivity(crs.get("k8s_migration"), users.get("james_wilson"), "created",
-                                Map.of("title", "Migrate Auth Service to New Kubernetes Cluster"), now.minusDays(3));
-                createActivity(crs.get("k8s_migration"), users.get("james_wilson"), "submitted", Map.of(),
-                                now.minusDays(2));
-                createActivity(crs.get("k8s_migration"), users.get("david_kim"), "approved", Map.of(),
-                                now.minusDays(1));
+                                Map.of("title", "Migrate Auth Service to New Kubernetes Cluster"));
+                createActivity(crs.get("k8s_migration"), users.get("james_wilson"), "submitted", Map.of());
+                createActivity(crs.get("k8s_migration"), users.get("david_kim"), "approved", Map.of());
 
                 createActivity(crs.get("spring_cve"), users.get("robert_johnson"), "created",
-                                Map.of("title", "Patch Spring Framework CVE-2026-1234"), now.minusDays(1));
-                createActivity(crs.get("spring_cve"), users.get("robert_johnson"), "submitted", Map.of(),
-                                now.minusHours(12));
-                createActivity(crs.get("spring_cve"), users.get("david_kim"), "approved", Map.of(), now.minusHours(6));
+                                Map.of("title", "Patch Spring Framework CVE-2026-1234"));
+                createActivity(crs.get("spring_cve"), users.get("robert_johnson"), "submitted", Map.of());
+                createActivity(crs.get("spring_cve"), users.get("david_kim"), "approved", Map.of());
 
                 createActivity(crs.get("monitoring"), users.get("james_wilson"), "created",
-                                Map.of("title", "Deploy Monitoring Stack"), now.minusDays(4));
-                createActivity(crs.get("monitoring"), users.get("james_wilson"), "submitted", Map.of(),
-                                now.minusDays(3));
+                                Map.of("title", "Deploy Monitoring Stack"));
+                createActivity(crs.get("monitoring"), users.get("james_wilson"), "submitted", Map.of());
 
                 createActivity(crs.get("encryption_at_rest"), users.get("lisa_patel"), "created",
-                                Map.of("title", "Deploy Customer Data Encryption at Rest"), now.minusDays(6));
-                createActivity(crs.get("encryption_at_rest"), users.get("lisa_patel"), "submitted", Map.of(),
-                                now.minusDays(5));
+                                Map.of("title", "Deploy Customer Data Encryption at Rest"));
+                createActivity(crs.get("encryption_at_rest"), users.get("lisa_patel"), "submitted", Map.of());
         }
 
         private void createActivity(ChangeRequestEntity cr, UserEntity actor, String actionType,
-                        Map<String, Object> payload, OffsetDateTime createdAt) {
+                        Map<String, Object> payload) {
                 ActivityStreamEntity activity = new ActivityStreamEntity(cr, actor, actionType, payload);
                 activity.setSample(true);
                 activityStreamRepository.save(activity);
         }
 
-        private void createSampleNotifications(Map<String, UserEntity> users, Map<String, ChangeRequestEntity> crs,
-                        OffsetDateTime now) {
+        private void createSampleNotifications(Map<String, UserEntity> users, Map<String, ChangeRequestEntity> crs) {
                 createNotification(users.get("david_kim"), "APPROVAL_REQUEST",
                                 "Change Request Requires Your Approval",
                                 "Upgrade PostgreSQL to v17 in Production is pending your approval.",
-                                "/change-requests/" + crs.get("pg_upgrade").getId(), now.minusDays(4));
+                                "/change-requests/" + crs.get("pg_upgrade").getId());
 
                 createNotification(users.get("robert_johnson"), "APPROVAL_REQUEST",
                                 "Change Request Requires Your Approval",
                                 "Deploy Payment Service v2.5.0 is pending your approval.",
-                                "/change-requests/" + crs.get("payment_v2").getId(), now.minusDays(1));
+                                "/change-requests/" + crs.get("payment_v2").getId());
 
                 createNotification(users.get("james_wilson"), "STATUS_CHANGE",
                                 "Change Request Approved",
                                 "Your change request 'Migrate Auth Service to New Kubernetes Cluster' has been approved.",
-                                "/change-requests/" + crs.get("k8s_migration").getId(), now.minusDays(1));
+                                "/change-requests/" + crs.get("k8s_migration").getId());
 
                 createNotification(users.get("priya_sharma"), "MENTION",
                                 "You were mentioned in a comment",
                                 "Sarah Chen mentioned you in 'Implement Blue-Green Deployment Pipeline'.",
-                                "/change-requests/" + crs.get("blue_green").getId(), now.minusHours(1));
+                                "/change-requests/" + crs.get("blue_green").getId());
 
                 createNotification(users.get("sarah_chen"), "SLA_WARNING",
                                 "SLA Deadline Approaching",
                                 "Change Request 'Patch Spring Framework CVE-2026-1234' SLA deadline is in 6 hours.",
-                                "/change-requests/" + crs.get("spring_cve").getId(), now.minusHours(6));
+                                "/change-requests/" + crs.get("spring_cve").getId());
 
                 createNotification(users.get("maria_garcia"), "APPROVAL_REQUEST",
                                 "Change Request Requires Your Approval",
                                 "Upgrade Kafka to v3.7 is pending your review.",
-                                "/change-requests/" + crs.get("kafka_upgrade").getId(), now.minusDays(1));
+                                "/change-requests/" + crs.get("kafka_upgrade").getId());
         }
 
-        private void createNotification(UserEntity recipient, String type, String title, String body, String link,
-                        OffsetDateTime createdAt) {
+        private void createNotification(UserEntity recipient, String type, String title, String body, String link) {
                 NotificationEntity notification = new NotificationEntity(recipient, type, title, body, link);
                 notification.setSample(true);
                 notificationRepository.save(notification);
         }
 
-        private void createSampleAttachments(Map<String, ChangeRequestEntity> crs, Map<String, UserEntity> users,
-                        OffsetDateTime now) {
+        private void createSampleAttachments(Map<String, ChangeRequestEntity> crs, Map<String, UserEntity> users) {
                 createAttachment(crs.get("payment_v2"), users.get("maria_garcia"),
                                 "payment-v2-deployment-plan.pdf", "application/pdf", 245_760,
                                 "sample-data/payment-v2-deployment-plan.pdf");
