@@ -49,6 +49,16 @@ public class RequestUatService {
         private static final Logger log = LoggerFactory.getLogger(RequestUatService.class);
         private static final Set<String> ELEVATED_ROLES = Set.of("ADMIN", "SUPER_ADMIN");
         private static final String ENTITY_UAT = "request_uat";
+        private static final String PAYLOAD_REQUEST_ID = "requestId";
+        private static final String PAYLOAD_APPROVER_USER_ID = "approverUserId";
+        private static final String PAYLOAD_WATCHER_USER_ID = "watcherUserId";
+        private static final String PAYLOAD_USER_ID = "userId";
+        private static final String PAYLOAD_COUNT = "count";
+        private static final String CR_LINK_PREFIX = "/change-requests/";
+        private static final String ACTIVITY_UAT_APPROVER_ADDED = "UAT_APPROVER_ADDED";
+        private static final String ACTIVITY_UAT_WATCHER_ADDED = "UAT_WATCHER_ADDED";
+        private static final String ACTIVITY_UAT_WATCHER_PROMOTED = "UAT_WATCHER_PROMOTED";
+        private static final String ACTIVITY_UAT_APPROVER_DEMOTED = "UAT_APPROVER_DEMOTED";
         private static final String WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY = "workflow.default_watcher_user_ids";
         private static final String WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY = "workflow.default_watcher_group_ids";
         private static final String WORKFLOW_DEFAULT_UAT_USER_IDS_KEY = "workflow.default_uat_user_ids";
@@ -105,6 +115,7 @@ public class RequestUatService {
                 this.mentionWatcherEnrollmentService = mentionWatcherEnrollmentService;
         }
 
+        @SuppressWarnings("unused")
         public RequestUatEntity createUat(UUID requestId, String title, String details,
                         UUID actorUserId, String actorRole) {
                 log.debug("createUat: requestId={}, actor={}", requestId, actorUserId);
@@ -137,10 +148,11 @@ public class RequestUatService {
                 RequestUatEntity saved = requestUatRepository.save(uat);
                 auditLogService.log("UAT_UPDATED", ENTITY_UAT, saved.getId(),
                                 actorUserId, resolveActorEmail(actorUserId),
-                                Map.of("requestId", uat.getRequestId().toString()), RequestContext.getCurrentIp());
+                                Map.of(PAYLOAD_REQUEST_ID, uat.getRequestId().toString()),
+                                RequestContext.getCurrentIp());
                 UserEntity actor = userRepository.findById(actorUserId).orElse(null);
                 logActivity(cr, actor, "UAT_UPDATED",
-                                Map.of("requestId", uat.getRequestId().toString()));
+                                Map.of(PAYLOAD_REQUEST_ID, uat.getRequestId().toString()));
                 return saved;
         }
 
@@ -181,16 +193,16 @@ public class RequestUatService {
                 approver.setPosition(position);
 
                 RequestUatApproverEntity saved = requestUatApproverRepository.save(approver);
-                auditLogService.log("UAT_APPROVER_ADDED", ENTITY_UAT, uatId,
+                auditLogService.log(ACTIVITY_UAT_APPROVER_ADDED, ENTITY_UAT, uatId,
                                 actorUserId, resolveActorEmail(actorUserId),
-                                Map.of("approverUserId", userId.toString()), RequestContext.getCurrentIp());
+                                Map.of(PAYLOAD_APPROVER_USER_ID, userId.toString()), RequestContext.getCurrentIp());
                 UserEntity actor = userRepository.findById(actorUserId).orElse(null);
-                logActivity(cr, actor, "UAT_APPROVER_ADDED",
-                                Map.of("approverUserId", userId.toString()));
-                notificationService.createAndPush(userId, "UAT_APPROVER_ADDED",
+                logActivity(cr, actor, ACTIVITY_UAT_APPROVER_ADDED,
+                                Map.of(PAYLOAD_APPROVER_USER_ID, userId.toString()));
+                notificationService.createAndPush(userId, ACTIVITY_UAT_APPROVER_ADDED,
                                 "Added as UAT approver: " + cr.getTitle(),
                                 "You have been added as a UAT approver.",
-                                "/change-requests/" + cr.getId());
+                                CR_LINK_PREFIX + cr.getId());
                 emailService.sendUatApprovalRequestEmail(targetUser.getEmail(), targetUser.getFullName(),
                                 cr.getTitle(), uat.getId().toString());
                 log.info("Added UAT approver {} to UAT {}", userId, uatId);
@@ -212,11 +224,11 @@ public class RequestUatService {
                         requestUatRepository.save(uat);
                         auditLogService.log("UAT_REQUESTER_SIGNED_OFF", ENTITY_UAT, uat.getId(),
                                         actorUserId, resolveActorEmail(actorUserId),
-                                        Map.of("requestId", cr.getId().toString()),
+                                        Map.of(PAYLOAD_REQUEST_ID, cr.getId().toString()),
                                         RequestContext.getCurrentIp());
                         UserEntity actor = userRepository.findById(actorUserId).orElse(null);
                         logActivity(cr, actor, "UAT_REQUESTER_SIGNED_OFF",
-                                        Map.of("requestId", cr.getId().toString()));
+                                        Map.of(PAYLOAD_REQUEST_ID, cr.getId().toString()));
                         return;
                 }
 
@@ -225,7 +237,7 @@ public class RequestUatService {
                 requestUatApproverRepository.save(approver);
                 auditLogService.log("UAT_APPROVED", ENTITY_UAT, uatId,
                                 actorUserId, resolveActorEmail(actorUserId),
-                                Map.of("approverUserId", actorUserId.toString(), "status", "APPROVED"),
+                                Map.of(PAYLOAD_APPROVER_USER_ID, actorUserId.toString(), "status", "APPROVED"),
                                 RequestContext.getCurrentIp());
                 UserEntity actor = userRepository.findById(actorUserId).orElse(null);
                 logActivity(cr, actor, "UAT_APPROVED", Map.of());
@@ -233,7 +245,7 @@ public class RequestUatService {
                         notificationService.createAndPush(cr.getCreatedBy().getId(), "UAT_APPROVAL_DECIDED",
                                         actor.getFullName() + " approved UAT: " + cr.getTitle(),
                                         "A UAT approver has approved.",
-                                        "/change-requests/" + cr.getId());
+                                        CR_LINK_PREFIX + cr.getId());
                         emailService.sendUatApprovalDecisionEmail(cr.getCreatedBy().getEmail(),
                                         cr.getCreatedBy().getFullName(), cr.getTitle(),
                                         uat.getId().toString(), "approved",
@@ -254,7 +266,7 @@ public class RequestUatService {
                 uat.setStatus("PASSED");
                 requestUatRepository.save(uat);
                 logActivity(cr, userRepository.findById(actorUserId).orElse(null), "UAT_SIGNED_OFF",
-                                Map.of("requestId", cr.getId().toString()));
+                                Map.of(PAYLOAD_REQUEST_ID, cr.getId().toString()));
         }
 
         public void rejectUat(UUID uatId, UUID actorUserId, String reason) {
@@ -279,7 +291,7 @@ public class RequestUatService {
                                         actor.getFullName() + " rejected UAT: " + cr.getTitle(),
                                         "A UAT approver has rejected. Reason: "
                                                         + (reason != null ? reason : "No reason provided"),
-                                        "/change-requests/" + cr.getId());
+                                        CR_LINK_PREFIX + cr.getId());
                         emailService.sendUatApprovalDecisionEmail(cr.getCreatedBy().getEmail(),
                                         cr.getCreatedBy().getFullName(), cr.getTitle(),
                                         uat.getId().toString(), "rejected",
@@ -325,10 +337,11 @@ public class RequestUatService {
 
                 auditLogService.log("UAT_PROMOTED", ENTITY_UAT, saved.getId(),
                                 actorUserId, resolveActorEmail(actorUserId),
-                                Map.of("requestId", uat.getRequestId().toString()), RequestContext.getCurrentIp());
+                                Map.of(PAYLOAD_REQUEST_ID, uat.getRequestId().toString()),
+                                RequestContext.getCurrentIp());
                 UserEntity actor = userRepository.findById(actorUserId).orElse(null);
                 logActivity(cr, actor, "UAT_PROMOTED",
-                                Map.of("requestId", uat.getRequestId().toString()));
+                                Map.of(PAYLOAD_REQUEST_ID, uat.getRequestId().toString()));
                 log.info("UAT {} promoted for request {}", saved.getId(), uat.getRequestId());
                 return saved;
         }
@@ -388,90 +401,19 @@ public class RequestUatService {
                         requestUatWatcherRepository.save(watcher);
                         added.add(watcher);
 
-                        auditLogService.log("UAT_WATCHER_ADDED", ENTITY_UAT, uat.getId(), actorUserId,
+                        auditLogService.log(ACTIVITY_UAT_WATCHER_ADDED, ENTITY_UAT, uat.getId(), actorUserId,
                                         resolveActorEmail(actorUserId),
-                                        Map.of("watcherUserId", userId, "watcherEmail", user.getEmail()),
+                                        Map.of(PAYLOAD_WATCHER_USER_ID, userId, "watcherEmail", user.getEmail()),
                                         RequestContext.getCurrentIp());
-                        notificationService.createAndPush(userId, "UAT_WATCHER_ADDED",
+                        notificationService.createAndPush(userId, ACTIVITY_UAT_WATCHER_ADDED,
                                         "Added as UAT watcher: " + cr.getTitle(),
                                         "You have been added as a watcher on the UAT for: " + cr.getTitle(),
-                                        "/change-requests/" + cr.getId());
+                                        CR_LINK_PREFIX + cr.getId());
                 }
                 UserEntity actor = userRepository.findById(actorUserId).orElse(null);
-                logActivity(cr, actor, "UAT_WATCHER_ADDED", Map.of("count", added.size()));
+                logActivity(cr, actor, ACTIVITY_UAT_WATCHER_ADDED, Map.of(PAYLOAD_COUNT, added.size()));
                 log.info("Added {} UAT watchers to UAT {} (request {})", added.size(), uat.getId(), requestId);
                 return added;
-        }
-
-        private void ensureDefaultWatchers(RequestUatEntity uat, ChangeRequestEntity cr) {
-                List<UUID> configuredUserIds = resolveUuidListSetting(WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY);
-                List<UUID> configuredGroupIds = resolveUuidListSetting(WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY);
-                if (configuredUserIds.isEmpty() && configuredGroupIds.isEmpty()) {
-                        return;
-                }
-
-                Set<UUID> existingWatcherIds = requestUatWatcherRepository.findByUatId(uat.getId()).stream()
-                                .map(watcher -> watcher.getUser().getId())
-                                .collect(Collectors.toSet());
-                Set<UUID> existingApproverIds = requestUatApproverRepository.findByUatIdOrderByPositionAsc(uat.getId())
-                                .stream()
-                                .map(RequestUatApproverEntity::getUserId)
-                                .collect(Collectors.toSet());
-
-                List<UserEntity> requestedUsers = resolveActiveWatcherUsers(configuredUserIds, configuredGroupIds);
-                List<RequestUatWatcherEntity> additions = new ArrayList<>();
-                for (UserEntity user : requestedUsers) {
-                        UUID userId = user.getId();
-                        boolean shouldSkip = existingWatcherIds.contains(userId)
-                                        || existingApproverIds.contains(userId)
-                                        || isAuditor(user);
-                        if (shouldSkip) {
-                                continue;
-                        }
-                        additions.add(new RequestUatWatcherEntity(uat, user));
-                }
-                if (additions.isEmpty()) {
-                        return;
-                }
-
-                requestUatWatcherRepository.saveAll(additions);
-                UserEntity actor = userRepository.findById(uat.getCreatedBy()).orElse(null);
-                logActivity(cr, actor, "UAT_WATCHERS_AUTO_ADDED", Map.of("count", additions.size()));
-        }
-
-        private void ensureDefaultApprovers(RequestUatEntity uat, ChangeRequestEntity cr) {
-                List<UUID> configuredUserIds = resolveUuidListSetting(WORKFLOW_DEFAULT_UAT_USER_IDS_KEY);
-                List<UUID> configuredGroupIds = resolveUuidListSetting(WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY);
-                List<UserEntity> requestedUsers = resolveActiveWatcherUsers(configuredUserIds, configuredGroupIds);
-                if (requestedUsers.isEmpty())
-                        return;
-
-                Set<UUID> existingApproverIds = requestUatApproverRepository
-                                .findByUatIdOrderByPositionAsc(uat.getId()).stream()
-                                .map(RequestUatApproverEntity::getUserId)
-                                .collect(Collectors.toSet());
-                Set<UUID> existingWatcherIds = requestUatWatcherRepository.findByUatId(uat.getId()).stream()
-                                .map(watcher -> watcher.getUser().getId())
-                                .collect(Collectors.toSet());
-                int nextPosition = existingApproverIds.size() + 1;
-                List<RequestUatApproverEntity> additions = new ArrayList<>();
-                for (UserEntity user : requestedUsers) {
-                        UUID userId = user.getId();
-                        if (existingApproverIds.contains(userId) || existingWatcherIds.contains(userId)
-                                        || isAuditor(user)) {
-                                continue;
-                        }
-                        RequestUatApproverEntity addition = new RequestUatApproverEntity();
-                        addition.setUatId(uat.getId());
-                        addition.setUserId(userId);
-                        addition.setPosition(nextPosition++);
-                        additions.add(addition);
-                }
-                if (!additions.isEmpty()) {
-                        requestUatApproverRepository.saveAll(additions);
-                        logActivity(cr, userRepository.findById(uat.getCreatedBy()).orElse(null),
-                                        "UAT_APPROVERS_AUTO_ADDED", Map.of("count", additions.size()));
-                }
         }
 
         private List<UserEntity> resolveActiveWatcherUsers(List<UUID> userIds, List<UUID> groupIds) {
@@ -521,10 +463,10 @@ public class RequestUatService {
                 requestUatWatcherRepository.delete(watcher);
                 auditLogService.log("UAT_WATCHER_REMOVED", ENTITY_UAT, uat.getId(), actorUserId,
                                 resolveActorEmail(actorUserId),
-                                Map.of("watcherUserId", userId),
+                                Map.of(PAYLOAD_WATCHER_USER_ID, userId),
                                 RequestContext.getCurrentIp());
                 UserEntity actor = userRepository.findById(actorUserId).orElse(null);
-                logActivity(cr, actor, "UAT_WATCHER_REMOVED", Map.of("watcherUserId", userId));
+                logActivity(cr, actor, "UAT_WATCHER_REMOVED", Map.of(PAYLOAD_WATCHER_USER_ID, userId));
                 log.info("Removed UAT watcher {} from UAT {} (request {})", userId, uat.getId(), requestId);
         }
 
@@ -555,17 +497,17 @@ public class RequestUatService {
                 approver.setPosition(nextPosition);
                 requestUatApproverRepository.save(approver);
 
-                auditLogService.log("UAT_WATCHER_PROMOTED", ENTITY_UAT, uat.getId(), actorUserId,
+                auditLogService.log(ACTIVITY_UAT_WATCHER_PROMOTED, ENTITY_UAT, uat.getId(), actorUserId,
                                 resolveActorEmail(actorUserId),
-                                Map.of("userId", userId, "newPosition", nextPosition),
+                                Map.of(PAYLOAD_USER_ID, userId, "newPosition", nextPosition),
                                 RequestContext.getCurrentIp());
                 UserEntity actor = userRepository.findById(actorUserId).orElse(null);
-                logActivity(cr, actor, "UAT_WATCHER_PROMOTED",
-                                Map.of("userId", userId, "newPosition", nextPosition));
-                notificationService.createAndPush(userId, "UAT_WATCHER_PROMOTED",
+                logActivity(cr, actor, ACTIVITY_UAT_WATCHER_PROMOTED,
+                                Map.of(PAYLOAD_USER_ID, userId, "newPosition", nextPosition));
+                notificationService.createAndPush(userId, ACTIVITY_UAT_WATCHER_PROMOTED,
                                 "Promoted to UAT approver: " + cr.getTitle(),
                                 "You have been promoted from watcher to approver on the UAT for: " + cr.getTitle(),
-                                "/change-requests/" + cr.getId());
+                                CR_LINK_PREFIX + cr.getId());
                 log.info("Moved UAT watcher {} to approver on UAT {} (request {})", userId, uat.getId(), requestId);
         }
 
@@ -608,16 +550,16 @@ public class RequestUatService {
                 RequestUatWatcherEntity watcher = new RequestUatWatcherEntity(uat, movedUser);
                 requestUatWatcherRepository.save(watcher);
 
-                auditLogService.log("UAT_APPROVER_DEMOTED", ENTITY_UAT, uat.getId(), actorUserId,
+                auditLogService.log(ACTIVITY_UAT_APPROVER_DEMOTED, ENTITY_UAT, uat.getId(), actorUserId,
                                 resolveActorEmail(actorUserId),
-                                Map.of("userId", movedUserId),
+                                Map.of(PAYLOAD_USER_ID, movedUserId),
                                 RequestContext.getCurrentIp());
                 UserEntity actor = userRepository.findById(actorUserId).orElse(null);
-                logActivity(cr, actor, "UAT_APPROVER_DEMOTED", Map.of("userId", movedUserId));
-                notificationService.createAndPush(movedUserId, "UAT_APPROVER_DEMOTED",
+                logActivity(cr, actor, ACTIVITY_UAT_APPROVER_DEMOTED, Map.of(PAYLOAD_USER_ID, movedUserId));
+                notificationService.createAndPush(movedUserId, ACTIVITY_UAT_APPROVER_DEMOTED,
                                 "Moved to UAT watcher: " + cr.getTitle(),
                                 "You have been moved from approver to watcher on the UAT for: " + cr.getTitle(),
-                                "/change-requests/" + cr.getId());
+                                CR_LINK_PREFIX + cr.getId());
                 log.info("Moved UAT approver {} to watcher on UAT {} (request {})", approverId, uat.getId(), requestId);
         }
 
@@ -669,16 +611,16 @@ public class RequestUatService {
                                 .save(new RequestUatCommentEntity(uatId, authorId, body));
                 auditLogService.log("UAT_COMMENT_ADDED", ENTITY_UAT, uatId,
                                 authorId, resolveActorEmail(authorId),
-                                Map.of("requestId", uat.getRequestId().toString(), "commentId",
+                                Map.of(PAYLOAD_REQUEST_ID, uat.getRequestId().toString(), "commentId",
                                                 saved.getId().toString()),
                                 RequestContext.getCurrentIp());
                 ChangeRequestEntity cr = loadRequest(uat.getRequestId());
                 UserEntity actor = userRepository.findById(authorId).orElse(null);
                 logActivity(cr, actor, "UAT_COMMENT_ADDED", Map.of("commentId", saved.getId().toString()));
                 Set<UserEntity> mentionedUsers = mentionNotifier.processMentions(body, authorId, cr.getTitle(),
-                                "/change-requests/" + uat.getRequestId());
+                                CR_LINK_PREFIX + uat.getRequestId());
                 mentionNotifier.notifyUnmentionedParticipants(cr, authorId, mentionedUsers,
-                                "/change-requests/" + uat.getRequestId());
+                                CR_LINK_PREFIX + uat.getRequestId());
                 mentionWatcherEnrollmentService.ensureMentionedUsersCanViewRequest(cr, authorId, mentionedUsers);
                 return saved;
         }
