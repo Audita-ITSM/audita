@@ -5,7 +5,6 @@ import io.audita.api.security.UserPrincipal;
 import io.audita.application.port.SampleDataPort;
 import io.audita.application.port.TenantSettingsPort;
 import io.audita.domain.exception.DomainNotPermittedException;
-import io.audita.domain.model.ApprovalType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -68,7 +67,6 @@ public class TenantSettingsController {
                                 "Minimum 12 chars with upper, lower, number, and symbol");
 
                 TenantAdminSettingsResponse.WorkflowDefaults workflowDefaults = new TenantAdminSettingsResponse.WorkflowDefaults(
-                                settings.workflowDefaults().approvalTypeDefault(),
                                 settings.workflowDefaults().requireDefaultApprovers());
 
                 TenantAdminSettingsResponse.SlaDefaults slaDefaults = new TenantAdminSettingsResponse.SlaDefaults(
@@ -85,11 +83,6 @@ public class TenantSettingsController {
                 TenantAdminSettingsResponse.AutoWatcherDefaults autoWatcherDefaults = new TenantAdminSettingsResponse.AutoWatcherDefaults(
                                 settings.autoWatcherDefaults().userIds(),
                                 settings.autoWatcherDefaults().groupIds());
-                TenantAdminSettingsResponse.WorkflowSources defaultUatSources = new TenantAdminSettingsResponse.WorkflowSources(
-                                settings.defaultUatSources().userIds(), settings.defaultUatSources().groupIds());
-                TenantAdminSettingsResponse.WorkflowSources defaultDeploymentSources = new TenantAdminSettingsResponse.WorkflowSources(
-                                settings.defaultDeploymentSources().userIds(),
-                                settings.defaultDeploymentSources().groupIds());
 
                 TenantAdminSettingsResponse.AuditDefaults auditDefaults = new TenantAdminSettingsResponse.AuditDefaults(
                                 settings.auditDefaults().exportLinkExpiryHours());
@@ -104,8 +97,6 @@ public class TenantSettingsController {
                                 slaDefaults,
                                 autoApproverDefaults,
                                 autoWatcherDefaults,
-                                defaultUatSources,
-                                defaultDeploymentSources,
                                 auditDefaults,
                                 sampleDataImported);
         }
@@ -126,8 +117,6 @@ public class TenantSettingsController {
                 String timezone = requireText(profile, "timezone");
 
                 Map<String, Object> workflowDefaults = requireObject(body, "workflowDefaults");
-                ApprovalType approvalTypeDefault = parseApprovalType(
-                                requireText(workflowDefaults, "approvalTypeDefault"));
                 boolean requireDefaultApprovers = requireBoolean(workflowDefaults, "requireDefaultApprovers");
 
                 Map<String, Object> slaDefaults = requireObject(body, "slaDefaults");
@@ -164,7 +153,6 @@ public class TenantSettingsController {
                 tenantSettingsPort.updateWorkflowDefaults(
                                 tenantSlug,
                                 new TenantSettingsPort.WorkflowDefaults(
-                                                approvalTypeDefault,
                                                 requireDefaultApprovers));
                 tenantSettingsPort.updateProfile(
                                 tenantSlug,
@@ -191,20 +179,6 @@ public class TenantSettingsController {
                                 new TenantSettingsPort.AutoWatcherDefaults(
                                                 autoWatcherUserIds,
                                                 autoWatcherGroupIds));
-                Map<String, Object> defaultUatSources = optionalObject(body, "defaultUatSources");
-                tenantSettingsPort.updateDefaultUatSources(tenantSlug,
-                                new TenantSettingsPort.WorkflowSources(
-                                                parseUuidList(readStringList(defaultUatSources, USER_IDS_FIELD),
-                                                                USER_IDS_FIELD),
-                                                parseUuidList(readStringList(defaultUatSources, GROUP_IDS_FIELD),
-                                                                GROUP_IDS_FIELD)));
-                Map<String, Object> defaultDeploymentSources = optionalObject(body, "defaultDeploymentSources");
-                tenantSettingsPort.updateDefaultDeploymentSources(tenantSlug,
-                                new TenantSettingsPort.WorkflowSources(
-                                                parseUuidList(readStringList(defaultDeploymentSources, USER_IDS_FIELD),
-                                                                USER_IDS_FIELD),
-                                                parseUuidList(readStringList(defaultDeploymentSources, GROUP_IDS_FIELD),
-                                                                GROUP_IDS_FIELD)));
                 tenantSettingsPort.updateAuditDefaults(
                                 tenantSlug,
                                 new TenantSettingsPort.AuditDefaults(exportLinkExpiryHours));
@@ -283,15 +257,6 @@ public class TenantSettingsController {
                         return fallback;
                 }
                 return requireInt(source, fieldName);
-        }
-
-        private ApprovalType parseApprovalType(String approvalType) {
-                try {
-                        return ApprovalType.valueOf(approvalType.trim().toUpperCase());
-                } catch (IllegalArgumentException ex) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                                        "Invalid approvalTypeDefault: " + approvalType);
-                }
         }
 
         private List<String> readStringList(Map<String, Object> source, String fieldName) {

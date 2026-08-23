@@ -1,6 +1,5 @@
 package io.audita.api.dto.request;
 
-import io.audita.domain.model.ApprovalType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -22,7 +21,6 @@ public record PatchTenantAdminSettingsRequest(
         }
 
         public record WorkflowDefaults(
-                        @NotNull ApprovalType approvalTypeDefault,
                         @NotNull Boolean requireDefaultApprovers) {
         }
 
