@@ -10,7 +10,6 @@ import io.audita.infrastructure.persistence.entity.*;
 import io.audita.infrastructure.persistence.repository.*;
 import io.audita.infrastructure.security.AesEncryptionService;
 import io.audita.infrastructure.tenant.FlywayTenantMigrator;
-import io.audita.domain.model.ApprovalType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import io.audita.infrastructure.tenant.TenantContext;
 import org.slf4j.Logger;
@@ -49,7 +48,6 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
 
     private static final Logger log = LoggerFactory.getLogger(TenantService.class);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-    private static final String WORKFLOW_APPROVAL_TYPE_KEY = "workflow.approval_type_default";
     private static final String WORKFLOW_REQUIRE_DEFAULT_APPROVERS_KEY = "workflow.require_default_approvers";
     private static final String SLA_LOW_HOURS_KEY = "sla.deadline_hours.low";
     private static final String SLA_MEDIUM_HOURS_KEY = "sla.deadline_hours.medium";
@@ -60,10 +58,6 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
     private static final String WORKFLOW_DEFAULT_APPROVER_GROUP_IDS_KEY = "workflow.default_approver_group_ids";
     private static final String WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY = "workflow.default_watcher_user_ids";
     private static final String WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY = "workflow.default_watcher_group_ids";
-    private static final String WORKFLOW_DEFAULT_UAT_USER_IDS_KEY = "workflow.default_uat_user_ids";
-    private static final String WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY = "workflow.default_uat_group_ids";
-    private static final String WORKFLOW_DEFAULT_DEPLOYMENT_USER_IDS_KEY = "workflow.default_deployment_user_ids";
-    private static final String WORKFLOW_DEFAULT_DEPLOYMENT_GROUP_IDS_KEY = "workflow.default_deployment_group_ids";
     private static final String ORG_PRIMARY_CONTACT_EMAIL_KEY = "org.primary_contact_email";
     private static final String ORG_TIMEZONE_KEY = "org.timezone";
     private static final String AUDIT_EXPORT_LINK_EXPIRY_HOURS_KEY = "audit.export_link_expiry_hours";
@@ -147,7 +141,6 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
                 readStringSetting(ORG_TIMEZONE_KEY, "UTC"),
                 tenant.getStatus().name());
         WorkflowDefaults workflowDefaults = new WorkflowDefaults(
-                readApprovalTypeSetting(WORKFLOW_APPROVAL_TYPE_KEY, ApprovalType.LINEAR),
                 readBooleanSetting(WORKFLOW_REQUIRE_DEFAULT_APPROVERS_KEY, true));
         SlaDefaults slaDefaults = new SlaDefaults(
                 readIntSetting(SLA_LOW_HOURS_KEY, 72),
@@ -161,15 +154,9 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
         AutoWatcherDefaults autoWatcherDefaults = new AutoWatcherDefaults(
                 readUuidListSetting(WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY),
                 readUuidListSetting(WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY));
-        WorkflowSources defaultUatSources = new WorkflowSources(
-                readUuidListSetting(WORKFLOW_DEFAULT_UAT_USER_IDS_KEY),
-                readUuidListSetting(WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY));
-        WorkflowSources defaultDeploymentSources = new WorkflowSources(
-                readUuidListSetting(WORKFLOW_DEFAULT_DEPLOYMENT_USER_IDS_KEY),
-                readUuidListSetting(WORKFLOW_DEFAULT_DEPLOYMENT_GROUP_IDS_KEY));
         AuditDefaults auditDefaults = new AuditDefaults(readIntSetting(AUDIT_EXPORT_LINK_EXPIRY_HOURS_KEY, 24));
         return new TenantSettings(profile, workflowDefaults, slaDefaults, autoApproverDefaults, autoWatcherDefaults,
-                defaultUatSources, defaultDeploymentSources, auditDefaults);
+                auditDefaults);
     }
 
     @Override
@@ -197,7 +184,6 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
     @Override
     public void updateWorkflowDefaults(String tenantSlug, WorkflowDefaults workflowDefaults) {
         getTenantBySlug(tenantSlug);
-        saveSetting(WORKFLOW_APPROVAL_TYPE_KEY, workflowDefaults.approvalTypeDefault().name());
         saveSetting(WORKFLOW_REQUIRE_DEFAULT_APPROVERS_KEY,
                 Boolean.toString(workflowDefaults.requireDefaultApprovers()));
     }
@@ -224,20 +210,6 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
         getTenantBySlug(tenantSlug);
         saveSetting(WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY, writeUuidListSetting(autoWatcherDefaults.userIds()));
         saveSetting(WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY, writeUuidListSetting(autoWatcherDefaults.groupIds()));
-    }
-
-    @Override
-    public void updateDefaultUatSources(String tenantSlug, WorkflowSources sources) {
-        getTenantBySlug(tenantSlug);
-        saveSetting(WORKFLOW_DEFAULT_UAT_USER_IDS_KEY, writeUuidListSetting(sources.userIds()));
-        saveSetting(WORKFLOW_DEFAULT_UAT_GROUP_IDS_KEY, writeUuidListSetting(sources.groupIds()));
-    }
-
-    @Override
-    public void updateDefaultDeploymentSources(String tenantSlug, WorkflowSources sources) {
-        getTenantBySlug(tenantSlug);
-        saveSetting(WORKFLOW_DEFAULT_DEPLOYMENT_USER_IDS_KEY, writeUuidListSetting(sources.userIds()));
-        saveSetting(WORKFLOW_DEFAULT_DEPLOYMENT_GROUP_IDS_KEY, writeUuidListSetting(sources.groupIds()));
     }
 
     @Override
@@ -484,18 +456,6 @@ public class TenantService implements OnboardingPort, TenantSettingsPort {
             return defaultValue;
         }
         return Boolean.parseBoolean(value);
-    }
-
-    private ApprovalType readApprovalTypeSetting(String key, ApprovalType defaultValue) {
-        String value = readSetting(key);
-        if (value == null || value.isBlank()) {
-            return defaultValue;
-        }
-        try {
-            return ApprovalType.valueOf(value.trim().toUpperCase());
-        } catch (IllegalArgumentException ex) {
-            return defaultValue;
-        }
     }
 
     private List<UUID> readUuidListSetting(String key) {
