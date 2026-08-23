@@ -101,6 +101,7 @@ public class ChangeRequestService {
     private final NotificationService notificationService;
     private final EmailService emailService;
     private final CustomFieldDefinitionRepository customFieldDefinitionRepository;
+    private final CrMetricsService metrics;
 
     @Value("${audita.storage.local.base-path:/tmp/uploads}")
     private String storageBasePath;
@@ -127,7 +128,8 @@ public class ChangeRequestService {
             AuditLogService auditLogService,
             HtmlSanitizer htmlSanitizer,
             NotificationService notificationService,
-            EmailService emailService) {
+            EmailService emailService,
+            CrMetricsService metrics) {
         this.changeRequestRepository = changeRequestRepository;
         this.crApproverRepository = crApproverRepository;
         this.crWatcherRepository = crWatcherRepository;
@@ -145,6 +147,7 @@ public class ChangeRequestService {
         this.htmlSanitizer = htmlSanitizer;
         this.notificationService = notificationService;
         this.emailService = emailService;
+        this.metrics = metrics;
     }
 
     public ChangeRequestEntity create(CreateRequest request) {
@@ -281,6 +284,7 @@ public class ChangeRequestService {
         }
         changeRequest.setSlaDeadline(changeRequest.getScheduledEnd());
         ChangeRequestEntity submitted = changeRequestRepository.save(changeRequest);
+        metrics.increment("cr.submitted");
         logActivity(submitted, submitted.getCreatedBy(), "CR_SUBMITTED",
                 Map.of(PAYLOAD_STATUS, submitted.getStatus().name()));
         auditLogService.log("CR_SUBMITTED", ENTITY_CHANGE_REQUEST, submitted.getId(),
@@ -347,6 +351,7 @@ public class ChangeRequestService {
         cr.setStatus(ChangeRequestStatus.COMPLETED);
         cr.setCompletionStatus(CompletionStatus.COMPLETED);
         ChangeRequestEntity updated = changeRequestRepository.save(cr);
+        metrics.increment("cr.completed");
         logActivity(updated, updated.getCreatedBy(), "CR_COMPLETED",
                 Map.of(PAYLOAD_STATUS, "COMPLETED"));
         auditLogService.log("CR_COMPLETED", ENTITY_CHANGE_REQUEST, updated.getId(),
@@ -789,6 +794,7 @@ public class ChangeRequestService {
         evaluateApprovalClosureWithGroups(changeRequest);
         crApproverRepository.save(approver);
         ChangeRequestEntity updated = changeRequestRepository.save(changeRequest);
+        metrics.increment("cr.approved");
         Map<String, Object> approvalPayload = new HashMap<>();
         approvalPayload.put(PAYLOAD_APPROVER_ID, approver.getId().toString());
         approvalPayload.put(PAYLOAD_STATUS, updated.getStatus().name());
@@ -828,6 +834,7 @@ public class ChangeRequestService {
         evaluateApprovalClosureWithGroups(changeRequest);
         crApproverRepository.save(approver);
         ChangeRequestEntity updated = changeRequestRepository.save(changeRequest);
+        metrics.increment("cr.rejected");
         Map<String, Object> rejectionPayload = new HashMap<>();
         rejectionPayload.put(PAYLOAD_APPROVER_ID, approver.getId().toString());
         rejectionPayload.put(PAYLOAD_STATUS, updated.getStatus().name());
