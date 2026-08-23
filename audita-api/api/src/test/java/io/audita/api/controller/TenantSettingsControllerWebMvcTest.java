@@ -56,8 +56,6 @@ class TenantSettingsControllerWebMvcTest {
             new TenantSettingsPort.SlaDefaults(72, 48, 24, 8, 1),
             new TenantSettingsPort.AutoApproverDefaults(java.util.List.of(), java.util.List.of()),
             new TenantSettingsPort.AutoWatcherDefaults(java.util.List.of(), java.util.List.of()),
-            new TenantSettingsPort.WorkflowSources(java.util.List.of(), java.util.List.of()),
-            new TenantSettingsPort.WorkflowSources(java.util.List.of(), java.util.List.of()),
             new TenantSettingsPort.AuditDefaults(24)));
 
     try {
@@ -82,8 +80,6 @@ class TenantSettingsControllerWebMvcTest {
             new TenantSettingsPort.SlaDefaults(96, 72, 36, 12, 3),
             new TenantSettingsPort.AutoApproverDefaults(java.util.List.of(), java.util.List.of()),
             new TenantSettingsPort.AutoWatcherDefaults(java.util.List.of(), java.util.List.of()),
-            new TenantSettingsPort.WorkflowSources(java.util.List.of(), java.util.List.of()),
-            new TenantSettingsPort.WorkflowSources(java.util.List.of(), java.util.List.of()),
             new TenantSettingsPort.AuditDefaults(24)));
 
     String body = """
