@@ -169,41 +169,78 @@ public class ChangeRequestService {
     public ChangeRequestEntity update(UpdateRequest request) {
         ChangeRequestEntity current = getById(request.id());
         assertCanMutate(current, request.actorUserId(), request.actorRole());
-        assertNotCompleted(current);
-        if (current.getStatus() != ChangeRequestStatus.DRAFT) {
-            throw new InvalidStateTransitionException("CR_NOT_EDITABLE",
-                    "Change request can only be edited while in DRAFT status.");
-        }
 
-        if (request.title() != null) {
-            current.setTitle(request.title());
-        }
-        if (request.description() != null) {
-            current.setDescription(sanitizeRichText(request.description()));
-        }
-        if (request.priority() != null) {
-            current.setPriority(request.priority());
-        }
-        if (request.scheduledStartProvided()) {
-            current.setScheduledStart(request.scheduledStart());
-        }
-        if (request.scheduledEndProvided()) {
-            current.setScheduledEnd(request.scheduledEnd());
-        }
-        if (request.affectedSystems() != null) {
-            current.setAffectedSystems(normalizeAffectedSystems(request.affectedSystems()));
-        }
-        if (request.requestDepartmentId() != null) {
-            current.setRequestDepartmentId(request.requestDepartmentId());
-        }
-        if (request.destinationDepartmentId() != null) {
-            current.setDestinationDepartmentId(request.destinationDepartmentId());
-        }
-        if (request.requestGroupId() != null) {
-            current.setRequestGroupId(request.requestGroupId());
-        }
-        if (request.destinationGroupId() != null) {
-            current.setDestinationGroupId(request.destinationGroupId());
+        if (current.getStatus() == ChangeRequestStatus.DRAFT) {
+            // Full edit allowed in DRAFT
+            if (request.title() != null) {
+                current.setTitle(request.title());
+            }
+            if (request.description() != null) {
+                current.setDescription(sanitizeRichText(request.description()));
+            }
+            if (request.priority() != null) {
+                current.setPriority(request.priority());
+            }
+            if (request.scheduledStartProvided()) {
+                current.setScheduledStart(request.scheduledStart());
+            }
+            if (request.scheduledEndProvided()) {
+                current.setScheduledEnd(request.scheduledEnd());
+            }
+            if (request.affectedSystems() != null) {
+                current.setAffectedSystems(normalizeAffectedSystems(request.affectedSystems()));
+            }
+            if (request.requestDepartmentId() != null) {
+                current.setRequestDepartmentId(request.requestDepartmentId());
+            }
+            if (request.destinationDepartmentId() != null) {
+                current.setDestinationDepartmentId(request.destinationDepartmentId());
+            }
+            if (request.requestGroupId() != null) {
+                current.setRequestGroupId(request.requestGroupId());
+            }
+            if (request.destinationGroupId() != null) {
+                current.setDestinationGroupId(request.destinationGroupId());
+            }
+        } else if (current.getStatus() == ChangeRequestStatus.PENDING_APPROVAL) {
+            // Limited-field whitelist in PENDING_APPROVAL: description, affectedSystems,
+            // dates
+            // Title and scope (description) are locked once submitted — but description is
+            // allowed per spec
+            if (request.title() != null && !request.title().equals(current.getTitle())) {
+                throw new InvalidStateTransitionException("TITLE_LOCKED",
+                        "Title cannot be changed after submission.");
+            }
+            if (request.description() != null) {
+                current.setDescription(sanitizeRichText(request.description()));
+            }
+            if (request.scheduledStartProvided()) {
+                current.setScheduledStart(request.scheduledStart());
+            }
+            if (request.scheduledEndProvided()) {
+                current.setScheduledEnd(request.scheduledEnd());
+            }
+            if (request.affectedSystems() != null) {
+                current.setAffectedSystems(normalizeAffectedSystems(request.affectedSystems()));
+            }
+            // Notify existing approvers that the request was modified
+            List<CrApproverEntity> existingApprovers = crApproverRepository
+                    .findByChangeRequestIdOrderByPositionAsc(current.getId());
+            for (CrApproverEntity approver : existingApprovers) {
+                notificationService.createAndPush(approver.getUser().getId(), "CR_MODIFIED",
+                        "Request modified: " + current.getTitle(),
+                        "A change request you are reviewing has been updated.",
+                        "/change-requests/" + current.getId());
+            }
+            logActivity(current, current.getCreatedBy(), "CR_MODIFIED_WHILE_PENDING",
+                    Map.of(PAYLOAD_STATUS, current.getStatus().name()));
+            auditLogService.log("CR_MODIFIED_WHILE_PENDING", ENTITY_CHANGE_REQUEST, current.getId(),
+                    request.actorUserId(), resolveActorEmail(request.actorUserId()),
+                    Map.of(PAYLOAD_STATUS, current.getStatus().name()),
+                    RequestContext.getCurrentIp());
+        } else {
+            throw new InvalidStateTransitionException("CR_NOT_EDITABLE",
+                    "Change request can only be edited while in DRAFT or PENDING_APPROVAL status.");
         }
 
         ChangeRequestEntity updated = changeRequestRepository.save(current);
@@ -224,7 +261,14 @@ public class ChangeRequestService {
                     "Add at least one approver before submitting this change request.");
         }
         changeRequest.submit();
-        changeRequest.setSlaDeadline(OffsetDateTime.now().plusHours(resolveSlaHours(changeRequest.getPriority())));
+        // Set date defaults: start = now if blank, end = start + 14 days if blank
+        if (changeRequest.getScheduledStart() == null) {
+            changeRequest.setScheduledStart(OffsetDateTime.now());
+        }
+        if (changeRequest.getScheduledEnd() == null) {
+            changeRequest.setScheduledEnd(changeRequest.getScheduledStart().plusDays(14));
+        }
+        changeRequest.setSlaDeadline(changeRequest.getScheduledEnd());
         ChangeRequestEntity submitted = changeRequestRepository.save(changeRequest);
         logActivity(submitted, submitted.getCreatedBy(), "CR_SUBMITTED",
                 Map.of(PAYLOAD_STATUS, submitted.getStatus().name()));
@@ -283,20 +327,20 @@ public class ChangeRequestService {
         log.info("CR completeRequest: id={}, actor={}", requestId, actorUserId);
         ChangeRequestEntity cr = getById(requestId);
         assertCanMutate(cr, actorUserId, actorRole);
-        assertNotCompleted(cr);
 
-        if (cr.getApprovalStatus() != ChangeRequestStatus.APPROVED) {
-            throw new InvalidStateTransitionException(
+        if (cr.getStatus() != ChangeRequestStatus.APPROVED) {
+            throw new InvalidStateTransitionException("CR_NOT_APPROVED",
                     "Requests must be approved before completion.");
         }
 
+        cr.setStatus(ChangeRequestStatus.COMPLETED);
         cr.setCompletionStatus(CompletionStatus.COMPLETED);
         ChangeRequestEntity updated = changeRequestRepository.save(cr);
-        logActivity(updated, updated.getCreatedBy(), "REQ_COMPLETION_STATUS_CHANGED",
-                Map.of("completionStatus", "COMPLETED"));
-        auditLogService.log("REQ_COMPLETION_STATUS_CHANGED", ENTITY_CHANGE_REQUEST, updated.getId(),
+        logActivity(updated, updated.getCreatedBy(), "CR_COMPLETED",
+                Map.of(PAYLOAD_STATUS, "COMPLETED"));
+        auditLogService.log("CR_COMPLETED", ENTITY_CHANGE_REQUEST, updated.getId(),
                 actorUserId, resolveActorEmail(actorUserId),
-                Map.of("completionStatus", "COMPLETED"),
+                Map.of(PAYLOAD_STATUS, "COMPLETED"),
                 RequestContext.getCurrentIp());
         List<CrApproverEntity> completeApprovers = crApproverRepository
                 .findByChangeRequestIdOrderByPositionAsc(updated.getId());
@@ -411,7 +455,7 @@ public class ChangeRequestService {
         log.debug("addWatchers: crId={}, count={}, actor={}", crId, totalCandidates, actorUserId);
         ChangeRequestEntity cr = getById(crId, actorUserId, actorPermissions);
         assertCanMutate(cr, actorUserId, actorPermissions);
-        assertNotCompleted(cr);
+        assertWatcherManagementAllowed(cr);
 
         List<UserEntity> requestedUsers = resolveActiveWatcherUsers(userIds, groupIds);
 
@@ -457,7 +501,7 @@ public class ChangeRequestService {
         log.debug("removeWatcher: crId={}, userId={}, actor={}", crId, userId, actorUserId);
         ChangeRequestEntity cr = getById(crId, actorUserId, actorPermissions);
         assertCanMutate(cr, actorUserId, actorPermissions);
-        assertNotCompleted(cr);
+        assertWatcherManagementAllowed(cr);
         CrWatcherEntity watcher = crWatcherRepository.findByCrIdAndUserId(crId, userId)
                 .orElseThrow(() -> new NotFoundException("WATCHER_NOT_FOUND", "Watcher not found"));
         crWatcherRepository.delete(watcher);
@@ -475,7 +519,7 @@ public class ChangeRequestService {
         log.debug("moveWatcherToApprover: crId={}, userId={}, actor={}", crId, userId, actorUserId);
         ChangeRequestEntity cr = getById(crId, actorUserId, actorPermissions);
         assertCanMutate(cr, actorUserId, actorPermissions);
-        assertNotCompleted(cr);
+        assertApproverManagementAllowed(cr);
         CrWatcherEntity watcher = crWatcherRepository.findByCrIdAndUserId(crId, userId)
                 .orElseThrow(() -> new NotFoundException("WATCHER_NOT_FOUND", "Watcher not found"));
         UserEntity promotedUser = watcher.getUser();
@@ -503,7 +547,7 @@ public class ChangeRequestService {
         log.debug("moveApproverToWatcher: crId={}, approverId={}, actor={}", crId, approverId, actorUserId);
         ChangeRequestEntity cr = getById(crId, actorUserId, actorPermissions);
         assertCanMutate(cr, actorUserId, actorPermissions);
-        assertNotCompleted(cr);
+        assertApproverManagementAllowed(cr);
         CrApproverEntity approver = cr.getApprovers().stream()
                 .filter(a -> a.getId().equals(approverId))
                 .findFirst()
@@ -543,7 +587,6 @@ public class ChangeRequestService {
         log.debug("addApprover: crId={}, userId={}, actor={}", changeRequestId, userId, actorUserId);
         ChangeRequestEntity changeRequest = getById(changeRequestId);
         assertCanMutate(changeRequest, actorUserId, actorRole);
-        assertNotCompleted(changeRequest);
         assertApproverManagementAllowed(changeRequest);
 
         UserEntity user = userRepository.findById(userId)
@@ -591,7 +634,6 @@ public class ChangeRequestService {
             String actorRole) {
         ChangeRequestEntity changeRequest = getById(changeRequestId);
         assertCanMutate(changeRequest, actorUserId, actorRole);
-        assertNotCompleted(changeRequest);
         assertApproverManagementAllowed(changeRequest);
 
         if (!groupRepository.existsById(groupId)) {
@@ -648,7 +690,6 @@ public class ChangeRequestService {
     public void removeApprover(UUID changeRequestId, UUID approverId, UUID actorUserId, String actorRole) {
         ChangeRequestEntity changeRequest = getById(changeRequestId);
         assertCanMutate(changeRequest, actorUserId, actorRole);
-        assertNotCompleted(changeRequest);
         assertApproverManagementAllowed(changeRequest);
 
         CrApproverEntity approver = crApproverRepository.findById(approverId)
@@ -1256,9 +1297,18 @@ public class ChangeRequestService {
     }
 
     private void assertApproverManagementAllowed(ChangeRequestEntity changeRequest) {
-        if (!changeRequest.getStatus().isEditable()) {
+        ChangeRequestStatus status = changeRequest.getStatus();
+        if (status != ChangeRequestStatus.DRAFT && status != ChangeRequestStatus.PENDING_APPROVAL) {
             throw new InvalidStateTransitionException("APPROVER_MUTATION_CLOSED",
-                    "Approvers can only be modified while the change request is open.");
+                    "Approvers can only be modified while the change request is in DRAFT or PENDING_APPROVAL.");
+        }
+    }
+
+    private void assertWatcherManagementAllowed(ChangeRequestEntity changeRequest) {
+        ChangeRequestStatus status = changeRequest.getStatus();
+        if (status == ChangeRequestStatus.REJECTED || status == ChangeRequestStatus.CANCELLED) {
+            throw new InvalidStateTransitionException("WATCHER_MUTATION_CLOSED",
+                    "Watchers cannot be modified on a rejected or cancelled request.");
         }
     }
 
@@ -1436,34 +1486,5 @@ public class ChangeRequestService {
         long next = sequence + 1;
         orgSettingRepository.save(new OrgSettingEntity(REQUEST_ID_SEQUENCE_KEY, Long.toString(next)));
         return prefix + "-" + String.format("%06d", next);
-    }
-
-    private long resolveSlaHours(Priority priority) {
-        if (priority == null) {
-            return 48;
-        }
-        String key = switch (priority) {
-            case CRITICAL -> "sla.deadline_hours.critical";
-            case HIGH -> "sla.deadline_hours.high";
-            case MEDIUM -> "sla.deadline_hours.medium";
-            case LOW -> "sla.deadline_hours.low";
-        };
-        long defaultHours = switch (priority) {
-            case CRITICAL -> 8;
-            case HIGH -> 24;
-            case MEDIUM -> 48;
-            case LOW -> 72;
-        };
-        return orgSettingRepository.findById(key)
-                .map(setting -> setting.getValue().trim())
-                .map(value -> {
-                    try {
-                        long parsed = Long.parseLong(value);
-                        return parsed > 0 ? parsed : defaultHours;
-                    } catch (NumberFormatException _) {
-                        return defaultHours;
-                    }
-                })
-                .orElse(defaultHours);
     }
 }

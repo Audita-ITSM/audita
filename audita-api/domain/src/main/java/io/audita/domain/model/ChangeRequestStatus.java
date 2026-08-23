@@ -4,11 +4,12 @@ public enum ChangeRequestStatus {
     DRAFT,
     PENDING_APPROVAL,
     APPROVED,
+    COMPLETED,
     REJECTED,
     CANCELLED;
 
     public boolean isClosed() {
-        return this == APPROVED || this == REJECTED || this == CANCELLED;
+        return this == APPROVED || this == COMPLETED || this == REJECTED || this == CANCELLED;
     }
 
     public boolean isEditable() {
