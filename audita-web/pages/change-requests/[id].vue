@@ -151,23 +151,6 @@
               </select>
             </div>
 
-            <!-- Risk -->
-            <div>
-              <label class="field-label" for="edit-risk-level"
-                >Risk Level</label
-              >
-              <select
-                id="edit-risk-level"
-                v-model="editForm.riskLevel"
-                class="input mt-1"
-              >
-                <option value="LOW">Low</option>
-                <option value="MEDIUM">Medium</option>
-                <option value="HIGH">High</option>
-                <option value="CRITICAL">Critical</option>
-              </select>
-            </div>
-
             <!-- Request Group -->
             <div>
               <label class="field-label" for="edit-request-group"
