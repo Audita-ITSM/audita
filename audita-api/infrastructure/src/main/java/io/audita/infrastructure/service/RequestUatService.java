@@ -6,7 +6,6 @@ import io.audita.domain.exception.NotFoundException;
 import io.audita.domain.model.ApproverStatus;
 import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.CompletionStatus;
-import io.audita.domain.model.RequestWorkflowMode;
 import io.audita.domain.model.UserStatus;
 import io.audita.infrastructure.persistence.entity.ActivityStreamEntity;
 import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
@@ -118,10 +117,10 @@ public class RequestUatService {
                         throw new InvalidStateTransitionException(
                                         "UAT can only be started after the request is submitted.");
                 }
-                if (cr.getWorkflowMode() != RequestWorkflowMode.DELIVERY_PIPELINE) {
-                        throw new InvalidStateTransitionException(
-                                        "UAT is only available for DELIVERY_PIPELINE mode requests.");
-                }
+                // Delivery pipeline mode was removed in the PM-style refactor.
+                // UAT is no longer available; this dormant service always rejects.
+                throw new InvalidStateTransitionException(
+                                "UAT is no longer available. Delivery pipeline mode was removed.");
                 if (requestUatRepository.existsByRequestId(requestId)) {
                         throw new InvalidStateTransitionException(
                                         "A UAT record already exists for this request.");
@@ -133,7 +132,7 @@ public class RequestUatService {
                 uat.setDetails(details);
                 uat.setCreatedBy(actorUserId);
                 uat.setStartedBy(actorUserId);
-                uat.setStartedAt(java.time.OffsetDateTime.now());
+                uat.setStartedAt(java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC));
 
                 RequestUatEntity saved = requestUatRepository.save(uat);
                 ensureDefaultApprovers(saved, cr);
