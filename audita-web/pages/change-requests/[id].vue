@@ -1114,7 +1114,6 @@ const {
   addApprover,
   addApproverGroup,
   removeApprover,
-  reorderApprovers,
   searchApproverCandidates,
   listCustomFields,
   saveCustomFields,
@@ -2159,99 +2158,6 @@ async function promoteWatcherAction(userId: string) {
     activity.value = await listActivity(id.value);
   } catch (error: unknown) {
     toastError(extractErrorMessage(error, "Unable to promote watcher."));
-  }
-}
-
-async function moveUp(approverId: string) {
-  if (!canManageApprovers.value) {
-    toastError(
-      approverManagementDisabledReason.value ??
-        "Approvers cannot be changed right now.",
-    );
-    return;
-  }
-  const order = [...approvers.value]
-    .sort((a, b) => a.position - b.position)
-    .map((a) => a.id);
-  const index = order.indexOf(approverId);
-  if (index <= 0) {
-    return;
-  }
-  const previous = order[index - 1];
-  if (!previous) {
-    return;
-  }
-  order[index - 1] = approverId;
-  order[index] = previous;
-  await applyApproverOrder(order);
-}
-
-async function moveDown(approverId: string) {
-  if (!canManageApprovers.value) {
-    toastError(
-      approverManagementDisabledReason.value ??
-        "Approvers cannot be changed right now.",
-    );
-    return;
-  }
-  const order = [...approvers.value]
-    .sort((a, b) => a.position - b.position)
-    .map((a) => a.id);
-  const index = order.indexOf(approverId);
-  if (index < 0 || index >= order.length - 1) {
-    return;
-  }
-  const next = order[index + 1];
-  if (!next) {
-    return;
-  }
-  order[index + 1] = approverId;
-  order[index] = next;
-  await applyApproverOrder(order);
-}
-
-function onApproverDragStart(approverId: string) {
-  if (!canManageApprovers.value) {
-    return;
-  }
-  draggingApproverId.value = approverId;
-}
-
-function onApproverDragEnd() {
-  draggingApproverId.value = null;
-}
-
-async function onApproverDrop(targetApproverId: string) {
-  if (!canManageApprovers.value || !draggingApproverId.value) {
-    return;
-  }
-
-  const sourceApproverId = draggingApproverId.value;
-  draggingApproverId.value = null;
-  if (sourceApproverId === targetApproverId) {
-    return;
-  }
-
-  const order = sortedApprovers.value.map((approver) => approver.id);
-  const sourceIndex = order.indexOf(sourceApproverId);
-  const targetIndex = order.indexOf(targetApproverId);
-  if (sourceIndex < 0 || targetIndex < 0) {
-    return;
-  }
-
-  order.splice(sourceIndex, 1);
-  order.splice(targetIndex, 0, sourceApproverId);
-  await applyApproverOrder(order);
-}
-
-async function applyApproverOrder(order: string[]) {
-  try {
-    approvers.value = await reorderApprovers(id.value, order);
-    snapshotApproverState();
-    activity.value = await listActivity(id.value);
-  } catch (error: unknown) {
-    toastError(extractErrorMessage(error, "Unable to reorder approvers."));
-    approvers.value = await listApprovers(id.value);
   }
 }
 
