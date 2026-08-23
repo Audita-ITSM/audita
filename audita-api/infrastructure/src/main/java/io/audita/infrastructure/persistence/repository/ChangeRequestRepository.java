@@ -46,6 +46,9 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequestEnti
        Page<ChangeRequestEntity> findAllFiltered(
                      @Param("status") ChangeRequestStatus status,
                      @Param("priority") Priority priority,
+                     @Param("createdById") UUID createdById,
+                     @Param("viewerId") UUID viewerId,
+                     @Param("viewerHasGlobalAccess") boolean viewerHasGlobalAccess,
                      @Param("draftStatus") ChangeRequestStatus draftStatus,
                      Pageable pageable);
 
