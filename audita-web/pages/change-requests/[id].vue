@@ -2143,16 +2143,6 @@ watch(showAddWatcher, async (isOpen) => {
 
 const deploymentDone = ref(false);
 
-async function loadDeploymentStatus() {
-  if (changeRequest.value?.workflowMode !== "DELIVERY_PIPELINE") return;
-  try {
-    const deployment = await getDeployment(id.value);
-    deploymentDone.value = deployment.status === "COMPLETED";
-  } catch {
-    deploymentDone.value = false;
-  }
-}
-
 async function onMarkComplete() {
   try {
     changeRequest.value = await markComplete(id.value);
