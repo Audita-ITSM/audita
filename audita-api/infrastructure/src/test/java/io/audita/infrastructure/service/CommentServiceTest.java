@@ -32,15 +32,24 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CommentServiceTest {
 
-    @Mock ChangeRequestRepository changeRequestRepository;
-    @Mock CommentRepository commentRepository;
-    @Mock CommentMentionRepository commentMentionRepository;
-    @Mock CrWatcherRepository crWatcherRepository;
-    @Mock UserRepository userRepository;
-    @Mock ActivityStreamRepository activityStreamRepository;
-    @Mock NotificationService notificationService;
-    @Mock MentionNotifier mentionNotifier;
-    @Mock MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
+    @Mock
+    ChangeRequestRepository changeRequestRepository;
+    @Mock
+    CommentRepository commentRepository;
+    @Mock
+    CommentMentionRepository commentMentionRepository;
+    @Mock
+    CrWatcherRepository crWatcherRepository;
+    @Mock
+    UserRepository userRepository;
+    @Mock
+    ActivityStreamRepository activityStreamRepository;
+    @Mock
+    NotificationService notificationService;
+    @Mock
+    MentionNotifier mentionNotifier;
+    @Mock
+    MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 
     @InjectMocks
     CommentService commentService;
@@ -78,8 +87,7 @@ class CommentServiceTest {
         CommentEntity created = commentService.create(
                 crId,
                 authorId,
-                "Hello team @bob@example.com"
-        );
+                "Hello team @bob@example.com");
 
         assertThat(created.getBody()).contains("Hello");
         assertThat(created.getBody()).doesNotContain("<script>");

@@ -44,25 +44,43 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ChangeRequestWorkflowModeTest {
 
-    @Mock ChangeRequestRepository changeRequestRepository;
-    @Mock CrApproverRepository crApproverRepository;
-    @Mock CrWatcherRepository crWatcherRepository;
-    @Mock GroupRepository groupRepository;
-    @Mock GroupMemberRepository groupMemberRepository;
-    @Mock ChangeRequestCustomFieldRepository customFieldRepository;
-    @Mock CustomFieldDefinitionRepository customFieldDefinitionRepository;
-    @Mock ActivityStreamRepository activityStreamRepository;
-    @Mock AttachmentRepository attachmentRepository;
-    @Mock UserRepository userRepository;
-    @Mock OrgSettingRepository orgSettingRepository;
-    @Mock RequestDeploymentService deploymentService;
-    @Mock RequestUatRepository requestUatRepository;
-    @Mock AuditLogService auditLogService;
-    @Mock HtmlSanitizer htmlSanitizer;
-    @Mock NotificationService notificationService;
-    @Mock EmailService emailService;
+    @Mock
+    ChangeRequestRepository changeRequestRepository;
+    @Mock
+    CrApproverRepository crApproverRepository;
+    @Mock
+    CrWatcherRepository crWatcherRepository;
+    @Mock
+    GroupRepository groupRepository;
+    @Mock
+    GroupMemberRepository groupMemberRepository;
+    @Mock
+    ChangeRequestCustomFieldRepository customFieldRepository;
+    @Mock
+    CustomFieldDefinitionRepository customFieldDefinitionRepository;
+    @Mock
+    ActivityStreamRepository activityStreamRepository;
+    @Mock
+    AttachmentRepository attachmentRepository;
+    @Mock
+    UserRepository userRepository;
+    @Mock
+    OrgSettingRepository orgSettingRepository;
+    @Mock
+    RequestDeploymentService deploymentService;
+    @Mock
+    RequestUatRepository requestUatRepository;
+    @Mock
+    AuditLogService auditLogService;
+    @Mock
+    HtmlSanitizer htmlSanitizer;
+    @Mock
+    NotificationService notificationService;
+    @Mock
+    EmailService emailService;
 
-    @InjectMocks ChangeRequestService changeRequestService;
+    @InjectMocks
+    ChangeRequestService changeRequestService;
 
     @BeforeEach
     void setUp() {
