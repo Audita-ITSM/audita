@@ -2,6 +2,7 @@ package io.audita.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 /**
@@ -30,7 +31,7 @@ public class CrWatcherGroupEntity {
     private boolean isSample = false;
 
     @Column(name = "created_at", nullable = false, updatable = false)
-    private OffsetDateTime createdAt = OffsetDateTime.now();
+    private OffsetDateTime createdAt = OffsetDateTime.now(ZoneOffset.UTC);
 
     protected CrWatcherGroupEntity() {
     }

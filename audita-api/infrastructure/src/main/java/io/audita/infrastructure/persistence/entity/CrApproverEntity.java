@@ -3,6 +3,7 @@ package io.audita.infrastructure.persistence.entity;
 import io.audita.domain.model.ApproverStatus;
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -37,7 +38,7 @@ public class CrApproverEntity {
     private OffsetDateTime decidedAt;
 
     @Column(nullable = false, updatable = false)
-    private OffsetDateTime createdAt = OffsetDateTime.now();
+    private OffsetDateTime createdAt = OffsetDateTime.now(ZoneOffset.UTC);
 
     @Column(name = "is_sample", nullable = false)
     private boolean isSample = false;
@@ -57,14 +58,14 @@ public class CrApproverEntity {
         this.status = ApproverStatus.APPROVED;
         this.rejectionReason = null;
         this.decisionComment = normalizeComment(comment);
-        this.decidedAt = OffsetDateTime.now();
+        this.decidedAt = OffsetDateTime.now(ZoneOffset.UTC);
     }
 
     public void reject(String reason) {
         this.status = ApproverStatus.REJECTED;
         this.rejectionReason = normalizeComment(reason);
         this.decisionComment = normalizeComment(reason);
-        this.decidedAt = OffsetDateTime.now();
+        this.decidedAt = OffsetDateTime.now(ZoneOffset.UTC);
     }
 
     public void approve() {
