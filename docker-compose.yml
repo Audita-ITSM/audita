@@ -1,57 +1,11 @@
 name: audita
 
 services:
-  # ── PostgreSQL ──
-  db:
-    image: dhi.io/postgres:17-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${DATABASE_NAME}
-      POSTGRES_USER: ${DATABASE_USERNAME}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
-      TZ: ${TZ}
-    volumes:
-      - db_data:/var/lib/postgresql
-    ports:
-      - "7432:5432"
-    healthcheck:
-      test:
-        ["CMD-SHELL", "pg_isready -U ${DATABASE_USERNAME} -d ${DATABASE_NAME}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
-    deploy:
-      resources:
-        limits:
-          cpus: "0.50"
-          memory: 1G
-        reservations:
-          cpus: "0.25"
-          memory: 256M
-    networks:
-      audita-network:
-        aliases:
-          - db.audita.internal
-    cap_drop:
-      - ALL
-    cap_add:
-      - CHOWN
-      - DAC_OVERRIDE
-      - FOWNER
-      - SETUID
-      - SETGID
-    security_opt:
-      - no-new-privileges:true
-
   # ── Spring Boot API ──
   api:
     image: skylarng89/audita-api:${IMAGE_TAG}
     restart: unless-stopped
     user: "${UID}:${GID}"
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
       TZ: ${TZ}
       JAVA_OPTS: ${JAVA_OPTS}
@@ -115,13 +69,13 @@ services:
       LOG_FILE_MAX_SIZE: ${LOG_FILE_MAX_SIZE}
       LOG_FILE_MAX_HISTORY: ${LOG_FILE_MAX_HISTORY}
       LOG_FILE_TOTAL_SIZE_CAP: ${LOG_FILE_TOTAL_SIZE_CAP}
-      DEBUG: "true"
-      SPRING_MAIN_APPLICATION_STARTUP: buffering
-      MANAGEMENT_ENDPOINT_STARTUP_ENABLED: "true"
-      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus,startup
+      DEBUG: ${DEBUG}
+      SPRING_MAIN_APPLICATION_STARTUP: ${SPRING_MAIN_APPLICATION_STARTUP}
+      MANAGEMENT_ENDPOINT_STARTUP_ENABLED: ${MANAGEMENT_ENDPOINT_STARTUP_ENABLED}
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE}
     volumes:
-      - ./logs:/tmp/logs
-      - ./uploads:/tmp/uploads
+      - audita_logs:/tmp/logs
+      - audita_uploads:/tmp/uploads
     ports:
       - "7080:8080"
     healthcheck:
@@ -191,7 +145,10 @@ services:
       - no-new-privileges:true
 
 volumes:
-  db_data:
+  audita_logs:
+    driver: local
+  audita_uploads:
+    driver: local
 
 networks:
   audita-network:
