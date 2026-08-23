@@ -1,9 +1,7 @@
 package io.audita.infrastructure.service;
 
-import io.audita.domain.model.ApprovalType;
 import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.Priority;
-import io.audita.domain.model.RiskLevel;
 import io.audita.domain.model.TenantStatus;
 import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
 import io.audita.infrastructure.persistence.entity.CrApproverEntity;
@@ -133,8 +131,6 @@ class SlaMonitoringServiceTest {
         ReflectionTestUtils.setField(cr, "id", UUID.randomUUID());
         cr.setTitle("Firewall update");
         cr.setPriority(Priority.HIGH);
-        cr.setRiskLevel(RiskLevel.MEDIUM);
-        cr.setApprovalType(ApprovalType.LINEAR);
         cr.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
         cr.setSlaDeadline(OffsetDateTime.now().plusMinutes(30));
         cr.setCreatedBy(user("creator@example.com", "Creator One"));
