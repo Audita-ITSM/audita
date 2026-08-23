@@ -895,23 +895,6 @@
       </div>
     </section>
 
-    <section v-else-if="tab === 'uat'" class="card p-5">
-      <CrUatPanel
-        :request-id="id"
-        :request-status="changeRequest.status"
-        :approval-status="changeRequest.approvalStatus"
-        :workflow-mode="changeRequest.workflowMode"
-        @updated="onUatUpdated"
-      />
-    </section>
-
-    <section v-else-if="tab === 'deployment'" class="card p-5">
-      <CrDeploymentPanel
-        :request-id="id"
-        :created-by="changeRequest.createdBy ?? null"
-      />
-    </section>
-
     <section v-else class="card p-5 space-y-4">
       <h2 class="font-semibold">Comments</h2>
       <div class="space-y-3">
