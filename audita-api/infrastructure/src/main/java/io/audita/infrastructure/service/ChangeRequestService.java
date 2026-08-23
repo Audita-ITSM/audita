@@ -429,12 +429,13 @@ public class ChangeRequestService {
     @Transactional(readOnly = true)
     public ChangeRequestEntity getById(UUID id, UUID viewerId, String viewerRole) {
         ChangeRequestEntity changeRequest = getById(id);
-        if (!hasGlobalViewAccess(viewerRole) && !isViewerAllowed(changeRequest, viewerId)) {
+        boolean globalAccess = hasGlobalViewAccess(viewerRole);
+        if (!globalAccess && !isViewerAllowed(changeRequest, viewerId)) {
             throw new DomainNotPermittedException(ERROR_NOT_FOUND, "Change request not found.");
         }
-        // Draft CRs are private to their creator. Return NOT_FOUND (not 403) to
-        // avoid leaking that the resource exists to users who cannot see it.
-        if (changeRequest.getStatus() == ChangeRequestStatus.DRAFT &&
+        // Draft CRs are private to their creator, except for users with global
+        // view access (e.g. auditors, admins) who need full visibility.
+        if (!globalAccess && changeRequest.getStatus() == ChangeRequestStatus.DRAFT &&
                 (changeRequest.getCreatedBy() == null || !changeRequest.getCreatedBy().getId().equals(viewerId))) {
             throw new DomainNotPermittedException(ERROR_NOT_FOUND, "Change request not found.");
         }
@@ -444,10 +445,11 @@ public class ChangeRequestService {
     @Transactional(readOnly = true)
     public ChangeRequestEntity getById(UUID id, UUID viewerId, Set<String> viewerPermissions) {
         ChangeRequestEntity changeRequest = getById(id);
-        if (!hasGlobalViewAccess(viewerPermissions) && !isViewerAllowed(changeRequest, viewerId)) {
+        boolean globalAccess = hasGlobalViewAccess(viewerPermissions);
+        if (!globalAccess && !isViewerAllowed(changeRequest, viewerId)) {
             throw new DomainNotPermittedException(ERROR_NOT_FOUND, "Change request not found.");
         }
-        if (changeRequest.getStatus() == ChangeRequestStatus.DRAFT &&
+        if (!globalAccess && changeRequest.getStatus() == ChangeRequestStatus.DRAFT &&
                 (changeRequest.getCreatedBy() == null || !changeRequest.getCreatedBy().getId().equals(viewerId))) {
             throw new DomainNotPermittedException(ERROR_NOT_FOUND, "Change request not found.");
         }

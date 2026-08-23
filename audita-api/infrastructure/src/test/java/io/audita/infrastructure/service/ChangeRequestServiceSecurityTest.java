@@ -17,9 +17,11 @@ import io.audita.infrastructure.persistence.repository.ChangeRequestCustomFieldR
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
 import io.audita.infrastructure.persistence.repository.CrApproverRepository;
 import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
+import io.audita.infrastructure.persistence.repository.CustomFieldDefinitionRepository;
 import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
 import io.audita.infrastructure.persistence.repository.GroupRepository;
 import io.audita.infrastructure.persistence.repository.OrgSettingRepository;
+import io.audita.infrastructure.persistence.repository.RequestUatRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import io.audita.infrastructure.security.HtmlSanitizer;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,6 +68,8 @@ class ChangeRequestServiceSecurityTest {
         @Mock
         ChangeRequestCustomFieldRepository customFieldRepository;
         @Mock
+        CustomFieldDefinitionRepository customFieldDefinitionRepository;
+        @Mock
         ActivityStreamRepository activityStreamRepository;
         @Mock
         AttachmentRepository attachmentRepository;
@@ -75,6 +79,8 @@ class ChangeRequestServiceSecurityTest {
         OrgSettingRepository orgSettingRepository;
         @Mock
         RequestDeploymentService deploymentService;
+        @Mock
+        RequestUatRepository requestUatRepository;
         @Mock
         AuditLogService auditLogService;
         @Mock

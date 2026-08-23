@@ -18,6 +18,7 @@ import io.audita.infrastructure.persistence.repository.RequestUatRepository;
 import io.audita.infrastructure.persistence.repository.RequestUatWatcherRepository;
 import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.CrApproverRepository;
+import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,6 +58,8 @@ class RequestWorkflowAuditTest {
         RequestUatApproverRepository requestUatApproverRepository;
         @Mock
         RequestUatWatcherRepository requestUatWatcherRepository;
+        @Mock
+        CrWatcherRepository crWatcherRepository;
         @Mock
         RequestUatCommentRepository requestUatCommentRepository;
         @Mock
@@ -304,6 +307,7 @@ class RequestWorkflowAuditTest {
     private static ChangeRequestEntity buildApprovedDeliveryPipelineRequest(UUID requestId) {
         ChangeRequestEntity cr = new ChangeRequestEntity();
         ReflectionTestUtils.setField(cr, "id", requestId);
+        cr.setStatus(ChangeRequestStatus.APPROVED);
         cr.setApprovalStatus(ChangeRequestStatus.APPROVED);
         cr.setWorkflowMode(RequestWorkflowMode.DELIVERY_PIPELINE);
         return cr;

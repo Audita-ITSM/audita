@@ -7,6 +7,7 @@ import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
 import io.audita.infrastructure.persistence.repository.CommentMentionRepository;
 import io.audita.infrastructure.persistence.repository.CommentRepository;
+import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,10 +35,10 @@ class CommentServiceTest {
     @Mock ChangeRequestRepository changeRequestRepository;
     @Mock CommentRepository commentRepository;
     @Mock CommentMentionRepository commentMentionRepository;
+    @Mock CrWatcherRepository crWatcherRepository;
     @Mock UserRepository userRepository;
     @Mock ActivityStreamRepository activityStreamRepository;
     @Mock NotificationService notificationService;
-    @Mock EmailService emailService;
     @Mock MentionNotifier mentionNotifier;
     @Mock MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 

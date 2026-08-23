@@ -9,15 +9,19 @@ import io.audita.domain.model.Priority;
 import io.audita.domain.model.RequestWorkflowMode;
 import io.audita.domain.model.RiskLevel;
 import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
+import io.audita.infrastructure.persistence.entity.RequestUatEntity;
 import io.audita.infrastructure.persistence.entity.UserEntity;
 import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.AttachmentRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestCustomFieldRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
 import io.audita.infrastructure.persistence.repository.CrApproverRepository;
+import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
+import io.audita.infrastructure.persistence.repository.CustomFieldDefinitionRepository;
 import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
 import io.audita.infrastructure.persistence.repository.GroupRepository;
 import io.audita.infrastructure.persistence.repository.OrgSettingRepository;
+import io.audita.infrastructure.persistence.repository.RequestUatRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import io.audita.infrastructure.security.HtmlSanitizer;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,16 +46,21 @@ class ChangeRequestWorkflowModeTest {
 
     @Mock ChangeRequestRepository changeRequestRepository;
     @Mock CrApproverRepository crApproverRepository;
+    @Mock CrWatcherRepository crWatcherRepository;
     @Mock GroupRepository groupRepository;
     @Mock GroupMemberRepository groupMemberRepository;
     @Mock ChangeRequestCustomFieldRepository customFieldRepository;
+    @Mock CustomFieldDefinitionRepository customFieldDefinitionRepository;
     @Mock ActivityStreamRepository activityStreamRepository;
     @Mock AttachmentRepository attachmentRepository;
     @Mock UserRepository userRepository;
     @Mock OrgSettingRepository orgSettingRepository;
     @Mock RequestDeploymentService deploymentService;
+    @Mock RequestUatRepository requestUatRepository;
     @Mock AuditLogService auditLogService;
     @Mock HtmlSanitizer htmlSanitizer;
+    @Mock NotificationService notificationService;
+    @Mock EmailService emailService;
 
     @InjectMocks ChangeRequestService changeRequestService;
 
@@ -124,6 +133,10 @@ class ChangeRequestWorkflowModeTest {
         when(changeRequestRepository.findById(crId)).thenReturn(Optional.of(cr));
         when(changeRequestRepository.save(cr)).thenReturn(cr);
         when(deploymentService.isDeploymentDone(crId)).thenReturn(true);
+
+        RequestUatEntity passedUat = new RequestUatEntity();
+        passedUat.setStatus("PASSED");
+        when(requestUatRepository.findByRequestId(crId)).thenReturn(Optional.of(passedUat));
 
         ChangeRequestEntity result = changeRequestService.completeRequest(crId, ownerId, "REQUESTER");
 

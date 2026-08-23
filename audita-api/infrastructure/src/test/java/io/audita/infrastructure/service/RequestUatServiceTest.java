@@ -353,6 +353,7 @@ class RequestUatServiceTest {
     private ChangeRequestEntity buildApprovedRequest(UUID requestId, RequestWorkflowMode mode) {
         ChangeRequestEntity cr = new ChangeRequestEntity();
         ReflectionTestUtils.setField(cr, "id", requestId);
+        cr.setStatus(ChangeRequestStatus.APPROVED);
         cr.setApprovalStatus(ChangeRequestStatus.APPROVED);
         cr.setWorkflowMode(mode);
         return cr;
@@ -364,7 +365,7 @@ class RequestUatServiceTest {
         uat.setRequestId(requestId);
         uat.setTitle("UAT");
         uat.setDetails("details");
-        uat.setStatus("IN_PROGRESS");
+        uat.setStatus("PASSED");
         uat.setReadOnly(false);
         uat.setRequesterSignedOff(true);
         uat.setCreatedBy(UUID.randomUUID());

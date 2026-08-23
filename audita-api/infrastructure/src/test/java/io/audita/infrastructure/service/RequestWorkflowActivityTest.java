@@ -198,6 +198,7 @@ class RequestWorkflowActivityTest {
     private ChangeRequestEntity buildApprovedDeliveryPipelineRequest(UUID requestId) {
         ChangeRequestEntity cr = new ChangeRequestEntity();
         ReflectionTestUtils.setField(cr, "id", requestId);
+        cr.setStatus(ChangeRequestStatus.APPROVED);
         cr.setApprovalStatus(ChangeRequestStatus.APPROVED);
         cr.setWorkflowMode(RequestWorkflowMode.DELIVERY_PIPELINE);
         return cr;
@@ -209,7 +210,7 @@ class RequestWorkflowActivityTest {
         uat.setRequestId(requestId);
         uat.setTitle("UAT");
         uat.setDetails("details");
-        uat.setStatus("IN_PROGRESS");
+        uat.setStatus("PASSED");
         uat.setReadOnly(false);
         uat.setRequesterSignedOff(true);
         return uat;

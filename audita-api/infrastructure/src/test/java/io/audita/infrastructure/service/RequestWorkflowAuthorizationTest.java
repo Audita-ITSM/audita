@@ -22,6 +22,7 @@ import io.audita.infrastructure.persistence.repository.ChangeRequestCustomFieldR
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
 import io.audita.infrastructure.persistence.repository.CrApproverRepository;
 import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
+import io.audita.infrastructure.persistence.repository.CustomFieldDefinitionRepository;
 import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
 import io.audita.infrastructure.persistence.repository.GroupRepository;
 import io.audita.infrastructure.persistence.repository.OrgSettingRepository;
@@ -69,6 +70,8 @@ class RequestWorkflowAuthorizationTest {
     GroupMemberRepository groupMemberRepository;
     @Mock
     ChangeRequestCustomFieldRepository customFieldRepository;
+    @Mock
+    CustomFieldDefinitionRepository customFieldDefinitionRepository;
     @Mock
     ActivityStreamRepository activityStreamRepository;
     @Mock
@@ -220,7 +223,7 @@ class RequestWorkflowAuthorizationTest {
                 InvalidStateTransitionException.class,
                 () -> requestUatService.createUat(requestId, "UAT", "details", creatorId, "REQUESTER"));
 
-        assertThat(ex.getMessage()).containsIgnoringCase("approved");
+        assertThat(ex.getMessage()).containsIgnoringCase("submitted");
         verify(requestUatRepository, never()).save(any());
     }
 
@@ -276,6 +279,7 @@ class RequestWorkflowAuthorizationTest {
         uat.setRequestId(requestId);
         uat.setReadOnly(false);
         uat.setRequesterSignedOff(true);
+        uat.setStatus("PASSED");
         when(requestUatRepository.findById(uatId)).thenReturn(Optional.of(uat));
 
         RequestUatApproverEntity pendingApprover = new RequestUatApproverEntity();
