@@ -73,8 +73,9 @@ services:
     ports:
       - "7080:8080"
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8080' || exit 1"]
-      interval: 25s
+      test:
+        ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
       timeout: 5s
       retries: 5
       start_period: 90s

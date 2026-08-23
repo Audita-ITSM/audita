@@ -42,5 +42,8 @@ EXPOSE 8080
 ENV HOST=0.0.0.0
 ENV HOSTNAME=0.0.0.0
 
+HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=3 \
+    CMD curl -f http://localhost:8080/actuator/health || exit 1
+
 # Virtual threads available natively in Java 25 — no flag needed
 ENTRYPOINT ["java", "-jar", "app.jar"]
