@@ -85,8 +85,8 @@ public class ChangeRequestEntity {
     @OneToMany(mappedBy = "changeRequest", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<CrApproverEntity> approvers = new ArrayList<>();
 
-    /** Required by JPA — do not remove. */
     public ChangeRequestEntity() {
+        // Required by JPA — do not remove.
     }
 
     @PreUpdate
