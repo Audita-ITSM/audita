@@ -1,7 +1,6 @@
 package io.audita.infrastructure.service;
 
 import io.audita.domain.model.ChangeRequestStatus;
-import io.audita.domain.model.RequestWorkflowMode;
 import io.audita.infrastructure.persistence.entity.ActivityStreamEntity;
 import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
 import io.audita.infrastructure.persistence.entity.RequestDeploymentEntity;
@@ -200,7 +199,6 @@ class RequestWorkflowActivityTest {
         ReflectionTestUtils.setField(cr, "id", requestId);
         cr.setStatus(ChangeRequestStatus.APPROVED);
         cr.setApprovalStatus(ChangeRequestStatus.APPROVED);
-        cr.setWorkflowMode(RequestWorkflowMode.DELIVERY_PIPELINE);
         return cr;
     }
 
