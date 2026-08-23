@@ -19,7 +19,7 @@ import java.util.UUID;
 @Repository
 public interface GroupMemberRepository extends JpaRepository<GroupMemberEntity, GroupMemberId> {
 
-    @EntityGraph(attributePaths = {"user", "user.role", "user.roles"})
+    @EntityGraph(attributePaths = { "user", "user.role", "user.roles" })
     @Query("SELECT m FROM GroupMemberEntity m WHERE m.group.id = :groupId")
     Page<GroupMemberEntity> findByGroupId(@Param("groupId") UUID groupId, Pageable pageable);
 
@@ -31,6 +31,9 @@ public interface GroupMemberRepository extends JpaRepository<GroupMemberEntity, 
             @Param("status") UserStatus status);
 
     boolean existsByGroupIdAndUserId(UUID groupId, UUID userId);
+
+    @Query("SELECT CASE WHEN COUNT(gm) > 0 THEN true ELSE false END FROM GroupMemberEntity gm WHERE gm.group.id IN :groupIds AND gm.user.id = :userId")
+    boolean existsByGroupIdInAndUserId(@Param("groupIds") List<UUID> groupIds, @Param("userId") UUID userId);
 
     void deleteByGroupIdAndUserId(UUID groupId, UUID userId);
 
