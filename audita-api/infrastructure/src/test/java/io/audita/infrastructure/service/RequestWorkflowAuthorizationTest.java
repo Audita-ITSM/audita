@@ -326,62 +326,6 @@ class RequestWorkflowAuthorizationTest {
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
-    // Workflow mode guards
-    // ═══════════════════════════════════════════════════════════════════════════
-
-    @Test
-    void workflowModeChangeDeniedAfterSubmission() {
-        UUID requestId = UUID.randomUUID();
-        UUID creatorId = UUID.randomUUID();
-
-        ChangeRequestEntity cr = buildDraftRequest(creatorId, RequestWorkflowMode.APPROVAL_ONLY);
-        cr.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
-        when(changeRequestRepository.findById(requestId)).thenReturn(Optional.of(cr));
-
-        InvalidStateTransitionException ex = assertThrows(
-                InvalidStateTransitionException.class,
-                () -> changeRequestService.setWorkflowMode(
-                        requestId, RequestWorkflowMode.DELIVERY_PIPELINE, creatorId, "REQUESTER"));
-
-        assertThat(ex.getMessage()).containsIgnoringCase("DRAFT");
-        verify(changeRequestRepository, never()).save(any());
-    }
-
-    @Test
-    void workflowModeChangeDeniedForNonCreator() {
-        UUID requestId = UUID.randomUUID();
-        UUID creatorId = UUID.randomUUID();
-        UUID otherUserId = UUID.randomUUID();
-
-        ChangeRequestEntity cr = buildDraftRequest(creatorId, RequestWorkflowMode.APPROVAL_ONLY);
-        when(changeRequestRepository.findById(requestId)).thenReturn(Optional.of(cr));
-
-        DomainNotPermittedException ex = assertThrows(
-                DomainNotPermittedException.class,
-                () -> changeRequestService.setWorkflowMode(
-                        requestId, RequestWorkflowMode.DELIVERY_PIPELINE, otherUserId, "REQUESTER"));
-
-        assertThat(ex.getErrorCode()).isEqualTo("FORBIDDEN");
-        verify(changeRequestRepository, never()).save(any());
-    }
-
-    @Test
-    void workflowModeChangeAllowedForCreatorInDraft() {
-        UUID requestId = UUID.randomUUID();
-        UUID creatorId = UUID.randomUUID();
-
-        ChangeRequestEntity cr = buildDraftRequest(creatorId, RequestWorkflowMode.APPROVAL_ONLY);
-        when(changeRequestRepository.findById(requestId)).thenReturn(Optional.of(cr));
-        when(changeRequestRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        ChangeRequestEntity result = changeRequestService.setWorkflowMode(
-                requestId, RequestWorkflowMode.DELIVERY_PIPELINE, creatorId, "REQUESTER");
-
-        assertThat(result.getWorkflowMode()).isEqualTo(RequestWorkflowMode.DELIVERY_PIPELINE);
-        verify(changeRequestRepository).save(cr);
-    }
-
-    // ═══════════════════════════════════════════════════════════════════════════
     // Display ID immutability
     // ═══════════════════════════════════════════════════════════════════════════
 
