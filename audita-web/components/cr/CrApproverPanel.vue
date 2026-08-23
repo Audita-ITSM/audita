@@ -19,27 +19,14 @@
         v-for="a in sortedApprovers"
         :key="a.id"
         class="border border-border dark:border-[var(--c-border)] rounded-lg p-3 flex items-center justify-between gap-3 transition-all duration-300 ease-out"
-        :class="draggingId === a.id ? 'opacity-60 scale-[0.98]' : ''"
-        :draggable="canManageApprovers"
-        @dragstart="$emit('dragStart', a.id)"
-        @dragend="$emit('dragEnd')"
-        @dragover.prevent
-        @drop.prevent="$emit('drop', a.id)"
       >
         <div class="flex items-start gap-3">
-          <span
-            v-if="canManageApprovers"
-            class="mt-0.5 text-muted cursor-grab active:cursor-grabbing transition-colors hover:text-on-surface"
-            title="Drag to reorder"
-            aria-hidden="true"
-            >::</span
-          >
           <p class="text-sm font-semibold">
             {{ a.userFullName }}
             <span class="text-xs text-muted">({{ a.userEmail }})</span>
           </p>
           <p class="text-xs text-muted">
-            Position {{ a.position }} • {{ a.status }}
+            {{ a.status }}
           </p>
         </div>
         <div class="flex items-center gap-2">
@@ -49,24 +36,6 @@
             @click="$emit('demote', a.id)"
           >
             Demote to Watcher
-          </button>
-          <button
-            class="btn-ghost btn-md"
-            :title="`Move ${a.userFullName} up`"
-            :disabled="!canManageApprovers || a.position === 1"
-            @click="$emit('moveUp', a.id)"
-          >
-            ↑
-          </button>
-          <button
-            class="btn-ghost btn-md"
-            :title="`Move ${a.userFullName} down`"
-            :disabled="
-              !canManageApprovers || a.position === sortedApprovers.length
-            "
-            @click="$emit('moveDown', a.id)"
-          >
-            ↓
           </button>
           <button
             class="btn-ghost btn-md"
@@ -106,7 +75,6 @@ import type { CrApprover } from "~/types";
 
 defineProps<{
   sortedApprovers: CrApprover[];
-  draggingId: string | null;
   canManageApprovers: boolean;
   approverManagementDisabledReason?: string;
   hasChanges: boolean;
@@ -116,12 +84,7 @@ defineProps<{
 
 defineEmits<{
   toggleAdd: [];
-  dragStart: [id: string];
-  dragEnd: [];
-  drop: [id: string];
   demote: [id: string];
-  moveUp: [id: string];
-  moveDown: [id: string];
   remove: [id: string];
   snapshot: [];
 }>();
