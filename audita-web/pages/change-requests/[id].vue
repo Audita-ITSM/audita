@@ -1220,14 +1220,7 @@ const canCastVote = computed(() => {
   if (!selfApprover) {
     return false;
   }
-  if (changeRequest.value.approvalType !== "LINEAR") {
-    return true;
-  }
-
-  return (
-    sortedApprovers.value.find((approver) => approver.status === "PENDING")
-      ?.id === selfApprover.id
-  );
+  return true;
 });
 const approvalDisabledReason = computed(() => {
   if (canCastVote.value) {
@@ -1437,9 +1430,6 @@ const isSaving = ref(false);
 const editForm = reactive({
   title: "",
   priority: "",
-  riskLevel: "",
-  approvalType: "",
-  workflowMode: "",
   requestGroupId: "",
   destinationGroupId: "",
   scheduledStartDate: "",
