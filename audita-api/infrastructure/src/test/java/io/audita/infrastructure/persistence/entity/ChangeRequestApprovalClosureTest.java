@@ -13,7 +13,7 @@ class ChangeRequestApprovalClosureTest {
         request.getApprovers().get(0).approve();
         request.getApprovers().get(1).reject("Needs more detail");
 
-        request.evaluateApprovalClosure();
+        request.evaluateApprovalClosure(true, false);
 
         assertThat(request.getStatus()).isEqualTo(ChangeRequestStatus.PENDING_APPROVAL);
         assertThat(request.getApprovalStatus()).isEqualTo(ChangeRequestStatus.PENDING_APPROVAL);
@@ -24,7 +24,7 @@ class ChangeRequestApprovalClosureTest {
         ChangeRequestEntity request = requestWithApprovers(2);
         request.getApprovers().forEach(approver -> approver.reject("Rejected"));
 
-        request.evaluateApprovalClosure();
+        request.evaluateApprovalClosure(true, false);
 
         assertThat(request.getStatus()).isEqualTo(ChangeRequestStatus.REJECTED);
         assertThat(request.getApprovalStatus()).isEqualTo(ChangeRequestStatus.REJECTED);
@@ -35,7 +35,7 @@ class ChangeRequestApprovalClosureTest {
         ChangeRequestEntity request = requestWithApprovers(2);
         request.getApprovers().forEach(CrApproverEntity::approve);
 
-        request.evaluateApprovalClosure();
+        request.evaluateApprovalClosure(true, false);
 
         assertThat(request.getStatus()).isEqualTo(ChangeRequestStatus.APPROVED);
         assertThat(request.getApprovalStatus()).isEqualTo(ChangeRequestStatus.APPROVED);

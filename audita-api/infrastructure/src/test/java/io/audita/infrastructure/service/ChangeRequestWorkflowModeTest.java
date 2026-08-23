@@ -25,6 +25,7 @@ import io.audita.infrastructure.persistence.repository.RequestUatRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import io.audita.infrastructure.security.HtmlSanitizer;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -42,6 +43,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Disabled("Workflow mode was removed in the PM-style refactor")
 class ChangeRequestWorkflowModeTest {
 
     @Mock
@@ -284,10 +286,7 @@ class ChangeRequestWorkflowModeTest {
         cr.setTitle("Test CR");
         cr.setDescription("desc");
         cr.setPriority(Priority.MEDIUM);
-        cr.setRiskLevel(RiskLevel.MEDIUM);
-        cr.setApprovalType(ApprovalType.NON_LINEAR);
         cr.setCreatedBy(owner);
-        cr.setWorkflowMode(mode);
         return cr;
     }
 }

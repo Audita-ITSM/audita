@@ -2,11 +2,9 @@ package io.audita.infrastructure.service;
 
 import io.audita.domain.exception.DomainNotPermittedException;
 import io.audita.domain.exception.InvalidStateTransitionException;
-import io.audita.domain.model.ApprovalType;
 import io.audita.domain.model.ApproverStatus;
 import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.Priority;
-import io.audita.domain.model.RiskLevel;
 import io.audita.domain.model.UserStatus;
 import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
 import io.audita.infrastructure.persistence.entity.CrApproverEntity;
@@ -102,13 +100,13 @@ class ChangeRequestServiceSecurityTest {
         @Test
         void listGrantsGlobalVisibilityForAuditor() {
                 Pageable pageable = PageRequest.of(0, 20);
-                when(changeRequestRepository.findAllFiltered(any(), any(), any(), any(), any(), eq(true), any(),
+                when(changeRequestRepository.findAllFiltered(any(), any(), any(), any(), eq(true), any(),
                                 eq(pageable)))
                                 .thenReturn(new PageImpl<>(List.of()));
 
-                changeRequestService.list(null, null, null, null, UUID.randomUUID(), "AUDITOR", pageable);
+                changeRequestService.list(null, null, null, UUID.randomUUID(), "AUDITOR", pageable);
 
-                verify(changeRequestRepository).findAllFiltered(any(), any(), any(), any(), any(), eq(true), any(),
+                verify(changeRequestRepository).findAllFiltered(any(), any(), any(), any(), eq(true), any(),
                                 eq(pageable));
         }
 
@@ -125,9 +123,9 @@ class ChangeRequestServiceSecurityTest {
                 assertThat(readable).isSameAs(request);
 
                 ChangeRequestService.UpdateRequest update = new ChangeRequestService.UpdateRequest(
-                                requestId, "Changed", "desc", Priority.LOW, RiskLevel.LOW, null, ApprovalType.LINEAR,
-                                null, null, false, false, List.of(), auditorId, "AUDITOR", null, null, null, null,
-                                null);
+                                requestId, "Changed", "desc", Priority.LOW,
+                                null, null, false, false, List.of(), auditorId, "AUDITOR",
+                                null, null, null, null);
                 DomainNotPermittedException ex = assertThrows(DomainNotPermittedException.class,
                                 () -> changeRequestService.update(update));
                 assertThat(ex.getErrorCode()).isEqualTo("FORBIDDEN");
@@ -136,13 +134,13 @@ class ChangeRequestServiceSecurityTest {
         @Test
         void listRestrictsVisibilityForRequester() {
                 Pageable pageable = PageRequest.of(0, 20);
-                when(changeRequestRepository.findAllFiltered(any(), any(), any(), any(), any(), eq(false), any(),
+                when(changeRequestRepository.findAllFiltered(any(), any(), any(), any(), eq(false), any(),
                                 eq(pageable)))
                                 .thenReturn(new PageImpl<>(List.of()));
 
-                changeRequestService.list(null, null, null, null, UUID.randomUUID(), "REQUESTER", pageable);
+                changeRequestService.list(null, null, null, UUID.randomUUID(), "REQUESTER", pageable);
 
-                verify(changeRequestRepository).findAllFiltered(any(), any(), any(), any(), any(), eq(false), any(),
+                verify(changeRequestRepository).findAllFiltered(any(), any(), any(), any(), eq(false), any(),
                                 eq(pageable));
         }
 
@@ -170,9 +168,6 @@ class ChangeRequestServiceSecurityTest {
                                 "Updated by attacker",
                                 "should fail",
                                 Priority.HIGH,
-                                RiskLevel.HIGH,
-                                "Security",
-                                ApprovalType.LINEAR,
                                 OffsetDateTime.now().plusHours(2),
                                 OffsetDateTime.now().plusHours(3),
                                 true,
@@ -180,7 +175,6 @@ class ChangeRequestServiceSecurityTest {
                                 List.of("db"),
                                 requesterId,
                                 "REQUESTER",
-                                null,
                                 null,
                                 null,
                                 null,
@@ -322,8 +316,6 @@ class ChangeRequestServiceSecurityTest {
                 created.setTitle("Created CR");
                 created.setDescription("desc");
                 created.setPriority(Priority.HIGH);
-                created.setRiskLevel(RiskLevel.HIGH);
-                created.setApprovalType(ApprovalType.NON_LINEAR);
                 created.setCreatedBy(owner);
 
                 when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
@@ -349,14 +341,10 @@ class ChangeRequestServiceSecurityTest {
                                 "Created CR",
                                 "desc",
                                 Priority.HIGH,
-                                RiskLevel.HIGH,
-                                "Security",
-                                ApprovalType.NON_LINEAR,
                                 null,
                                 null,
                                 List.of("db"),
                                 ownerId,
-                                null,
                                 null,
                                 null,
                                 null,
@@ -385,8 +373,6 @@ class ChangeRequestServiceSecurityTest {
                 created.setTitle("Created CR");
                 created.setDescription("desc");
                 created.setPriority(Priority.HIGH);
-                created.setRiskLevel(RiskLevel.HIGH);
-                created.setApprovalType(ApprovalType.NON_LINEAR);
                 created.setCreatedBy(owner);
 
                 when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
@@ -412,14 +398,10 @@ class ChangeRequestServiceSecurityTest {
                                 "Created CR",
                                 "desc",
                                 Priority.HIGH,
-                                RiskLevel.HIGH,
-                                "Security",
-                                ApprovalType.NON_LINEAR,
                                 null,
                                 null,
                                 List.of("db"),
                                 ownerId,
-                                null,
                                 null,
                                 null,
                                 null,
@@ -444,7 +426,6 @@ class ChangeRequestServiceSecurityTest {
 
                 ChangeRequestEntity changeRequest = buildDraftChangeRequest(ownerId);
                 changeRequest.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
-                changeRequest.setApprovalLocked(true);
                 ReflectionTestUtils.setField(changeRequest, "id", changeRequestId);
 
                 UserEntity pendingUser = new UserEntity("pending@example.com", "Pending User");
@@ -472,7 +453,6 @@ class ChangeRequestServiceSecurityTest {
 
                 ChangeRequestEntity changeRequest = buildDraftChangeRequest(ownerId);
                 changeRequest.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
-                changeRequest.setApprovalLocked(true);
                 ReflectionTestUtils.setField(changeRequest, "id", changeRequestId);
 
                 UserEntity decidedUser = new UserEntity("decided@example.com", "Decided User");
@@ -502,7 +482,6 @@ class ChangeRequestServiceSecurityTest {
 
                 ChangeRequestEntity changeRequest = buildDraftChangeRequest(ownerId);
                 changeRequest.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
-                changeRequest.setApprovalLocked(true);
                 ReflectionTestUtils.setField(changeRequest, "id", changeRequestId);
 
                 UserEntity approvedUser = new UserEntity("approved@example.com", "Approved User");
@@ -540,7 +519,6 @@ class ChangeRequestServiceSecurityTest {
 
                 ChangeRequestEntity changeRequest = buildDraftChangeRequest(ownerId);
                 changeRequest.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
-                changeRequest.setApprovalLocked(true);
                 ReflectionTestUtils.setField(changeRequest, "id", changeRequestId);
 
                 UserEntity pendingUser = new UserEntity("pending@example.com", "Pending User");
@@ -572,7 +550,6 @@ class ChangeRequestServiceSecurityTest {
 
                 ChangeRequestEntity cr = buildDraftChangeRequest(ownerId);
                 cr.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
-                cr.setApprovalLocked(true);
                 ReflectionTestUtils.setField(cr, "id", crId);
 
                 UserEntity approvedUser = new UserEntity("approved@example.com", "Approved User");
@@ -609,7 +586,6 @@ class ChangeRequestServiceSecurityTest {
 
                 ChangeRequestEntity cr = buildDraftChangeRequest(ownerId);
                 cr.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
-                cr.setApprovalLocked(true);
                 ReflectionTestUtils.setField(cr, "id", crId);
 
                 UserEntity pendingUser = new UserEntity("pending@example.com", "Pending User");
@@ -654,8 +630,8 @@ class ChangeRequestServiceSecurityTest {
                                 .thenReturn(Optional.empty());
 
                 ChangeRequestEntity result = changeRequestService.create(new ChangeRequestService.CreateRequest(
-                                "Test CR", "desc", Priority.MEDIUM, RiskLevel.MEDIUM,
-                                null, null, null, null, null, ownerId, null, null, null, null, null));
+                                "Test CR", "desc", Priority.MEDIUM,
+                                null, null, null, ownerId, null, null, null, null));
 
                 assertThat(result.getDisplayId()).isEqualTo("RQ-000001");
         }
@@ -686,8 +662,8 @@ class ChangeRequestServiceSecurityTest {
                                 .thenReturn(Optional.empty());
 
                 ChangeRequestEntity result = changeRequestService.create(new ChangeRequestService.CreateRequest(
-                                "Test CR", "desc", Priority.MEDIUM, RiskLevel.MEDIUM,
-                                null, null, null, null, null, ownerId, null, null, null, null, null));
+                                "Test CR", "desc", Priority.MEDIUM,
+                                null, null, null, ownerId, null, null, null, null));
 
                 assertThat(result.getDisplayId()).isEqualTo("IT-000001");
         }
@@ -726,8 +702,8 @@ class ChangeRequestServiceSecurityTest {
                                 .thenReturn(Optional.empty());
 
                 ChangeRequestService.CreateRequest req = new ChangeRequestService.CreateRequest(
-                                "CR1", "desc", Priority.MEDIUM, RiskLevel.MEDIUM,
-                                null, null, null, null, null, ownerId, null, null, null, null, null);
+                                "CR1", "desc", Priority.MEDIUM,
+                                null, null, null, ownerId, null, null, null, null);
 
                 ChangeRequestEntity first = changeRequestService.create(req);
                 ChangeRequestEntity second = changeRequestService.create(req);
@@ -777,8 +753,8 @@ class ChangeRequestServiceSecurityTest {
                                                                 "request.id_sequence", "1")));
 
                 ChangeRequestService.CreateRequest req = new ChangeRequestService.CreateRequest(
-                                "CR", "desc", Priority.MEDIUM, RiskLevel.MEDIUM,
-                                null, null, null, null, null, ownerId, null, null, null, null, null);
+                                "CR", "desc", Priority.MEDIUM,
+                                null, null, null, ownerId, null, null, null, null);
 
                 ChangeRequestEntity first = changeRequestService.create(req);
                 String firstDisplayId = first.getDisplayId();
@@ -798,8 +774,6 @@ class ChangeRequestServiceSecurityTest {
                 changeRequest.setTitle("Baseline CR");
                 changeRequest.setDescription("baseline");
                 changeRequest.setPriority(Priority.MEDIUM);
-                changeRequest.setRiskLevel(RiskLevel.MEDIUM);
-                changeRequest.setApprovalType(ApprovalType.LINEAR);
                 changeRequest.setCreatedBy(owner);
                 return changeRequest;
         }
