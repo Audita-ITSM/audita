@@ -19,6 +19,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
@@ -55,7 +56,7 @@ public class SlaMonitoringService {
     @Scheduled(fixedDelayString = "${audita.sla.monitor-delay-ms:60000}")
     public void evaluate() {
         List<TenantEntity> activeTenants = tenantRepository.findByStatus(TenantStatus.ACTIVE);
-        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
 
         for (TenantEntity tenant : activeTenants) {
             String tenantSlug = tenant.getSlug();
