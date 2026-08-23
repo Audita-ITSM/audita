@@ -10,7 +10,6 @@ const API_ERROR_MESSAGES: Record<string, string> = {
   DUPLICATE_APPROVER:
     "That user is already an approver on this change request.",
   NOT_APPROVER: "You are not an approver on this change request.",
-  OUT_OF_SEQUENCE: "Only next pending approver can act in linear workflow.",
   REQUESTER_SELF_APPROVAL_FORBIDDEN:
     "Request creators cannot approve or reject their own change request.",
   FILE_MISSING: "Attachment file is no longer available.",

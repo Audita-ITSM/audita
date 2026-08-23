@@ -174,19 +174,6 @@ export function useChangeRequests() {
     );
   }
 
-  async function reorderApprovers(
-    id: string,
-    approverIds: string[],
-  ): Promise<CrApprover[]> {
-    return api<CrApprover[]>(
-      `/api/v1/change-requests/${id}/approvers/reorder`,
-      {
-        method: "PATCH",
-        body: { approverIds },
-      },
-    );
-  }
-
   async function removeApprover(id: string, approverId: string): Promise<void> {
     await api(`/api/v1/change-requests/${id}/approvers/${approverId}`, {
       method: "DELETE",
@@ -517,7 +504,6 @@ export function useChangeRequests() {
     addApprover,
     addApproverGroup,
     removeApprover,
-    reorderApprovers,
     searchApproverCandidates,
     listCustomFields,
     saveCustomFields,
