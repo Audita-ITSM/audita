@@ -679,7 +679,7 @@ public class RequestUatService {
         }
 
         private void assertNotCompleted(ChangeRequestEntity cr) {
-                if (cr.getCompletionStatus() == CompletionStatus.COMPLETED) {
+                if (cr.getStatus() == ChangeRequestStatus.COMPLETED) {
                         throw new InvalidStateTransitionException("REQUEST_COMPLETED",
                                         "This request is completed and read-only.");
                 }

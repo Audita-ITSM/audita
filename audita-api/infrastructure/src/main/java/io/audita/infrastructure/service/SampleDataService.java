@@ -612,7 +612,7 @@ public class SampleDataService implements SampleDataPort {
 
         private void addApprover(ChangeRequestEntity cr, UserEntity user,
                         ApproverStatus status, OffsetDateTime decidedAt) {
-                CrApproverEntity approver = new CrApproverEntity(cr, user, 0);
+                CrApproverEntity approver = new CrApproverEntity(cr, user);
                 approver.setSample(true);
                 approver.setStatus(status);
                 approver.setDecidedAt(decidedAt);
