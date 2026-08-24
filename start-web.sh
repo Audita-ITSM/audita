@@ -10,8 +10,7 @@ cd "$PROJECT_DIR"
 
 # Ensure dependencies are installed (optional, comment out if not needed)
 echo "Checking dependencies in $PROJECT_DIR..."
-pnpm install
-pnpm typecheck
+pnpm install --frozen-lockfile  --ignore-scripts
 
 # Run the dev server in the foreground
 echo "Starting frontend dev server..."
