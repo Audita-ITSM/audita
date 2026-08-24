@@ -13,7 +13,9 @@ import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.AttachmentRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestCustomFieldRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
+import io.audita.infrastructure.persistence.repository.CrApproverGroupRepository;
 import io.audita.infrastructure.persistence.repository.CrApproverRepository;
+import io.audita.infrastructure.persistence.repository.CrWatcherGroupRepository;
 import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
 import io.audita.infrastructure.persistence.repository.CustomFieldDefinitionRepository;
 import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
@@ -60,6 +62,10 @@ class ChangeRequestServiceSecurityTest {
         @Mock
         CrWatcherRepository crWatcherRepository;
         @Mock
+        CrApproverGroupRepository crApproverGroupRepository;
+        @Mock
+        CrWatcherGroupRepository crWatcherGroupRepository;
+        @Mock
         GroupRepository groupRepository;
         @Mock
         GroupMemberRepository groupMemberRepository;
@@ -76,10 +82,6 @@ class ChangeRequestServiceSecurityTest {
         @Mock
         OrgSettingRepository orgSettingRepository;
         @Mock
-        RequestDeploymentService deploymentService;
-        @Mock
-        RequestUatRepository requestUatRepository;
-        @Mock
         AuditLogService auditLogService;
         @Mock
         HtmlSanitizer htmlSanitizer;
@@ -87,6 +89,8 @@ class ChangeRequestServiceSecurityTest {
         NotificationService notificationService;
         @Mock
         EmailService emailService;
+        @Mock
+        CrMetricsService metrics;
 
         @InjectMocks
         ChangeRequestService changeRequestService;
@@ -236,20 +240,16 @@ class ChangeRequestServiceSecurityTest {
                                                 .of(new io.audita.infrastructure.persistence.entity.OrgSettingEntity(
                                                                 "workflow.default_approver_group_ids", "")));
                 when(crApproverRepository.countByChangeRequestId(changeRequestId)).thenReturn(1);
-                when(orgSettingRepository.findById("sla.deadline_hours.high"))
-                                .thenReturn(Optional
-                                                .of(new io.audita.infrastructure.persistence.entity.OrgSettingEntity(
-                                                                "sla.deadline_hours.high", "36")));
                 when(changeRequestRepository.save(changeRequest)).thenReturn(changeRequest);
 
-                OffsetDateTime before = OffsetDateTime.now();
+                OffsetDateTime before = OffsetDateTime.now(java.time.ZoneOffset.UTC);
                 ChangeRequestEntity submitted = changeRequestService.submit(changeRequestId, ownerId, "REQUESTER");
-                OffsetDateTime after = OffsetDateTime.now();
+                OffsetDateTime after = OffsetDateTime.now(java.time.ZoneOffset.UTC);
 
                 assertThat(submitted.getStatus())
                                 .isEqualTo(io.audita.domain.model.ChangeRequestStatus.PENDING_APPROVAL);
-                assertThat(submitted.getSlaDeadline()).isAfterOrEqualTo(before.plusHours(35));
-                assertThat(submitted.getSlaDeadline()).isBeforeOrEqualTo(after.plusHours(37));
+                assertThat(submitted.getSlaDeadline()).isAfterOrEqualTo(before.plusDays(13));
+                assertThat(submitted.getSlaDeadline()).isBeforeOrEqualTo(after.plusDays(15));
                 verify(changeRequestRepository).save(changeRequest);
         }
 

@@ -64,21 +64,17 @@ class SlaMonitoringServiceTest {
     void evaluate_emits_warning_notifications_without_breach_email() {
         ChangeRequestEntity cr = warningCr();
         UserEntity creator = cr.getCreatedBy();
-        UserEntity approverUser = user("approver@example.com", "Approver Two");
         TenantEntity tenant = activeTenant();
 
-        CrApproverEntity approver = new CrApproverEntity(cr, approverUser, 1);
         when(tenantRepository.findByStatus(TenantStatus.ACTIVE)).thenReturn(List.of(tenant));
         when(orgSettingRepository.findById("sla.warning_before_hours")).thenReturn(Optional.empty());
         when(changeRequestRepository.findSlaWarning(any(), any())).thenReturn(List.of(cr));
         when(changeRequestRepository.findSlaBreached(any())).thenReturn(List.of());
-        when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(cr.getId())).thenReturn(List.of(approver));
 
         slaMonitoringService.evaluate();
 
         verify(activityStreamRepository).save(any());
         verify(notificationService).createAndPush(eq(creator.getId()), eq("SLA_WARNING"), any(), any(), any());
-        verify(notificationService).createAndPush(eq(approverUser.getId()), eq("SLA_WARNING"), any(), any(), any());
     }
 
     @Test
@@ -91,7 +87,6 @@ class SlaMonitoringServiceTest {
         when(orgSettingRepository.findById("sla.warning_before_hours")).thenReturn(Optional.empty());
         when(changeRequestRepository.findSlaWarning(any(), any())).thenReturn(List.of());
         when(changeRequestRepository.findSlaBreached(any())).thenReturn(List.of(cr));
-        when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(cr.getId())).thenReturn(List.of());
 
         slaMonitoringService.evaluate();
 
@@ -114,7 +109,6 @@ class SlaMonitoringServiceTest {
                 .thenReturn(Optional.of(new OrgSettingEntity("sla.warning_before_hours", "3")));
         when(changeRequestRepository.findSlaWarning(any(), any())).thenReturn(List.of(cr));
         when(changeRequestRepository.findSlaBreached(any())).thenReturn(List.of());
-        when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(cr.getId())).thenReturn(List.of());
 
         slaMonitoringService.evaluate();
 

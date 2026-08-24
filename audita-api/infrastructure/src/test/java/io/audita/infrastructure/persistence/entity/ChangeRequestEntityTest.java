@@ -175,6 +175,7 @@ class ChangeRequestEntityTest {
         ChangeRequestEntity changeRequest = baseChangeRequest();
 
         changeRequest.submit();
+        changeRequest.cancel();
 
         assertEquals(ChangeRequestStatus.CANCELLED, changeRequest.getStatus());
         assertEquals(ChangeRequestStatus.CANCELLED, changeRequest.getApprovalStatus());
