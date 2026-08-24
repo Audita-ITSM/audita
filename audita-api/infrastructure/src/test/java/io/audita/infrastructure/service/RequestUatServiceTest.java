@@ -352,7 +352,7 @@ class RequestUatServiceTest {
         return buildApprovedRequest(requestId, RequestWorkflowMode.DELIVERY_PIPELINE);
     }
 
-    private ChangeRequestEntity buildApprovedRequest(UUID requestId, RequestWorkflowMode mode) {
+    private ChangeRequestEntity buildApprovedRequest(UUID requestId) {
         ChangeRequestEntity cr = new ChangeRequestEntity();
         ReflectionTestUtils.setField(cr, "id", requestId);
         cr.setStatus(ChangeRequestStatus.APPROVED);
