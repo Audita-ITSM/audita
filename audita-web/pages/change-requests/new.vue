@@ -13,7 +13,11 @@
           New Request
         </h1>
       </div>
-      <button class="btn-ghost btn-md" @click="navigateTo('/change-requests')">
+      <button
+        type="button"
+        class="btn-ghost btn-md"
+        @click="navigateTo('/change-requests')"
+      >
         Back
       </button>
     </div>
@@ -309,7 +313,7 @@
         >
           Cancel
         </button>
-        <button class="btn-primary btn-md" :disabled="isSaving">
+        <button type="button" class="btn-primary btn-md" :disabled="isSaving">
           {{ isSaving ? "Creating…" : "Create Draft" }}
         </button>
       </div>

@@ -2,6 +2,7 @@
   <div class="flex items-center gap-3">
     <CrCompletionStatusBadge :status="completionStatus || 'IN_PROGRESS'" />
     <button
+      type="button"
       v-if="
         canMarkComplete &&
         auth.hasPermission('cr.manage_participants') &&

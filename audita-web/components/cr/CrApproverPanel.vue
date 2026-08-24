@@ -3,6 +3,7 @@
     <div class="flex items-center justify-between">
       <h2 class="font-semibold">Approvers</h2>
       <button
+        type="button"
         class="btn-ghost btn-md"
         :disabled="!canManageApprovers"
         :title="approverManagementDisabledReason"
@@ -31,6 +32,7 @@
         </div>
         <div class="flex items-center gap-2">
           <button
+            type="button"
             v-if="canManageApprovers && a.status === 'PENDING'"
             class="btn-ghost btn-sm"
             @click="$emit('demote', a.id)"
@@ -38,6 +40,7 @@
             Demote to Watcher
           </button>
           <button
+            type="button"
             class="btn-ghost btn-md"
             :disabled="!canRemove(a)"
             :title="removeReason(a)"
@@ -62,7 +65,11 @@
         class="mt-4 rounded-lg border border-primary/30 bg-primary/5 dark:bg-primary/10 p-3 flex items-center justify-between gap-3"
       >
         <p class="text-sm text-primary font-medium">Approver changes applied</p>
-        <button class="btn-ghost btn-sm" @click="$emit('snapshot')">
+        <button
+          type="button"
+          class="btn-ghost btn-sm"
+          @click="$emit('snapshot')"
+        >
           Done
         </button>
       </div>

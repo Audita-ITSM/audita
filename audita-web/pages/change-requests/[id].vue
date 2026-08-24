@@ -23,6 +23,7 @@
           @completed="onMarkComplete"
         />
         <button
+          type="button"
           v-if="canEditCR && !isEditing"
           class="btn-ghost btn-md"
           @click="enterEditMode"
@@ -30,6 +31,7 @@
           Edit
         </button>
         <button
+          type="button"
           class="btn-ghost btn-md"
           :title="copied ? 'Copied!' : 'Copy link to this request'"
           @click="copyUrl"
@@ -417,6 +419,7 @@
             </button>
           </div>
           <button
+            type="button"
             class="btn-primary btn-md"
             :disabled="!canSubmitDraft"
             :title="submitDisabledReason"
@@ -425,6 +428,7 @@
             Submit
           </button>
           <button
+            type="button"
             class="btn-ghost btn-md"
             :disabled="!canCancel"
             @click="openDecision('cancel')"
@@ -432,6 +436,7 @@
             Cancel
           </button>
           <button
+            type="button"
             v-if="canSeeApprovalActions"
             class="btn-ghost btn-md"
             :disabled="!canCastVote"
@@ -441,6 +446,7 @@
             Approve
           </button>
           <button
+            type="button"
             v-if="canSeeApprovalActions"
             class="btn-ghost btn-md"
             :disabled="!canCastVote"
@@ -476,6 +482,7 @@
               @change="onSelectUpload"
             />
             <button
+              type="button"
               class="btn-ghost btn-md mt-3"
               :disabled="isUploading"
               @click="fileInput?.click()"
@@ -504,6 +511,7 @@
             <div class="flex items-center gap-3">
               <span class="text-xs text-muted">{{ fmt(file.createdAt) }}</span>
               <button
+                type="button"
                 class="btn-ghost btn-sm"
                 :title="`Download ${file.fileName}`"
                 @click="handleDownload(file.id, file.fileName)"
@@ -559,6 +567,7 @@
       <div class="flex items-center justify-between">
         <h2 class="font-semibold">Approvers</h2>
         <button
+          type="button"
           class="btn-ghost btn-md"
           :disabled="!canManageApprovers"
           :title="approverManagementDisabledReason"
@@ -647,6 +656,7 @@
 
         <div class="flex items-center gap-2">
           <button
+            type="button"
             class="btn-primary btn-md"
             :disabled="!selectedCandidateIds.length || isSavingApprovers"
             @click="batchAddApprovers"
@@ -657,7 +667,11 @@
                 : `Add ${selectedCandidateIds.length} Approver${selectedCandidateIds.length === 1 ? "" : "s"}`
             }}
           </button>
-          <button class="btn-ghost btn-md" @click="cancelAddApprover">
+          <button
+            type="button"
+            class="btn-ghost btn-md"
+            @click="cancelAddApprover"
+          >
             Cancel
           </button>
         </div>
@@ -665,34 +679,22 @@
 
       <TransitionGroup name="approver-list" tag="div" class="space-y-2">
         <div
-          v-for="a in sortedApprovers"
+          v-for="a in approvers"
           :key="a.id"
           class="border border-border dark:border-[var(--c-border)] rounded-lg p-3 flex items-center justify-between gap-3 transition-all duration-300 ease-out"
-          :class="draggingApproverId === a.id ? 'opacity-60 scale-[0.98]' : ''"
-          :draggable="canManageApprovers"
-          @dragstart="onApproverDragStart(a.id)"
-          @dragend="onApproverDragEnd"
-          @dragover.prevent
-          @drop.prevent="onApproverDrop(a.id)"
         >
           <div class="flex items-start gap-3">
-            <span
-              v-if="canManageApprovers"
-              class="mt-0.5 text-muted cursor-grab active:cursor-grabbing transition-colors hover:text-on-surface"
-              title="Drag to reorder"
-              aria-hidden="true"
-              >::</span
-            >
             <p class="text-sm font-semibold">
               {{ a.userFullName }}
               <span class="text-xs text-muted">({{ a.userEmail }})</span>
             </p>
             <p class="text-xs text-muted">
-              Position {{ a.position }} • {{ a.status }}
+              {{ a.status }}
             </p>
           </div>
           <div class="flex items-center gap-2">
             <button
+              type="button"
               v-if="canManageApprovers && a.status === 'PENDING'"
               class="btn-ghost btn-sm"
               @click="demoteApproverAction(a.id)"
@@ -700,24 +702,7 @@
               Demote to Watcher
             </button>
             <button
-              class="btn-ghost btn-md"
-              :title="`Move ${a.userFullName} up`"
-              :disabled="!canManageApprovers || a.position === 1"
-              @click="moveUp(a.id)"
-            >
-              ↑
-            </button>
-            <button
-              class="btn-ghost btn-md"
-              :title="`Move ${a.userFullName} down`"
-              :disabled="
-                !canManageApprovers || a.position === sortedApprovers.length
-              "
-              @click="moveDown(a.id)"
-            >
-              ↓
-            </button>
-            <button
+              type="button"
               class="btn-ghost btn-md"
               :disabled="!canRemoveApprover(a)"
               :title="approverRowDisabledReason(a)"
@@ -744,7 +729,11 @@
           <p class="text-sm text-primary font-medium">
             Approver changes applied
           </p>
-          <button class="btn-ghost btn-sm" @click="snapshotApproverState()">
+          <button
+            type="button"
+            class="btn-ghost btn-sm"
+            @click="snapshotApproverState()"
+          >
             Done
           </button>
         </div>
@@ -756,6 +745,7 @@
         <div class="flex items-center justify-between">
           <h3 class="font-semibold">Watchers</h3>
           <button
+            type="button"
             class="btn-ghost btn-md"
             :disabled="!canManageApprovers"
             :title="approverManagementDisabledReason"
@@ -805,6 +795,7 @@
           </div>
           <div class="flex items-center gap-2">
             <button
+              type="button"
               class="btn-primary btn-md"
               :disabled="
                 !selectedWatcherCandidateIds.length || isAddingWatchers
@@ -817,7 +808,11 @@
                   : `Add ${selectedWatcherCandidateIds.length}`
               }}
             </button>
-            <button class="btn-ghost btn-md" @click="cancelAddWatcher">
+            <button
+              type="button"
+              class="btn-ghost btn-md"
+              @click="cancelAddWatcher"
+            >
               Cancel
             </button>
           </div>
@@ -835,12 +830,14 @@
             </div>
             <div v-if="canManageApprovers" class="flex items-center gap-2">
               <button
+                type="button"
                 class="btn-ghost btn-sm"
                 @click="promoteWatcherAction(w.userId)"
               >
                 Promote to Approver
               </button>
               <button
+                type="button"
                 class="btn-ghost btn-sm"
                 @click="removeWatcherAction(w.userId)"
               >
@@ -949,7 +946,11 @@
           />
         </div>
         <div class="flex justify-end">
-          <button class="btn-primary btn-md" @click="postCommentAction">
+          <button
+            type="button"
+            class="btn-primary btn-md"
+            @click="postCommentAction"
+          >
             Post Comment
           </button>
         </div>
@@ -981,8 +982,11 @@
           You have unsaved changes
         </p>
         <div class="flex items-center gap-2">
-          <button class="btn-ghost btn-md" @click="cancelEdit">Discard</button>
+          <button type="button" class="btn-ghost btn-md" @click="cancelEdit">
+            Discard
+          </button>
           <button
+            type="button"
             class="btn-primary btn-md"
             :disabled="isSaving"
             @click="saveEditAction"
@@ -1098,11 +1102,8 @@ const commentEditor = useEditor({
   ],
 });
 
-const sortedApprovers = computed(() =>
-  [...approvers.value].sort((left, right) => left.position - right.position),
-);
 const recordedVotes = computed(() =>
-  sortedApprovers.value.filter((approver) => approver.status !== "PENDING"),
+  approvers.value.filter((approver) => approver.status !== "PENDING"),
 );
 const isCreator = computed(
   () => !!changeRequest.value && changeRequest.value.createdBy === auth.userId,
@@ -1199,7 +1200,7 @@ const canCastVote = computed(() => {
     return true;
   }
 
-  const selfApprover = sortedApprovers.value.find(
+  const selfApprover = sortedApprovers.value.some(
     (approver) =>
       approver.userId === auth.userId && approver.status === "PENDING",
   );
