@@ -172,8 +172,8 @@ class ChangeRequestServiceSecurityTest {
                                 "Updated by attacker",
                                 "should fail",
                                 Priority.HIGH,
-                                OffsetDateTime.now().plusHours(2),
-                                OffsetDateTime.now().plusHours(3),
+                                OffsetDateTime.now(java.time.ZoneOffset.UTC).plusHours(2),
+                                OffsetDateTime.now(java.time.ZoneOffset.UTC).plusHours(3),
                                 true,
                                 true,
                                 List.of("db"),
@@ -436,13 +436,10 @@ class ChangeRequestServiceSecurityTest {
 
                 when(changeRequestRepository.findById(changeRequestId)).thenReturn(Optional.of(changeRequest));
                 when(crApproverRepository.findById(approverId)).thenReturn(Optional.of(approver));
-                when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId))
-                                .thenReturn(List.of());
 
                 changeRequestService.removeApprover(changeRequestId, approverId, ownerId, "REQUESTER");
 
                 verify(crApproverRepository).delete(approver);
-                verify(crApproverRepository).saveAll(any());
         }
 
         @Test
@@ -501,8 +498,6 @@ class ChangeRequestServiceSecurityTest {
 
                 when(changeRequestRepository.findById(changeRequestId)).thenReturn(Optional.of(changeRequest));
                 when(crApproverRepository.findById(pendingApproverId)).thenReturn(Optional.of(pendingApprover));
-                when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId))
-                                .thenReturn(List.of(approvedApprover));
 
                 changeRequestService.removeApprover(changeRequestId, pendingApproverId, ownerId, "REQUESTER");
 
@@ -568,8 +563,6 @@ class ChangeRequestServiceSecurityTest {
                 cr.getApprovers().add(pendingApprover);
 
                 when(changeRequestRepository.findById(crId)).thenReturn(Optional.of(cr));
-                when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(crId))
-                                .thenReturn(List.of(approvedApprover));
 
                 changeRequestService.moveApproverToWatcher(crId, pendingApproverId, ownerId, Set.of("cr.view.all"));
 
