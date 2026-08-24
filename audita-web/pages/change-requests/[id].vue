@@ -1074,7 +1074,6 @@ const {
   getLinkedRequests,
   upsertLinks,
   markComplete,
-  getDeployment,
   listWatchers,
   addWatchers,
   removeWatcher,
@@ -1200,7 +1199,7 @@ const canCastVote = computed(() => {
     return true;
   }
 
-  const selfApprover = sortedApprovers.value.some(
+  const selfApprover = approvers.value.some(
     (approver) =>
       approver.userId === auth.userId && approver.status === "PENDING",
   );
@@ -1294,19 +1293,9 @@ const approverSearchQuery = ref("");
 const approverCandidates = ref<ApproverCandidate[]>([]);
 const isSavingApprovers = ref(false);
 
-interface ApproverSnapshot {
-  [id: string]: { position: number };
-}
-
-const originalApproverState = ref<ApproverSnapshot>({});
 const approverDirty = ref(false);
 
 function snapshotApproverState() {
-  const snap: ApproverSnapshot = {};
-  for (const a of approvers.value) {
-    snap[a.id] = { position: a.position };
-  }
-  originalApproverState.value = snap;
   approverDirty.value = false;
 }
 
@@ -1408,7 +1397,6 @@ const fileInput = ref<HTMLInputElement | null>(null);
 
 const decisionAction = ref<"approve" | "reject" | "cancel" | null>(null);
 const decisionBusy = ref(false);
-const draggingApproverId = ref<string | null>(null);
 
 // ── Edit mode ───────────────────────────────────────────────────────────────
 const isEditing = ref(false);
@@ -1644,7 +1632,6 @@ async function loadAll() {
       valueMap[def.id] = saved?.value ?? "";
     }
     localFieldValues.value = valueMap;
-    await loadDeploymentStatus();
   } catch (error: unknown) {
     toastError(
       extractErrorMessage(error, "Failed to load change request details."),
@@ -2163,8 +2150,6 @@ watch(showAddWatcher, async (isOpen) => {
   }
 });
 
-const deploymentDone = ref(false);
-
 async function onMarkComplete() {
   try {
     changeRequest.value = await markComplete(id.value);
@@ -2174,10 +2159,6 @@ async function onMarkComplete() {
       extractErrorMessage(error, "Unable to mark this request as complete."),
     );
   }
-}
-
-async function onUatUpdated() {
-  activity.value = await listActivity(id.value);
 }
 </script>
 
