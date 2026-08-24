@@ -3,6 +3,7 @@ package io.audita.infrastructure.service;
 import io.audita.domain.exception.DomainNotPermittedException;
 import io.audita.domain.exception.InvalidStateTransitionException;
 import io.audita.domain.exception.NotFoundException;
+import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.CompletionStatus;
 import io.audita.infrastructure.persistence.entity.ActivityStreamEntity;
 import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
