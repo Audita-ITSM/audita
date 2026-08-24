@@ -1,17 +1,11 @@
-@config "../../tailwind.config.js";
 @import "tailwindcss";
+@config "../../tailwind.config.js";
 
 @layer base {
   /* Sidebar width token — toggled by AppSidebar.vue via data attribute */
   :root {
     --sidebar-w: 14rem;
-  }
-  :root[data-sidebar-collapsed] {
-    --sidebar-w: 3.5rem;
-  }
-
-  /* ── Semantic colour tokens ────────────────────────────────────────────── */
-  :root {
+    /* ── Semantic colour tokens ────────────────────────────────────────────── */
     --c-base: #f8fafc;
     --c-chrome: #4f46e5;
     --c-surface: #ffffff;
@@ -27,6 +21,9 @@
     --c-accent-hover: #4338ca;
     --c-accent-text: #4f46e5;
     --c-accent-subtle: rgba(79, 70, 229, 0.1);
+    :root[data-sidebar-collapsed] {
+      --sidebar-w: 3.5rem;
+    }
   }
 
   html.dark {
@@ -45,6 +42,9 @@
     --c-accent-hover: #a5b4fc;
     --c-accent-text: #818cf8;
     --c-accent-subtle: rgba(129, 140, 248, 0.12);
+    @apply antialiased;
+    color: var(--c-text-primary);
+    background-color: var(--c-base);
   }
 
   html {
@@ -64,6 +64,7 @@
 
   /* Custom scrollbar — soft, theme-aware */
   * {
+    @apply box-border;
     scrollbar-width: thin;
     scrollbar-color: var(--c-border) transparent;
   }
@@ -82,16 +83,6 @@
   }
   *::-webkit-scrollbar-thumb:hover {
     background-color: var(--c-text-muted);
-  }
-
-  html.dark {
-    @apply antialiased;
-    color: var(--c-text-primary);
-    background-color: var(--c-base);
-  }
-
-  * {
-    @apply box-border;
   }
 
   button,
@@ -330,7 +321,7 @@
   .rich-content {
     @apply text-sm text-on-surface;
     white-space: normal;
-    word-break: break-word;
+    word-break: auto-phrase;
   }
   html.dark .rich-content {
     color: var(--c-text-primary);
