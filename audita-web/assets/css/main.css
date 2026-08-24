@@ -1,11 +1,17 @@
-@import "tailwindcss";
 @config "../../tailwind.config.js";
+@import "tailwindcss";
 
 @layer base {
   /* Sidebar width token — toggled by AppSidebar.vue via data attribute */
   :root {
     --sidebar-w: 14rem;
-    /* ── Semantic colour tokens ────────────────────────────────────────────── */
+  }
+  :root[data-sidebar-collapsed] {
+    --sidebar-w: 3.5rem;
+  }
+
+  /* ── Semantic colour tokens ────────────────────────────────────────────── */
+  :root {
     --c-base: #f8fafc;
     --c-chrome: #4f46e5;
     --c-surface: #ffffff;
@@ -21,9 +27,6 @@
     --c-accent-hover: #4338ca;
     --c-accent-text: #4f46e5;
     --c-accent-subtle: rgba(79, 70, 229, 0.1);
-    :root[data-sidebar-collapsed] {
-      --sidebar-w: 3.5rem;
-    }
   }
 
   html.dark {
