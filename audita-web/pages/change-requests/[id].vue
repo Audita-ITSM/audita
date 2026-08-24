@@ -2089,6 +2089,7 @@ async function postCommentAction() {
     await postComment(id.value, body);
     commentEditor.value.commands.clearContent();
     comments.value = await listComments(id.value);
+    watchers.value = await listWatchers(id.value);
     activity.value = await listActivity(id.value);
   } catch (error: unknown) {
     toastError(extractErrorMessage(error, "Unable to post your comment."));
