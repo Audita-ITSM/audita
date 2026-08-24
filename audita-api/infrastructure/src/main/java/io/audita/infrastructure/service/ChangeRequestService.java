@@ -6,7 +6,6 @@ import io.audita.domain.exception.InvalidStateTransitionException;
 import io.audita.domain.exception.NotFoundException;
 import io.audita.domain.model.ApproverStatus;
 import io.audita.domain.model.ChangeRequestStatus;
-import io.audita.domain.model.CompletionStatus;
 import io.audita.domain.model.Priority;
 import io.audita.domain.model.UserStatus;
 import io.audita.infrastructure.persistence.entity.ActivityStreamEntity;
@@ -84,7 +83,7 @@ public class ChangeRequestService {
     private static final String PAYLOAD_WATCHER_EMAIL = "watcherEmail";
     private static final String PAYLOAD_GROUP_ID = "groupId";
     private static final String PAYLOAD_GROUP_NAME = "groupName";
-    private static final String PAYLOAD_NEW_POSITION = "newPosition";
+
     private static final String CR_LINK_PREFIX = "/change-requests/";
     private static final String ACTIVITY_CR_CANCELLED = "CR_CANCELLED";
     private static final String ACTIVITY_CR_COMPLETED = "CR_COMPLETED";
@@ -285,7 +284,7 @@ public class ChangeRequestService {
 
     private void notifyApproversOfModification(ChangeRequestEntity current) {
         List<CrApproverEntity> existingApprovers = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(current.getId());
+                .findByChangeRequestIdOrderByCreatedAtAsc(current.getId());
         for (CrApproverEntity approver : existingApprovers) {
             notificationService.createAndPush(approver.getUser().getId(), NOTIFICATION_CR_MODIFIED,
                     "Request modified: " + current.getTitle(),
@@ -313,7 +312,6 @@ public class ChangeRequestService {
         if (changeRequest.getScheduledEnd() == null) {
             changeRequest.setScheduledEnd(changeRequest.getScheduledStart().plusDays(14));
         }
-        changeRequest.setSlaDeadline(changeRequest.getScheduledEnd());
         ChangeRequestEntity submitted = changeRequestRepository.save(changeRequest);
         metrics.increment("cr.submitted");
         logActivity(submitted, submitted.getCreatedBy(), "CR_SUBMITTED",
@@ -322,7 +320,7 @@ public class ChangeRequestService {
                 actorUserId, submitted.getCreatedBy() != null ? submitted.getCreatedBy().getEmail() : null,
                 Map.of(PAYLOAD_STATUS, "PENDING_APPROVAL"), RequestContext.getCurrentIp());
         List<CrApproverEntity> submitApprovers = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(submitted.getId());
+                .findByChangeRequestIdOrderByCreatedAtAsc(submitted.getId());
         for (CrApproverEntity approver : submitApprovers) {
             notificationService.createAndPush(approver.getUser().getId(), NOTIFICATION_APPROVAL_REQUESTED,
                     "Approval needed: " + submitted.getTitle(),
@@ -356,7 +354,7 @@ public class ChangeRequestService {
                 actorUserId, cancelled.getCreatedBy() != null ? cancelled.getCreatedBy().getEmail() : null,
                 Map.of(PAYLOAD_STATUS, "CANCELLED"), RequestContext.getCurrentIp());
         List<CrApproverEntity> cancelApprovers = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(cancelled.getId());
+                .findByChangeRequestIdOrderByCreatedAtAsc(cancelled.getId());
         for (CrApproverEntity approver : cancelApprovers) {
             notificationService.createAndPush(approver.getUser().getId(), NOTIFICATION_CR_CANCELLED,
                     "Request cancelled: " + cancelled.getTitle(),
@@ -380,7 +378,6 @@ public class ChangeRequestService {
         }
 
         cr.setStatus(ChangeRequestStatus.COMPLETED);
-        cr.setCompletionStatus(CompletionStatus.COMPLETED);
         ChangeRequestEntity updated = changeRequestRepository.save(cr);
         metrics.increment("cr.completed");
         logActivity(updated, updated.getCreatedBy(), ACTIVITY_CR_COMPLETED,
@@ -390,7 +387,7 @@ public class ChangeRequestService {
                 Map.of(PAYLOAD_STATUS, "COMPLETED"),
                 RequestContext.getCurrentIp());
         List<CrApproverEntity> completeApprovers = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(updated.getId());
+                .findByChangeRequestIdOrderByCreatedAtAsc(updated.getId());
         for (CrApproverEntity approver : completeApprovers) {
             notificationService.createAndPush(approver.getUser().getId(), NOTIFICATION_CR_COMPLETED,
                     "Request completed: " + updated.getTitle(),
@@ -467,7 +464,7 @@ public class ChangeRequestService {
     @Transactional(readOnly = true)
     public List<CrApproverEntity> listApprovers(UUID changeRequestId) {
         getById(changeRequestId);
-        return crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId);
+        return crApproverRepository.findByChangeRequestIdOrderByCreatedAtAsc(changeRequestId);
     }
 
     @Transactional(readOnly = true)
@@ -592,20 +589,16 @@ public class ChangeRequestService {
         UserEntity promotedUser = watcher.getUser();
         crWatcherRepository.delete(watcher);
 
-        int nextPosition = cr.getApprovers().stream()
-                .mapToInt(CrApproverEntity::getPosition)
-                .max()
-                .orElse(0) + 1;
-        CrApproverEntity approver = new CrApproverEntity(cr, promotedUser, nextPosition);
+        CrApproverEntity approver = new CrApproverEntity(cr, promotedUser);
         approver.setStatus(ApproverStatus.PENDING);
         crApproverRepository.save(approver);
 
         auditLogService.log("CR_WATCHER_PROMOTED", ENTITY_CHANGE_REQUEST, crId, actorUserId,
                 resolveActorEmail(actorUserId),
-                Map.of(PAYLOAD_USER_ID, userId, PAYLOAD_NEW_POSITION, nextPosition),
+                Map.of(PAYLOAD_USER_ID, userId),
                 RequestContext.getCurrentIp());
         logActivity(cr, cr.getCreatedBy(), "CR_WATCHER_PROMOTED",
-                Map.of(PAYLOAD_USER_ID, userId, PAYLOAD_NEW_POSITION, nextPosition));
+                Map.of(PAYLOAD_USER_ID, userId));
         log.info("Moved watcher {} to approver on CR {}", userId, crId);
     }
 
@@ -673,8 +666,7 @@ public class ChangeRequestService {
             crWatcherRepository.delete(existingWatcher);
         }
 
-        int position = crApproverRepository.countByChangeRequestId(changeRequestId) + 1;
-        CrApproverEntity approver = new CrApproverEntity(changeRequest, user, position);
+        CrApproverEntity approver = new CrApproverEntity(changeRequest, user);
         CrApproverEntity created = crApproverRepository.save(approver);
         logActivity(changeRequest, changeRequest.getCreatedBy(), "CR_APPROVER_ADDED",
                 Map.of(PAYLOAD_APPROVER_ID, created.getId().toString(), PAYLOAD_USER_ID, userId.toString()));
@@ -1133,7 +1125,7 @@ public class ChangeRequestService {
         }
 
         List<CrApproverEntity> existingApprovers = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(changeRequestId);
+                .findByChangeRequestIdOrderByCreatedAtAsc(changeRequestId);
         Map<UUID, CrApproverEntity> existingByUserId = existingApprovers.stream()
                 .collect(java.util.stream.Collectors.toMap(
                         approver -> approver.getUser().getId(),
@@ -1156,7 +1148,6 @@ public class ChangeRequestService {
                 .sorted(java.util.Comparator.comparing(UserEntity::getFullName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
 
-        int nextPosition = existingApprovers.size() + 1;
         List<CrApproverEntity> newApprovers = new java.util.ArrayList<>();
         for (UserEntity user : eligibleUsers) {
             if (existingByUserId.containsKey(user.getId())) {
@@ -1165,8 +1156,7 @@ public class ChangeRequestService {
 
             CrApproverEntity approver = new CrApproverEntity(
                     changeRequest,
-                    user,
-                    nextPosition++);
+                    user);
             newApprovers.add(approver);
         }
 
@@ -1193,7 +1183,7 @@ public class ChangeRequestService {
                 .map(watcher -> watcher.getUser().getId())
                 .collect(Collectors.toSet());
         Set<UUID> existingApproverUserIds = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(changeRequestId)
+                .findByChangeRequestIdOrderByCreatedAtAsc(changeRequestId)
                 .stream()
                 .map(approver -> approver.getUser().getId())
                 .collect(Collectors.toSet());
@@ -1336,7 +1326,7 @@ public class ChangeRequestService {
     }
 
     private void assertNotCompleted(ChangeRequestEntity changeRequest) {
-        if (changeRequest.getCompletionStatus() == CompletionStatus.COMPLETED) {
+        if (changeRequest.getStatus() == ChangeRequestStatus.COMPLETED) {
             throw new InvalidStateTransitionException("REQUEST_COMPLETED",
                     "This request is completed and read-only.");
         }

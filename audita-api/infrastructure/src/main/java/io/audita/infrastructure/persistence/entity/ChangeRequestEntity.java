@@ -41,8 +41,6 @@ public class ChangeRequestEntity {
     @Column(columnDefinition = "TEXT[]")
     private String[] affectedSystems = new String[0];
 
-    private OffsetDateTime slaDeadline;
-
     @Column(nullable = false)
     private boolean slaBreached = false;
 
@@ -55,10 +53,6 @@ public class ChangeRequestEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "approval_status", nullable = false)
     private ChangeRequestStatus approvalStatus = ChangeRequestStatus.DRAFT;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "completion_status", nullable = false)
-    private CompletionStatus completionStatus = CompletionStatus.IN_PROGRESS;
 
     @Column(name = "request_department_id")
     private UUID requestDepartmentId;
@@ -221,14 +215,6 @@ public class ChangeRequestEntity {
         this.affectedSystems = affectedSystems;
     }
 
-    public OffsetDateTime getSlaDeadline() {
-        return slaDeadline;
-    }
-
-    public void setSlaDeadline(OffsetDateTime slaDeadline) {
-        this.slaDeadline = slaDeadline;
-    }
-
     public boolean isSlaBreached() {
         return slaBreached;
     }
@@ -279,14 +265,6 @@ public class ChangeRequestEntity {
 
     public void setApprovalStatus(ChangeRequestStatus approvalStatus) {
         this.approvalStatus = approvalStatus;
-    }
-
-    public CompletionStatus getCompletionStatus() {
-        return completionStatus;
-    }
-
-    public void setCompletionStatus(CompletionStatus completionStatus) {
-        this.completionStatus = completionStatus;
     }
 
     public UUID getRequestDepartmentId() {
