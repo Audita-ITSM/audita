@@ -22,9 +22,6 @@ public class CrApproverEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;
 
-    @Column(nullable = false)
-    private int position;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ApproverStatus status = ApproverStatus.PENDING;
@@ -46,10 +43,9 @@ public class CrApproverEntity {
     protected CrApproverEntity() {
     }
 
-    public CrApproverEntity(ChangeRequestEntity changeRequest, UserEntity user, int position) {
+    public CrApproverEntity(ChangeRequestEntity changeRequest, UserEntity user) {
         this.changeRequest = changeRequest;
         this.user = user;
-        this.position = position;
     }
 
     // ── Domain logic ─────────────────────────────────────────────────────────
@@ -96,14 +92,6 @@ public class CrApproverEntity {
 
     public void setUser(UserEntity user) {
         this.user = user;
-    }
-
-    public int getPosition() {
-        return position;
-    }
-
-    public void setPosition(int position) {
-        this.position = position;
     }
 
     public ApproverStatus getStatus() {
