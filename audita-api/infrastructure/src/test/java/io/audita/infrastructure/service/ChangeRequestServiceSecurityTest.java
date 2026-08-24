@@ -21,7 +21,6 @@ import io.audita.infrastructure.persistence.repository.CustomFieldDefinitionRepo
 import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
 import io.audita.infrastructure.persistence.repository.GroupRepository;
 import io.audita.infrastructure.persistence.repository.OrgSettingRepository;
-import io.audita.infrastructure.persistence.repository.RequestUatRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import io.audita.infrastructure.security.HtmlSanitizer;
 import org.junit.jupiter.api.BeforeEach;

@@ -56,7 +56,7 @@ public record ChangeRequestResponse(
                 entity.getScheduledStart(),
                 entity.getScheduledEnd(),
                 systems,
-                entity.getSlaDeadline(),
+                entity.getScheduledEnd(),
                 entity.isSlaBreached(),
                 createdById,
                 createdByEmail,
@@ -65,7 +65,8 @@ public record ChangeRequestResponse(
                 entity.getUpdatedAt(),
                 entity.getDisplayId(),
                 entity.getApprovalStatus(),
-                entity.getCompletionStatus(),
+                entity.getStatus() == ChangeRequestStatus.COMPLETED ? CompletionStatus.COMPLETED
+                        : CompletionStatus.IN_PROGRESS,
                 entity.getRequestDepartmentId(),
                 entity.getDestinationDepartmentId(),
                 entity.getRequestGroupId(),
