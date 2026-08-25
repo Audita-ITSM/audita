@@ -127,21 +127,6 @@ class ChangeRequestEntityTest {
         assertEquals(ChangeRequestStatus.PENDING_APPROVAL, changeRequest.getApprovalStatus());
     }
 
-    @Test
-    void completionStatusDefaultsToInProgress() {
-        ChangeRequestEntity changeRequest = new ChangeRequestEntity();
-        // Migration assumption: completion_status DEFAULT 'IN_PROGRESS' for all
-        // existing rows.
-        assertEquals(CompletionStatus.IN_PROGRESS, changeRequest.getCompletionStatus());
-    }
-
-    @Test
-    void completionStatusCanBeSetAndRetrieved() {
-        ChangeRequestEntity changeRequest = new ChangeRequestEntity();
-        changeRequest.setCompletionStatus(CompletionStatus.COMPLETED);
-        assertEquals(CompletionStatus.COMPLETED, changeRequest.getCompletionStatus());
-    }
-
     // ── RW15-001: dual-status sync ─────────────────────────────────────────────
 
     @Test

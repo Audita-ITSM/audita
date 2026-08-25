@@ -267,7 +267,7 @@ class ChangeRequestServiceSecurityTest {
                 approverUser.setRole(new io.audita.infrastructure.persistence.entity.RoleEntity("Approver", ""));
 
                 when(changeRequestRepository.findById(changeRequestId)).thenReturn(Optional.of(changeRequest));
-                when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId))
+                when(crApproverRepository.findByChangeRequestIdOrderByCreatedAtAsc(changeRequestId))
                                 .thenReturn(List.of());
                 when(userRepository.findByIdInAndStatusOrderByFullNameAsc(List.of(configuredUserId), UserStatus.ACTIVE))
                                 .thenReturn(List.of(approverUser));
@@ -291,8 +291,7 @@ class ChangeRequestServiceSecurityTest {
                                                 return false;
                                         }
                                         CrApproverEntity first = approvers.get(0);
-                                        return first.getUser().getEmail().equals("approver@example.com")
-                                                        && first.getPosition() == 1;
+                                        return first.getUser().getEmail().equals("approver@example.com");
                                 }));
         }
 
@@ -322,7 +321,7 @@ class ChangeRequestServiceSecurityTest {
                 when(orgSettingRepository.findById("request.id_sequence")).thenReturn(Optional.empty());
                 when(orgSettingRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
                 when(changeRequestRepository.save(any(ChangeRequestEntity.class))).thenReturn(created);
-                when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId))
+                when(crApproverRepository.findByChangeRequestIdOrderByCreatedAtAsc(changeRequestId))
                                 .thenReturn(List.of());
                 when(userRepository.findByIdInAndStatusOrderByFullNameAsc(List.of(configuredUserId), UserStatus.ACTIVE))
                                 .thenReturn(List.of(approverUser));
@@ -379,7 +378,7 @@ class ChangeRequestServiceSecurityTest {
                 when(orgSettingRepository.findById("request.id_sequence")).thenReturn(Optional.empty());
                 when(orgSettingRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
                 when(changeRequestRepository.save(any(ChangeRequestEntity.class))).thenReturn(created);
-                when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId))
+                when(crApproverRepository.findByChangeRequestIdOrderByCreatedAtAsc(changeRequestId))
                                 .thenReturn(List.of());
                 when(userRepository.findByIdInAndStatusOrderByFullNameAsc(List.of(configuredUserId), UserStatus.ACTIVE))
                                 .thenReturn(List.of(approverUser));
@@ -412,8 +411,7 @@ class ChangeRequestServiceSecurityTest {
                                                 return false;
                                         }
                                         CrApproverEntity first = approvers.get(0);
-                                        return first.getUser().getId().equals(configuredUserId)
-                                                        && first.getPosition() == 1;
+                                        return first.getUser().getId().equals(configuredUserId);
                                 }));
         }
 
@@ -429,7 +427,7 @@ class ChangeRequestServiceSecurityTest {
 
                 UserEntity pendingUser = new UserEntity("pending@example.com", "Pending User");
                 ReflectionTestUtils.setField(pendingUser, "id", UUID.randomUUID());
-                CrApproverEntity approver = new CrApproverEntity(changeRequest, pendingUser, 1);
+                CrApproverEntity approver = new CrApproverEntity(changeRequest, pendingUser);
                 ReflectionTestUtils.setField(approver, "id", approverId);
                 approver.setStatus(ApproverStatus.PENDING);
 
@@ -453,7 +451,7 @@ class ChangeRequestServiceSecurityTest {
 
                 UserEntity decidedUser = new UserEntity("decided@example.com", "Decided User");
                 ReflectionTestUtils.setField(decidedUser, "id", UUID.randomUUID());
-                CrApproverEntity approver = new CrApproverEntity(changeRequest, decidedUser, 1);
+                CrApproverEntity approver = new CrApproverEntity(changeRequest, decidedUser);
                 ReflectionTestUtils.setField(approver, "id", approverId);
                 approver.setStatus(ApproverStatus.APPROVED);
 
@@ -482,13 +480,13 @@ class ChangeRequestServiceSecurityTest {
 
                 UserEntity approvedUser = new UserEntity("approved@example.com", "Approved User");
                 ReflectionTestUtils.setField(approvedUser, "id", UUID.randomUUID());
-                CrApproverEntity approvedApprover = new CrApproverEntity(changeRequest, approvedUser, 1);
+                CrApproverEntity approvedApprover = new CrApproverEntity(changeRequest, approvedUser);
                 ReflectionTestUtils.setField(approvedApprover, "id", approvedApproverId);
                 approvedApprover.setStatus(ApproverStatus.APPROVED);
 
                 UserEntity pendingUser = new UserEntity("pending@example.com", "Pending User");
                 ReflectionTestUtils.setField(pendingUser, "id", UUID.randomUUID());
-                CrApproverEntity pendingApprover = new CrApproverEntity(changeRequest, pendingUser, 2);
+                CrApproverEntity pendingApprover = new CrApproverEntity(changeRequest, pendingUser);
                 ReflectionTestUtils.setField(pendingApprover, "id", pendingApproverId);
                 pendingApprover.setStatus(ApproverStatus.PENDING);
 
@@ -517,7 +515,7 @@ class ChangeRequestServiceSecurityTest {
 
                 UserEntity pendingUser = new UserEntity("pending@example.com", "Pending User");
                 ReflectionTestUtils.setField(pendingUser, "id", UUID.randomUUID());
-                CrApproverEntity approver = new CrApproverEntity(changeRequest, pendingUser, 1);
+                CrApproverEntity approver = new CrApproverEntity(changeRequest, pendingUser);
                 ReflectionTestUtils.setField(approver, "id", approverId);
                 approver.setStatus(ApproverStatus.PENDING);
 
@@ -548,13 +546,13 @@ class ChangeRequestServiceSecurityTest {
 
                 UserEntity approvedUser = new UserEntity("approved@example.com", "Approved User");
                 ReflectionTestUtils.setField(approvedUser, "id", UUID.randomUUID());
-                CrApproverEntity approvedApprover = new CrApproverEntity(cr, approvedUser, 1);
+                CrApproverEntity approvedApprover = new CrApproverEntity(cr, approvedUser);
                 ReflectionTestUtils.setField(approvedApprover, "id", approvedApproverId);
                 approvedApprover.setStatus(ApproverStatus.APPROVED);
 
                 UserEntity pendingUser = new UserEntity("pending@example.com", "Pending User");
                 ReflectionTestUtils.setField(pendingUser, "id", UUID.randomUUID());
-                CrApproverEntity pendingApprover = new CrApproverEntity(cr, pendingUser, 2);
+                CrApproverEntity pendingApprover = new CrApproverEntity(cr, pendingUser);
                 ReflectionTestUtils.setField(pendingApprover, "id", pendingApproverId);
                 pendingApprover.setStatus(ApproverStatus.PENDING);
 
@@ -582,7 +580,7 @@ class ChangeRequestServiceSecurityTest {
 
                 UserEntity pendingUser = new UserEntity("pending@example.com", "Pending User");
                 ReflectionTestUtils.setField(pendingUser, "id", UUID.randomUUID());
-                CrApproverEntity approver = new CrApproverEntity(cr, pendingUser, 1);
+                CrApproverEntity approver = new CrApproverEntity(cr, pendingUser);
                 ReflectionTestUtils.setField(approver, "id", approverId);
                 approver.setStatus(ApproverStatus.PENDING);
 
