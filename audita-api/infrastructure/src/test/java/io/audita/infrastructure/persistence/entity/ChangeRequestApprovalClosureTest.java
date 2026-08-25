@@ -47,7 +47,7 @@ class ChangeRequestApprovalClosureTest {
         request.setApprovalStatus(ChangeRequestStatus.PENDING_APPROVAL);
         for (int index = 1; index <= count; index++) {
             UserEntity user = new UserEntity("approver" + index + "@example.com", "Approver " + index);
-            request.getApprovers().add(new CrApproverEntity(request, user, index));
+            request.getApprovers().add(new CrApproverEntity(request, user));
         }
         return request;
     }

@@ -128,6 +128,7 @@ class SlaMonitoringServiceTest {
         cr.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
         cr.setSlaDeadline(OffsetDateTime.now().plusMinutes(30));
         cr.setCreatedBy(user("creator@example.com", "Creator One"));
+        cr.setScheduledEnd(OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(30));
         return cr;
     }
 

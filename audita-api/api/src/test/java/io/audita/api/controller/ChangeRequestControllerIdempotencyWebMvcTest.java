@@ -152,7 +152,6 @@ class ChangeRequestControllerIdempotencyWebMvcTest {
                 ChangeRequestEntity created = changeRequest(changeRequestId, userId, "Workflow CR");
                 created.setDisplayId("RQ-000001");
                 created.setApprovalStatus(ChangeRequestStatus.DRAFT);
-                created.setCompletionStatus(CompletionStatus.IN_PROGRESS);
                 created.setRequestDepartmentId(reqDeptId);
                 created.setDestinationDepartmentId(destDeptId);
 
@@ -192,7 +191,7 @@ class ChangeRequestControllerIdempotencyWebMvcTest {
                                 List.of("REQUESTER"), List.of(), "tenant-acme");
 
                 ChangeRequestEntity completed = changeRequest(changeRequestId, userId, "Completed CR");
-                completed.setCompletionStatus(CompletionStatus.COMPLETED);
+                completed.setStatus(ChangeRequestStatus.COMPLETED);
 
                 when(changeRequestService.completeRequest(eq(changeRequestId), eq(userId), eq("REQUESTER")))
                                 .thenReturn(completed);

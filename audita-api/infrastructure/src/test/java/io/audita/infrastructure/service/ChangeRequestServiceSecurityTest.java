@@ -247,8 +247,8 @@ class ChangeRequestServiceSecurityTest {
 
                 assertThat(submitted.getStatus())
                                 .isEqualTo(io.audita.domain.model.ChangeRequestStatus.PENDING_APPROVAL);
-                assertThat(submitted.getSlaDeadline()).isAfterOrEqualTo(before.plusDays(13));
-                assertThat(submitted.getSlaDeadline()).isBeforeOrEqualTo(after.plusDays(15));
+                assertThat(submitted.getScheduledEnd()).isAfterOrEqualTo(before.plusDays(13));
+                assertThat(submitted.getScheduledEnd()).isBeforeOrEqualTo(after.plusDays(15));
                 verify(changeRequestRepository).save(changeRequest);
         }
 
