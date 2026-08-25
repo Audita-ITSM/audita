@@ -25,6 +25,7 @@ import org.springframework.transaction.TransactionStatus;
 
 import java.time.OffsetDateTime;
 import java.time.Duration;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -126,7 +127,6 @@ class SlaMonitoringServiceTest {
         cr.setTitle("Firewall update");
         cr.setPriority(Priority.HIGH);
         cr.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
-        cr.setSlaDeadline(OffsetDateTime.now().plusMinutes(30));
         cr.setCreatedBy(user("creator@example.com", "Creator One"));
         cr.setScheduledEnd(OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(30));
         return cr;
