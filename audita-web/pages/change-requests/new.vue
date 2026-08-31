@@ -313,7 +313,12 @@
         >
           Cancel
         </button>
-        <button type="button" class="btn-primary btn-md" :disabled="isSaving">
+        <button
+          type="button"
+          class="btn-primary btn-md"
+          :disabled="isSaving"
+          @click="createChangeRequest"
+        >
           {{ isSaving ? "Creating…" : "Create Draft" }}
         </button>
       </div>
