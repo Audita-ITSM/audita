@@ -105,6 +105,48 @@ class CommentServiceTest {
     }
 
     @Test
+    void create_resolves_data_id_mentions_and_enrolls_watchers() {
+        UUID crId = UUID.randomUUID();
+        UUID authorId = UUID.randomUUID();
+        UUID mentionedId = UUID.randomUUID();
+
+        ChangeRequestEntity cr = new ChangeRequestEntity();
+        ReflectionTestUtils.setField(cr, "id", crId);
+        cr.setTitle("Redis upgrade");
+
+        UserEntity author = new UserEntity("author@example.com", "Author One");
+        ReflectionTestUtils.setField(author, "id", authorId);
+
+        UserEntity mentioned = new UserEntity("bob@example.com", "Bob Two");
+        ReflectionTestUtils.setField(mentioned, "id", mentionedId);
+
+        String mentionHtml = "<p>Please review <span data-type=\"mention\" class=\"mention\" "
+                + "data-id=\"" + mentionedId + "\" data-label=\"Bob Two\">@Bob Two</span></p>";
+
+        when(changeRequestRepository.findById(crId)).thenReturn(Optional.of(cr));
+        when(userRepository.findById(authorId)).thenReturn(Optional.of(author));
+        when(mentionNotifier.processMentions(
+                eq(mentionHtml),
+                eq(authorId),
+                eq("Redis upgrade"),
+                eq("/change-requests/" + crId)))
+                .thenReturn(Set.of(mentioned));
+        when(commentRepository.save(any(CommentEntity.class))).thenAnswer(inv -> {
+            CommentEntity c = inv.getArgument(0);
+            ReflectionTestUtils.setField(c, "id", UUID.randomUUID());
+            return c;
+        });
+
+        commentService.create(crId, authorId, mentionHtml);
+
+        verify(mentionWatcherEnrollmentService).ensureMentionedUsersCanViewRequest(
+                eq(cr),
+                eq(authorId),
+                eq(Set.of(mentioned)));
+        verify(commentMentionRepository).save(any());
+    }
+
+    @Test
     void list_returns_change_request_comments_ordered() {
         UUID crId = UUID.randomUUID();
         ChangeRequestEntity cr = new ChangeRequestEntity();

@@ -21,6 +21,16 @@ public class MentionNotifier {
     private static final Pattern EMAIL_MENTION_PATTERN = Pattern.compile(
             "@([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})");
 
+    /**
+     * Matches the HTML the TipTap Mention extension serialises, e.g.
+     * {@code <span data-type="mention" data-id="<user-uuid>" data-label=
+     * "Full Name">@Full Name</span>}.
+     * Captures the data-id attribute (the user UUID); the data-type="mention"
+     * check is done in Java to keep the regex linear.
+     */
+    private static final Pattern MENTION_SPAN_ID_PATTERN = Pattern.compile(
+            "<span\\b[^>]*?\\sdata-id=\"([0-9a-fA-F-]{36})\"[^>]*>");
+
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final EmailService emailService;
@@ -56,29 +66,69 @@ public class MentionNotifier {
         String commenterName = commenter != null ? commenter.getFullName() : "Someone";
 
         Set<UserEntity> mentioned = new HashSet<>();
+
+        // Primary: resolve mention spans by their data-id (user UUID) attribute.
+        Matcher spanMatcher = MENTION_SPAN_ID_PATTERN.matcher(body);
+        while (spanMatcher.find()) {
+            UUID mentionedUserId = resolveMentionSpanUserId(spanMatcher.group());
+            if (mentionedUserId != null) {
+                userRepository.findById(mentionedUserId).ifPresent(
+                        user -> notifyMentionedUserIfNew(mentioned, user, commenterName, resourceTitle, resourceLink));
+            }
+        }
+
+        // Fallback: plain-text @email mentions (legacy comments, sample data,
+        // hand-typed emails).
         Matcher matcher = EMAIL_MENTION_PATTERN.matcher(body);
         while (matcher.find()) {
             String email = matcher.group(1).toLowerCase();
-            userRepository.findByEmailIgnoreCase(email).ifPresent(user -> {
-                if (!mentioned.contains(user)) {
-                    mentioned.add(user);
-
-                    notificationService.createAndPush(
-                            user.getId(),
-                            "MENTION",
-                            commenterName + " mentioned you",
-                            "In: " + resourceTitle,
-                            resourceLink);
-
-                    emailService.sendMentionEmail(
-                            user.getEmail(),
-                            user.getFullName(),
-                            resourceTitle,
-                            resourceLink);
-                }
-            });
+            userRepository.findByEmailIgnoreCase(email).ifPresent(
+                    user -> notifyMentionedUserIfNew(mentioned, user, commenterName, resourceTitle, resourceLink));
         }
         return mentioned;
+    }
+
+    private void notifyMentionedUserIfNew(Set<UserEntity> mentioned, UserEntity user,
+            String commenterName, String resourceTitle, String resourceLink) {
+        if (mentioned.contains(user)) {
+            return;
+        }
+        mentioned.add(user);
+
+        notificationService.createAndPush(
+                user.getId(),
+                "MENTION",
+                commenterName + " mentioned you",
+                "In: " + resourceTitle,
+                resourceLink);
+
+        emailService.sendMentionEmail(
+                user.getEmail(),
+                user.getFullName(),
+                resourceTitle,
+                resourceLink);
+    }
+
+    private UUID resolveMentionSpanUserId(String spanTag) {
+        if (spanTag == null || !spanTag.contains("data-type=\"mention\"")) {
+            return null;
+        }
+        Matcher idMatcher = MENTION_SPAN_ID_PATTERN.matcher(spanTag);
+        if (!idMatcher.find()) {
+            return null;
+        }
+        return parseUuid(idMatcher.group(1));
+    }
+
+    private UUID parseUuid(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     public void notifyUnmentionedParticipants(ChangeRequestEntity request, UUID authorId,

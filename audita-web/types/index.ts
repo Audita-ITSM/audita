@@ -33,6 +33,9 @@ export type CRStatus =
   | "REJECTED"
   | "CANCELLED";
 export type Priority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type ApprovalType = "LINEAR" | "NON_LINEAR";
+export type WorkflowMode = "APPROVAL_ONLY" | "DELIVERY_PIPELINE";
 export type ApproverStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type CompletionStatus = "IN_PROGRESS" | "COMPLETED";
 export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | null;
@@ -43,9 +46,14 @@ export interface ChangeRequest {
   title: string;
   description: string | null;
   priority: Priority;
+  /** Optional until the API serialises these workflow fields on all responses. */
+  riskLevel?: RiskLevel | null;
   status: CRStatus;
+  approvalType?: ApprovalType | null;
   approvalStatus: string | null;
   completionStatus: CompletionStatus | null;
+  approvalLocked?: boolean;
+  workflowMode?: WorkflowMode | null;
   requestDepartmentId: string | null;
   destinationDepartmentId: string | null;
   requestGroupId: string | null;

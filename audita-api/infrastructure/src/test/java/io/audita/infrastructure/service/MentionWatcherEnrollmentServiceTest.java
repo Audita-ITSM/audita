@@ -5,6 +5,8 @@ import io.audita.infrastructure.persistence.entity.RoleEntity;
 import io.audita.infrastructure.persistence.entity.UserEntity;
 import io.audita.infrastructure.persistence.repository.CrApproverRepository;
 import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
+import io.audita.infrastructure.persistence.repository.UserRepository;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -18,6 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,6 +36,71 @@ class MentionWatcherEnrollmentServiceTest {
 
     @InjectMocks
     MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
+
+    @Nested
+    class MentionNotifierDataIdResolution {
+
+        @Mock
+        UserRepository userRepository;
+        @Mock
+        NotificationService notificationService;
+        @Mock
+        EmailService emailService;
+
+        @InjectMocks
+        MentionNotifier mentionNotifier;
+
+        @Test
+        void resolvesMentionSpanByDataIdAndSendsNotifications() {
+            UUID commenterId = UUID.randomUUID();
+            UUID mentionedId = UUID.randomUUID();
+
+            UserEntity commenter = new UserEntity("author@example.com", "Author One");
+            ReflectionTestUtils.setField(commenter, "id", commenterId);
+            UserEntity mentioned = new UserEntity("bob@example.com", "Bob Two");
+            ReflectionTestUtils.setField(mentioned, "id", mentionedId);
+
+            when(userRepository.findById(commenterId)).thenReturn(Optional.of(commenter));
+            when(userRepository.findById(mentionedId)).thenReturn(Optional.of(mentioned));
+
+            String body = "<p>Hi <span data-type=\"mention\" class=\"mention\" data-id=\"" + mentionedId
+                    + "\" data-label=\"Bob Two\">@Bob Two</span></p>";
+
+            Set<UserEntity> result = mentionNotifier.processMentions(
+                    body, commenterId, "Redis upgrade", "/change-requests/abc");
+
+            assertThat(result).containsExactly(mentioned);
+            verify(notificationService).createAndPush(
+                    eq(mentionedId), eq("MENTION"), eq("Author One mentioned you"),
+                    eq("In: Redis upgrade"), eq("/change-requests/abc"));
+            verify(emailService).sendMentionEmail(
+                    eq("bob@example.com"), eq("Bob Two"), eq("Redis upgrade"), eq("/change-requests/abc"));
+        }
+
+        @Test
+        void resolvesEmailMentionFallbackAndDeduplicates() {
+            UUID commenterId = UUID.randomUUID();
+
+            UserEntity commenter = new UserEntity("author@example.com", "Author One");
+            ReflectionTestUtils.setField(commenter, "id", commenterId);
+            UserEntity mentioned = new UserEntity("bob@example.com", "Bob Two");
+            ReflectionTestUtils.setField(mentioned, "id", UUID.randomUUID());
+
+            when(userRepository.findById(commenterId)).thenReturn(Optional.of(commenter));
+            when(userRepository.findByEmailIgnoreCase("bob@example.com"))
+                    .thenReturn(Optional.of(mentioned));
+
+            String body = "<p>ping @bob@example.com</p>";
+
+            Set<UserEntity> result = mentionNotifier.processMentions(
+                    body, commenterId, "CR title", "/change-requests/abc");
+
+            assertThat(result).containsExactly(mentioned);
+            verify(notificationService).createAndPush(
+                    eq(mentioned.getId()), eq("MENTION"), eq("Author One mentioned you"),
+                    eq("In: CR title"), eq("/change-requests/abc"));
+        }
+    }
 
     @Test
     void addsMentionedUserAsWatcherWhenNotAlreadyParticipant() {
