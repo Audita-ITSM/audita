@@ -151,9 +151,9 @@ export function useChangeRequests() {
 
   async function addApproverGroup(
     id: string,
-    body: { groupId: string; isRequired: boolean },
-  ): Promise<CrApprover[]> {
-    return api<CrApprover[]>(`/api/v1/change-requests/${id}/approvers/groups`, {
+    body: { groupId: string },
+  ): Promise<void> {
+    await api(`/api/v1/change-requests/${id}/approvers/groups`, {
       method: "POST",
       body,
     });
@@ -170,19 +170,6 @@ export function useChangeRequests() {
           query,
           limit,
         },
-      },
-    );
-  }
-
-  async function reorderApprovers(
-    id: string,
-    approverIds: string[],
-  ): Promise<CrApprover[]> {
-    return api<CrApprover[]>(
-      `/api/v1/change-requests/${id}/approvers/reorder`,
-      {
-        method: "PATCH",
-        body: { approverIds },
       },
     );
   }
@@ -517,7 +504,6 @@ export function useChangeRequests() {
     addApprover,
     addApproverGroup,
     removeApprover,
-    reorderApprovers,
     searchApproverCandidates,
     listCustomFields,
     saveCustomFields,

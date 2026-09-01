@@ -9,8 +9,12 @@ const API_ERROR_MESSAGES: Record<string, string> = {
   INVALID_ORDER: "Approver order is out of date. Refresh and try again.",
   DUPLICATE_APPROVER:
     "That user is already an approver on this change request.",
+  DUPLICATE_APPROVER_GROUP:
+    "That group is already an approver on this change request.",
+  DUPLICATE_PARTICIPANT:
+    "That user is already a participant on this change request.",
+  TITLE_LOCKED: "Title cannot be changed after submission.",
   NOT_APPROVER: "You are not an approver on this change request.",
-  OUT_OF_SEQUENCE: "Only next pending approver can act in linear workflow.",
   REQUESTER_SELF_APPROVAL_FORBIDDEN:
     "Request creators cannot approve or reject their own change request.",
   FILE_MISSING: "Attachment file is no longer available.",

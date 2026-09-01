@@ -34,8 +34,8 @@ export type CRStatus =
 export type Priority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 export type ApprovalType = "LINEAR" | "NON_LINEAR";
-export type ApproverStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type WorkflowMode = "APPROVAL_ONLY" | "DELIVERY_PIPELINE";
+export type ApproverStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type CompletionStatus = "IN_PROGRESS" | "COMPLETED";
 export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | null;
 
@@ -45,13 +45,14 @@ export interface ChangeRequest {
   title: string;
   description: string | null;
   priority: Priority;
-  riskLevel: RiskLevel;
+  /** Optional until the API serialises these workflow fields on all responses. */
+  riskLevel?: RiskLevel | null;
   status: CRStatus;
-  approvalType: ApprovalType;
+  approvalType?: ApprovalType | null;
   approvalStatus: string | null;
   completionStatus: CompletionStatus | null;
-  approvalLocked: boolean;
-  workflowMode: WorkflowMode | null;
+  approvalLocked?: boolean;
+  workflowMode?: WorkflowMode | null;
   requestDepartmentId: string | null;
   destinationDepartmentId: string | null;
   requestGroupId: string | null;
@@ -91,7 +92,6 @@ export interface CrApprover {
   userEmail: string;
   userFullName: string;
   userRole: string | null;
-  position: number;
   status: ApproverStatus;
   rejectionReason: string | null;
   decisionComment?: string | null;
@@ -251,7 +251,6 @@ export interface AuditLogEntry {
 // ── Settings ──────────────────────────────────────────────────────────────────
 
 export interface OrgSettings {
-  approvalType: ApprovalType;
   maxUploadSizeMb: number;
   storageBackend: "LOCAL" | "S3";
   smtpHost: string;
