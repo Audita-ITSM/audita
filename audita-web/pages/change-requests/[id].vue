@@ -19,12 +19,11 @@
           :request-id="id"
           :completion-status="changeRequest.completionStatus"
           :approval-status="changeRequest.approvalStatus"
-          :workflow-mode="changeRequest.workflowMode"
-          :deployment-done="deploymentDone"
           :is-creator="isCreator"
           @completed="onMarkComplete"
         />
         <button
+          type="button"
           v-if="canEditCR && !isEditing"
           class="btn-ghost btn-md"
           @click="enterEditMode"
@@ -32,6 +31,7 @@
           Edit
         </button>
         <button
+          type="button"
           class="btn-ghost btn-md"
           :title="copied ? 'Copied!' : 'Copy link to this request'"
           @click="copyUrl"
@@ -135,7 +135,14 @@
                 v-model="editForm.title"
                 class="input mt-1"
                 maxlength="500"
+                :disabled="changeRequest.status === 'PENDING_APPROVAL'"
               />
+              <p
+                v-if="changeRequest.status === 'PENDING_APPROVAL'"
+                class="text-xs text-muted mt-1"
+              >
+                Title cannot be changed after submission.
+              </p>
             </div>
 
             <!-- Priority -->
@@ -145,59 +152,12 @@
                 id="edit-priority"
                 v-model="editForm.priority"
                 class="input mt-1"
+                :disabled="changeRequest.status === 'PENDING_APPROVAL'"
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
                 <option value="HIGH">High</option>
                 <option value="CRITICAL">Critical</option>
-              </select>
-            </div>
-
-            <!-- Risk -->
-            <div>
-              <label class="field-label" for="edit-risk-level"
-                >Risk Level</label
-              >
-              <select
-                id="edit-risk-level"
-                v-model="editForm.riskLevel"
-                class="input mt-1"
-              >
-                <option value="LOW">Low</option>
-                <option value="MEDIUM">Medium</option>
-                <option value="HIGH">High</option>
-                <option value="CRITICAL">Critical</option>
-              </select>
-            </div>
-
-            <!-- Approval Type -->
-            <div>
-              <label class="field-label" for="edit-approval-type"
-                >Approval Type</label
-              >
-              <select
-                id="edit-approval-type"
-                v-model="editForm.approvalType"
-                class="input mt-1"
-              >
-                <option value="LINEAR">Linear</option>
-                <option value="NON_LINEAR">Freeform</option>
-              </select>
-            </div>
-
-            <!-- Workflow Mode -->
-            <div>
-              <label class="field-label" for="edit-workflow-mode"
-                >Workflow Mode</label
-              >
-              <select
-                id="edit-workflow-mode"
-                v-model="editForm.workflowMode"
-                class="input mt-1"
-              >
-                <option value="">— Default —</option>
-                <option value="APPROVAL_ONLY">Approval Only</option>
-                <option value="DELIVERY_PIPELINE">Delivery Pipeline</option>
               </select>
             </div>
 
@@ -210,6 +170,7 @@
                 id="edit-request-group"
                 v-model="editForm.requestGroupId"
                 class="input mt-1"
+                :disabled="changeRequest.status === 'PENDING_APPROVAL'"
               >
                 <option value="">— None —</option>
                 <option
@@ -231,6 +192,7 @@
                 id="edit-destination-group"
                 v-model="editForm.destinationGroupId"
                 class="input mt-1"
+                :disabled="changeRequest.status === 'PENDING_APPROVAL'"
               >
                 <option value="">— None —</option>
                 <option
@@ -457,6 +419,7 @@
             </button>
           </div>
           <button
+            type="button"
             class="btn-primary btn-md"
             :disabled="!canSubmitDraft"
             :title="submitDisabledReason"
@@ -465,6 +428,7 @@
             Submit
           </button>
           <button
+            type="button"
             class="btn-ghost btn-md"
             :disabled="!canCancel"
             @click="openDecision('cancel')"
@@ -472,6 +436,7 @@
             Cancel
           </button>
           <button
+            type="button"
             v-if="canSeeApprovalActions"
             class="btn-ghost btn-md"
             :disabled="!canCastVote"
@@ -481,6 +446,7 @@
             Approve
           </button>
           <button
+            type="button"
             v-if="canSeeApprovalActions"
             class="btn-ghost btn-md"
             :disabled="!canCastVote"
@@ -516,6 +482,7 @@
               @change="onSelectUpload"
             />
             <button
+              type="button"
               class="btn-ghost btn-md mt-3"
               :disabled="isUploading"
               @click="fileInput?.click()"
@@ -544,6 +511,7 @@
             <div class="flex items-center gap-3">
               <span class="text-xs text-muted">{{ fmt(file.createdAt) }}</span>
               <button
+                type="button"
                 class="btn-ghost btn-sm"
                 :title="`Download ${file.fileName}`"
                 @click="handleDownload(file.id, file.fileName)"
@@ -599,6 +567,7 @@
       <div class="flex items-center justify-between">
         <h2 class="font-semibold">Approvers</h2>
         <button
+          type="button"
           class="btn-ghost btn-md"
           :disabled="!canManageApprovers"
           :title="approverManagementDisabledReason"
@@ -687,6 +656,7 @@
 
         <div class="flex items-center gap-2">
           <button
+            type="button"
             class="btn-primary btn-md"
             :disabled="!selectedCandidateIds.length || isSavingApprovers"
             @click="batchAddApprovers"
@@ -697,7 +667,11 @@
                 : `Add ${selectedCandidateIds.length} Approver${selectedCandidateIds.length === 1 ? "" : "s"}`
             }}
           </button>
-          <button class="btn-ghost btn-md" @click="cancelAddApprover">
+          <button
+            type="button"
+            class="btn-ghost btn-md"
+            @click="cancelAddApprover"
+          >
             Cancel
           </button>
         </div>
@@ -705,34 +679,22 @@
 
       <TransitionGroup name="approver-list" tag="div" class="space-y-2">
         <div
-          v-for="a in sortedApprovers"
+          v-for="a in approvers"
           :key="a.id"
           class="border border-border dark:border-[var(--c-border)] rounded-lg p-3 flex items-center justify-between gap-3 transition-all duration-300 ease-out"
-          :class="draggingApproverId === a.id ? 'opacity-60 scale-[0.98]' : ''"
-          :draggable="canManageApprovers"
-          @dragstart="onApproverDragStart(a.id)"
-          @dragend="onApproverDragEnd"
-          @dragover.prevent
-          @drop.prevent="onApproverDrop(a.id)"
         >
           <div class="flex items-start gap-3">
-            <span
-              v-if="canManageApprovers"
-              class="mt-0.5 text-muted cursor-grab active:cursor-grabbing transition-colors hover:text-on-surface"
-              title="Drag to reorder"
-              aria-hidden="true"
-              >::</span
-            >
             <p class="text-sm font-semibold">
               {{ a.userFullName }}
               <span class="text-xs text-muted">({{ a.userEmail }})</span>
             </p>
             <p class="text-xs text-muted">
-              Position {{ a.position }} • {{ a.status }}
+              {{ a.status }}
             </p>
           </div>
           <div class="flex items-center gap-2">
             <button
+              type="button"
               v-if="canManageApprovers && a.status === 'PENDING'"
               class="btn-ghost btn-sm"
               @click="demoteApproverAction(a.id)"
@@ -740,24 +702,7 @@
               Demote to Watcher
             </button>
             <button
-              class="btn-ghost btn-md"
-              :title="`Move ${a.userFullName} up`"
-              :disabled="!canManageApprovers || a.position === 1"
-              @click="moveUp(a.id)"
-            >
-              ↑
-            </button>
-            <button
-              class="btn-ghost btn-md"
-              :title="`Move ${a.userFullName} down`"
-              :disabled="
-                !canManageApprovers || a.position === sortedApprovers.length
-              "
-              @click="moveDown(a.id)"
-            >
-              ↓
-            </button>
-            <button
+              type="button"
               class="btn-ghost btn-md"
               :disabled="!canRemoveApprover(a)"
               :title="approverRowDisabledReason(a)"
@@ -784,7 +729,11 @@
           <p class="text-sm text-primary font-medium">
             Approver changes applied
           </p>
-          <button class="btn-ghost btn-sm" @click="snapshotApproverState()">
+          <button
+            type="button"
+            class="btn-ghost btn-sm"
+            @click="snapshotApproverState()"
+          >
             Done
           </button>
         </div>
@@ -796,6 +745,7 @@
         <div class="flex items-center justify-between">
           <h3 class="font-semibold">Watchers</h3>
           <button
+            type="button"
             class="btn-ghost btn-md"
             :disabled="!canManageApprovers"
             :title="approverManagementDisabledReason"
@@ -845,6 +795,7 @@
           </div>
           <div class="flex items-center gap-2">
             <button
+              type="button"
               class="btn-primary btn-md"
               :disabled="
                 !selectedWatcherCandidateIds.length || isAddingWatchers
@@ -857,7 +808,11 @@
                   : `Add ${selectedWatcherCandidateIds.length}`
               }}
             </button>
-            <button class="btn-ghost btn-md" @click="cancelAddWatcher">
+            <button
+              type="button"
+              class="btn-ghost btn-md"
+              @click="cancelAddWatcher"
+            >
               Cancel
             </button>
           </div>
@@ -875,12 +830,14 @@
             </div>
             <div v-if="canManageApprovers" class="flex items-center gap-2">
               <button
+                type="button"
                 class="btn-ghost btn-sm"
                 @click="promoteWatcherAction(w.userId)"
               >
                 Promote to Approver
               </button>
               <button
+                type="button"
                 class="btn-ghost btn-sm"
                 @click="removeWatcherAction(w.userId)"
               >
@@ -945,23 +902,6 @@
       </div>
     </section>
 
-    <section v-else-if="tab === 'uat'" class="card p-5">
-      <CrUatPanel
-        :request-id="id"
-        :request-status="changeRequest.status"
-        :approval-status="changeRequest.approvalStatus"
-        :workflow-mode="changeRequest.workflowMode"
-        @updated="onUatUpdated"
-      />
-    </section>
-
-    <section v-else-if="tab === 'deployment'" class="card p-5">
-      <CrDeploymentPanel
-        :request-id="id"
-        :created-by="changeRequest.createdBy ?? null"
-      />
-    </section>
-
     <section v-else class="card p-5 space-y-4">
       <h2 class="font-semibold">Comments</h2>
       <div class="space-y-3">
@@ -1006,7 +946,11 @@
           />
         </div>
         <div class="flex justify-end">
-          <button class="btn-primary btn-md" @click="postCommentAction">
+          <button
+            type="button"
+            class="btn-primary btn-md"
+            @click="postCommentAction"
+          >
             Post Comment
           </button>
         </div>
@@ -1038,8 +982,11 @@
           You have unsaved changes
         </p>
         <div class="flex items-center gap-2">
-          <button class="btn-ghost btn-md" @click="cancelEdit">Discard</button>
+          <button type="button" class="btn-ghost btn-md" @click="cancelEdit">
+            Discard
+          </button>
           <button
+            type="button"
             class="btn-primary btn-md"
             :disabled="isSaving"
             @click="saveEditAction"
@@ -1114,7 +1061,6 @@ const {
   addApprover,
   addApproverGroup,
   removeApprover,
-  reorderApprovers,
   searchApproverCandidates,
   listCustomFields,
   saveCustomFields,
@@ -1128,7 +1074,6 @@ const {
   getLinkedRequests,
   upsertLinks,
   markComplete,
-  getDeployment,
   listWatchers,
   addWatchers,
   removeWatcher,
@@ -1156,18 +1101,21 @@ const commentEditor = useEditor({
   ],
 });
 
-const sortedApprovers = computed(() =>
-  [...approvers.value].sort((left, right) => left.position - right.position),
-);
 const recordedVotes = computed(() =>
-  sortedApprovers.value.filter((approver) => approver.status !== "PENDING"),
+  approvers.value.filter((approver) => approver.status !== "PENDING"),
 );
 const isCreator = computed(
   () => !!changeRequest.value && changeRequest.value.createdBy === auth.userId,
 );
 const canEditCR = computed(() => {
   if (changeRequest.value?.completionStatus === "COMPLETED") return false;
-  if (changeRequest.value?.status !== "DRAFT") return false;
+  if (changeRequest.value?.status === "REJECTED") return false;
+  if (changeRequest.value?.status === "CANCELLED") return false;
+  if (
+    changeRequest.value?.status !== "DRAFT" &&
+    changeRequest.value?.status !== "PENDING_APPROVAL"
+  )
+    return false;
   return isCreator.value || auth.isAdmin || auth.isSuperAdmin;
 });
 const creatorCanSelfApprove = computed(
@@ -1184,6 +1132,8 @@ const canCancel = computed(() => {
 });
 const canManageApprovers = computed(() => {
   if (changeRequest.value?.completionStatus === "COMPLETED") return false;
+  if (changeRequest.value?.status === "REJECTED") return false;
+  if (changeRequest.value?.status === "CANCELLED") return false;
   if (!auth.hasPermission("cr.manage_participants")) return false;
   return isCreator.value || auth.isAdmin || auth.isSuperAdmin;
 });
@@ -1194,8 +1144,12 @@ const approverManagementDisabledReason = computed(() => {
   if (!changeRequest.value) {
     return "Approver management is unavailable while loading this change request.";
   }
-  if (changeRequest.value.completionStatus === "COMPLETED") {
-    return "This request is completed and read-only.";
+  if (
+    changeRequest.value.completionStatus === "COMPLETED" ||
+    changeRequest.value.status === "REJECTED" ||
+    changeRequest.value.status === "CANCELLED"
+  ) {
+    return "This request is closed and read-only.";
   }
   if (!auth.hasPermission("cr.manage_participants")) {
     return "You do not have permission to manage participants.";
@@ -1245,21 +1199,14 @@ const canCastVote = computed(() => {
     return true;
   }
 
-  const selfApprover = sortedApprovers.value.find(
+  const selfApprover = approvers.value.some(
     (approver) =>
       approver.userId === auth.userId && approver.status === "PENDING",
   );
   if (!selfApprover) {
     return false;
   }
-  if (changeRequest.value.approvalType !== "LINEAR") {
-    return true;
-  }
-
-  return (
-    sortedApprovers.value.find((approver) => approver.status === "PENDING")
-      ?.id === selfApprover.id
-  );
+  return true;
 });
 const approvalDisabledReason = computed(() => {
   if (canCastVote.value) {
@@ -1294,21 +1241,12 @@ const submitDisabledReason = computed(() => {
 });
 
 // ── Tab list with counts ────────────────────────────────────────────────────
-const isDeliveryPipeline = computed(
-  () => changeRequest.value?.workflowMode === "DELIVERY_PIPELINE",
-);
 
 const crTabs = computed(() => {
   const tabs = [
     { key: "details", label: "Details" },
     { key: "approvers", label: "Approvers", count: approvers.value.length },
   ];
-  if (isDeliveryPipeline.value) {
-    tabs.push(
-      { key: "uat", label: "UAT" },
-      { key: "deployment", label: "Deployment" },
-    );
-  }
   tabs.push(
     { key: "activity", label: "Activity", count: activity.value.length },
     { key: "comments", label: "Comments", count: comments.value.length },
@@ -1355,19 +1293,9 @@ const approverSearchQuery = ref("");
 const approverCandidates = ref<ApproverCandidate[]>([]);
 const isSavingApprovers = ref(false);
 
-interface ApproverSnapshot {
-  [id: string]: { position: number };
-}
-
-const originalApproverState = ref<ApproverSnapshot>({});
 const approverDirty = ref(false);
 
 function snapshotApproverState() {
-  const snap: ApproverSnapshot = {};
-  for (const a of approvers.value) {
-    snap[a.id] = { position: a.position };
-  }
-  originalApproverState.value = snap;
   approverDirty.value = false;
 }
 
@@ -1469,7 +1397,6 @@ const fileInput = ref<HTMLInputElement | null>(null);
 
 const decisionAction = ref<"approve" | "reject" | "cancel" | null>(null);
 const decisionBusy = ref(false);
-const draggingApproverId = ref<string | null>(null);
 
 // ── Edit mode ───────────────────────────────────────────────────────────────
 const isEditing = ref(false);
@@ -1478,9 +1405,6 @@ const isSaving = ref(false);
 const editForm = reactive({
   title: "",
   priority: "",
-  riskLevel: "",
-  approvalType: "",
-  workflowMode: "",
   requestGroupId: "",
   destinationGroupId: "",
   scheduledStartDate: "",
@@ -1597,9 +1521,6 @@ function enterEditMode() {
   const cr = changeRequest.value;
   editForm.title = cr.title;
   editForm.priority = cr.priority;
-  editForm.riskLevel = cr.riskLevel;
-  editForm.approvalType = cr.approvalType;
-  editForm.workflowMode = cr.workflowMode ?? "";
   editForm.requestGroupId = cr.requestGroupId ?? "";
   editForm.destinationGroupId = cr.destinationGroupId ?? "";
   if (cr.scheduledStart) {
@@ -1639,9 +1560,6 @@ async function saveEditAction() {
       title: editForm.title.trim(),
       description: editEditor.value?.getHTML() ?? null,
       priority: editForm.priority,
-      riskLevel: editForm.riskLevel,
-      approvalType: editForm.approvalType,
-      workflowMode: editForm.workflowMode || null,
       requestGroupId: editForm.requestGroupId || null,
       destinationGroupId: editForm.destinationGroupId || null,
       scheduledStart:
@@ -1714,7 +1632,6 @@ async function loadAll() {
       valueMap[def.id] = saved?.value ?? "";
     }
     localFieldValues.value = valueMap;
-    await loadDeploymentStatus();
   } catch (error: unknown) {
     toastError(
       extractErrorMessage(error, "Failed to load change request details."),
@@ -1995,7 +1912,6 @@ async function batchAddApprovers() {
       } else {
         await addApproverGroup(id.value, {
           groupId: sel.id,
-          isRequired: false,
         });
       }
     }
@@ -2162,99 +2078,6 @@ async function promoteWatcherAction(userId: string) {
   }
 }
 
-async function moveUp(approverId: string) {
-  if (!canManageApprovers.value) {
-    toastError(
-      approverManagementDisabledReason.value ??
-        "Approvers cannot be changed right now.",
-    );
-    return;
-  }
-  const order = [...approvers.value]
-    .sort((a, b) => a.position - b.position)
-    .map((a) => a.id);
-  const index = order.indexOf(approverId);
-  if (index <= 0) {
-    return;
-  }
-  const previous = order[index - 1];
-  if (!previous) {
-    return;
-  }
-  order[index - 1] = approverId;
-  order[index] = previous;
-  await applyApproverOrder(order);
-}
-
-async function moveDown(approverId: string) {
-  if (!canManageApprovers.value) {
-    toastError(
-      approverManagementDisabledReason.value ??
-        "Approvers cannot be changed right now.",
-    );
-    return;
-  }
-  const order = [...approvers.value]
-    .sort((a, b) => a.position - b.position)
-    .map((a) => a.id);
-  const index = order.indexOf(approverId);
-  if (index < 0 || index >= order.length - 1) {
-    return;
-  }
-  const next = order[index + 1];
-  if (!next) {
-    return;
-  }
-  order[index + 1] = approverId;
-  order[index] = next;
-  await applyApproverOrder(order);
-}
-
-function onApproverDragStart(approverId: string) {
-  if (!canManageApprovers.value) {
-    return;
-  }
-  draggingApproverId.value = approverId;
-}
-
-function onApproverDragEnd() {
-  draggingApproverId.value = null;
-}
-
-async function onApproverDrop(targetApproverId: string) {
-  if (!canManageApprovers.value || !draggingApproverId.value) {
-    return;
-  }
-
-  const sourceApproverId = draggingApproverId.value;
-  draggingApproverId.value = null;
-  if (sourceApproverId === targetApproverId) {
-    return;
-  }
-
-  const order = sortedApprovers.value.map((approver) => approver.id);
-  const sourceIndex = order.indexOf(sourceApproverId);
-  const targetIndex = order.indexOf(targetApproverId);
-  if (sourceIndex < 0 || targetIndex < 0) {
-    return;
-  }
-
-  order.splice(sourceIndex, 1);
-  order.splice(targetIndex, 0, sourceApproverId);
-  await applyApproverOrder(order);
-}
-
-async function applyApproverOrder(order: string[]) {
-  try {
-    approvers.value = await reorderApprovers(id.value, order);
-    snapshotApproverState();
-    activity.value = await listActivity(id.value);
-  } catch (error: unknown) {
-    toastError(extractErrorMessage(error, "Unable to reorder approvers."));
-    approvers.value = await listApprovers(id.value);
-  }
-}
-
 async function postCommentAction() {
   if (!commentEditor.value) return;
   const body = commentEditor.value.getHTML().trim();
@@ -2266,6 +2089,7 @@ async function postCommentAction() {
     await postComment(id.value, body);
     commentEditor.value.commands.clearContent();
     comments.value = await listComments(id.value);
+    watchers.value = await listWatchers(id.value);
     activity.value = await listActivity(id.value);
   } catch (error: unknown) {
     toastError(extractErrorMessage(error, "Unable to post your comment."));
@@ -2327,18 +2151,6 @@ watch(showAddWatcher, async (isOpen) => {
   }
 });
 
-const deploymentDone = ref(false);
-
-async function loadDeploymentStatus() {
-  if (changeRequest.value?.workflowMode !== "DELIVERY_PIPELINE") return;
-  try {
-    const deployment = await getDeployment(id.value);
-    deploymentDone.value = deployment.status === "COMPLETED";
-  } catch {
-    deploymentDone.value = false;
-  }
-}
-
 async function onMarkComplete() {
   try {
     changeRequest.value = await markComplete(id.value);
@@ -2348,10 +2160,6 @@ async function onMarkComplete() {
       extractErrorMessage(error, "Unable to mark this request as complete."),
     );
   }
-}
-
-async function onUatUpdated() {
-  activity.value = await listActivity(id.value);
 }
 </script>
 

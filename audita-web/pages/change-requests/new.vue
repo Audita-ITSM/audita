@@ -13,7 +13,11 @@
           New Request
         </h1>
       </div>
-      <button class="btn-ghost btn-md" @click="navigateTo('/change-requests')">
+      <button
+        type="button"
+        class="btn-ghost btn-md"
+        @click="navigateTo('/change-requests')"
+      >
         Back
       </button>
     </div>
@@ -71,69 +75,6 @@
           <p v-if="errors.priority" class="field-error">
             {{ errors.priority }}
           </p>
-        </div>
-
-        <!-- Risk -->
-        <div>
-          <label class="field-label" for="cr-risk-level">
-            Risk Assessment
-            <span class="font-normal normal-case tracking-normal"
-              >(optional)</span
-            >
-          </label>
-          <select
-            id="cr-risk-level"
-            v-model="form.riskLevel"
-            class="input mt-1"
-            :class="{ 'input-error': errors.riskLevel }"
-            @change="touch('riskLevel')"
-          >
-            <option value="LOW">Low</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="HIGH">High</option>
-            <option value="CRITICAL">Critical</option>
-          </select>
-          <p v-if="errors.riskLevel" class="field-error">
-            {{ errors.riskLevel }}
-          </p>
-        </div>
-
-        <!-- Approval Type -->
-        <div>
-          <label class="field-label" for="cr-approval-type">
-            Approval Type
-            <span class="font-normal normal-case tracking-normal"
-              >(optional)</span
-            >
-          </label>
-          <select
-            id="cr-approval-type"
-            v-model="form.approvalType"
-            class="input mt-1"
-            :class="{ 'input-error': errors.approvalType }"
-            @change="touch('approvalType')"
-          >
-            <option value="LINEAR">Linear</option>
-            <option value="NON_LINEAR">Freeform</option>
-          </select>
-          <p v-if="errors.approvalType" class="field-error">
-            {{ errors.approvalType }}
-          </p>
-        </div>
-
-        <!-- Workflow Mode -->
-        <div>
-          <label class="field-label" for="cr-workflow-mode"
-            >Workflow Mode</label
-          >
-          <select
-            id="cr-workflow-mode"
-            v-model="form.workflowMode"
-            class="input mt-1"
-          >
-            <option value="APPROVAL_ONLY">Approval Only</option>
-            <option value="DELIVERY_PIPELINE">Delivery Pipeline</option>
-          </select>
         </div>
 
         <!-- Request Group -->
@@ -372,7 +313,12 @@
         >
           Cancel
         </button>
-        <button class="btn-primary btn-md" :disabled="isSaving">
+        <button
+          type="button"
+          class="btn-primary btn-md"
+          :disabled="isSaving"
+          @click="createChangeRequest"
+        >
           {{ isSaving ? "Creating…" : "Create Draft" }}
         </button>
       </div>
@@ -428,9 +374,6 @@ const editor = useEditor({
 const form = reactive({
   title: "",
   priority: "LOW" as string,
-  riskLevel: "LOW" as string,
-  approvalType: "NON_LINEAR" as string,
-  workflowMode: "APPROVAL_ONLY" as string,
   requestGroupId: "" as string,
   destinationGroupId: "" as string,
   scheduledStartDate: "",
@@ -612,12 +555,6 @@ function validateField(field: string) {
     case "priority":
       errors.priority = "";
       break;
-    case "riskLevel":
-      errors.riskLevel = "";
-      break;
-    case "approvalType":
-      errors.approvalType = "";
-      break;
     case "scheduledStart":
     case "scheduledEnd": {
       const s = combineParts(form.scheduledStartDate, form.scheduledStartTime);
@@ -698,9 +635,6 @@ async function createChangeRequest() {
       title: form.title.trim(),
       description: editor.value?.getHTML() || null,
       priority: form.priority,
-      riskLevel: form.riskLevel,
-      approvalType: form.approvalType,
-      workflowMode: form.workflowMode || "APPROVAL_ONLY",
       requestGroupId: form.requestGroupId || null,
       destinationGroupId: form.destinationGroupId || null,
       scheduledStart:

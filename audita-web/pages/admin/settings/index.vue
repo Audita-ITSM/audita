@@ -187,14 +187,7 @@
       </div>
     </section>
 
-    <AdminSettingsWorkflow
-      :model-value="settings.workflowDefaults"
-      @update:approval-type-default="
-        settings.workflowDefaults.approvalTypeDefault = $event as
-          | 'LINEAR'
-          | 'NON_LINEAR'
-      "
-    />
+    <AdminSettingsWorkflow :model-value="settings.workflowDefaults" />
 
     <AdminSettingsSourcePicker
       title="Default UAT Sources"
@@ -915,7 +908,6 @@ interface TenantAdminSettingsResponse {
     passwordPolicy: string;
   };
   workflowDefaults: {
-    approvalTypeDefault: "LINEAR" | "NON_LINEAR";
     requireDefaultApprovers: boolean;
   };
   slaDefaults: {
@@ -981,7 +973,6 @@ const settings = reactive({
     passwordPolicy: "Not configured",
   },
   workflowDefaults: {
-    approvalTypeDefault: "LINEAR" as "LINEAR" | "NON_LINEAR",
     requireDefaultApprovers: true,
   },
   slaDefaults: {
@@ -1135,8 +1126,6 @@ async function loadSettings() {
     settings.securityDefaults.mfaPolicy = response.securityDefaults.mfaPolicy;
     settings.securityDefaults.passwordPolicy =
       response.securityDefaults.passwordPolicy;
-    settings.workflowDefaults.approvalTypeDefault =
-      response.workflowDefaults.approvalTypeDefault;
     settings.workflowDefaults.requireDefaultApprovers = true;
     settings.slaDefaults.lowHours = response.slaDefaults.lowHours;
     settings.slaDefaults.mediumHours = response.slaDefaults.mediumHours;

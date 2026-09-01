@@ -6,7 +6,12 @@
       <SharedFieldSkeleton height-class="h-4" class="w-72" />
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <SharedFieldSkeleton v-for="n in 4" :key="n" height-class="h-24" rounded />
+      <SharedFieldSkeleton
+        v-for="n in 4"
+        :key="n"
+        height-class="h-24"
+        rounded
+      />
     </div>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <SharedFieldSkeleton height-class="h-48" rounded class="lg:col-span-2" />
@@ -209,12 +214,7 @@
             <div class="flex-1 min-w-0">
               <p class="font-semibold text-sm truncate">{{ cr.title }}</p>
               <p class="text-xs text-muted mt-0.5">
-                {{ cr.id.slice(0, 12) }} &bull; Risk:
-                <span
-                  :class="riskClass(cr.riskLevel)"
-                  class="font-medium uppercase"
-                  >{{ cr.riskLevel }}</span
-                >
+                {{ cr.id.slice(0, 12) }}
               </p>
             </div>
           </NuxtLink>
@@ -311,16 +311,6 @@ async function load() {
   } finally {
     loading.value = false;
   }
-}
-
-function riskClass(level: string) {
-  const map: Record<string, string> = {
-    LOW: "text-muted",
-    MEDIUM: "text-info",
-    HIGH: "text-warning",
-    CRITICAL: "text-danger",
-  };
-  return map[level] ?? "text-muted";
 }
 
 function formatActivity(entry: Notification) {

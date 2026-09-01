@@ -106,7 +106,7 @@ onMounted(() => {
       <dialog
         v-if="open"
         open
-        class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 border-none max-w-none w-full h-full"
         aria-modal="true"
         :aria-labelledby="titleId"
       >

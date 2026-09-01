@@ -19,22 +19,6 @@
           <dt class="text-muted w-32 shrink-0">Priority</dt>
           <dd class="font-medium">{{ enumLabel(changeRequest.priority) }}</dd>
         </div>
-        <div class="flex gap-2">
-          <dt class="text-muted w-32 shrink-0">Risk Level</dt>
-          <dd class="font-medium">{{ enumLabel(changeRequest.riskLevel) }}</dd>
-        </div>
-        <div class="flex gap-2">
-          <dt class="text-muted w-32 shrink-0">Approval Type</dt>
-          <dd class="font-medium">
-            {{ approvalTypeLabel(changeRequest.approvalType) }}
-          </dd>
-        </div>
-        <div class="flex gap-2">
-          <dt class="text-muted w-32 shrink-0">Workflow Mode</dt>
-          <dd class="font-medium">
-            {{ workflowModeLabel(changeRequest.workflowMode) }}
-          </dd>
-        </div>
       </dl>
     </div>
 
@@ -113,11 +97,7 @@ import type {
 } from "~/types";
 import { normalizeRichTextHtml } from "~/composables/richText";
 import { formatDateTimeInTenantTimezone } from "~/composables/timezone";
-import {
-  approvalTypeLabel,
-  enumLabel,
-  workflowModeLabel,
-} from "~/composables/workflowLabels";
+import { enumLabel } from "~/composables/workflowLabels";
 
 const props = defineProps<{
   changeRequest: ChangeRequest;
