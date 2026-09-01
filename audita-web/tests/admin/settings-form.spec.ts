@@ -14,7 +14,6 @@ import { describe, expect, it } from "vitest";
 
 describe("admin settings form interaction logic", () => {
   const workflowDefaults: WorkflowDefaults = {
-    approvalTypeDefault: "LINEAR",
     requireDefaultApprovers: true,
   };
 
@@ -97,7 +96,7 @@ describe("admin settings form interaction logic", () => {
       isSettingsDirty(
         snapshot,
         profile,
-        { ...workflowDefaults, approvalTypeDefault: "NON_LINEAR" },
+        { ...workflowDefaults, requireDefaultApprovers: false },
         slaDefaults,
         autoApproverDefaults,
         autoWatcherDefaults,

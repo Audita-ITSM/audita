@@ -36,13 +36,9 @@ function buildCr(overrides: Partial<ChangeRequest> = {}): ChangeRequest {
     title: "Test",
     description: "<p>Hello</p>",
     priority: "MEDIUM",
-    riskLevel: "HIGH",
     status: "APPROVED",
-    approvalType: "LINEAR",
     approvalStatus: "APPROVED",
     completionStatus: "IN_PROGRESS",
-    approvalLocked: false,
-    workflowMode: "DELIVERY_PIPELINE",
     requestDepartmentId: null,
     destinationDepartmentId: null,
     requestGroupId: null,
@@ -87,9 +83,6 @@ describe("CrRequestOverviewPanel", () => {
       },
     });
     expect(wrapper.text()).toContain("Medium");
-    expect(wrapper.text()).toContain("High");
-    expect(wrapper.text()).toContain("Linear");
-    expect(wrapper.text()).toContain("Delivery Pipeline");
     expect(wrapper.text()).not.toContain("Category");
     expect(wrapper.text()).not.toContain("Infrastructure");
   });
@@ -186,8 +179,6 @@ describe("CrCompletionStatusControl", () => {
         requestId: "cr-1",
         completionStatus: "IN_PROGRESS",
         approvalStatus: "APPROVED",
-        workflowMode: "DELIVERY_PIPELINE",
-        deploymentDone: false,
         isCreator: true,
       },
       global: completionControlGlobal,
@@ -201,8 +192,6 @@ describe("CrCompletionStatusControl", () => {
         requestId: "cr-1",
         completionStatus: "IN_PROGRESS",
         approvalStatus: "APPROVED",
-        workflowMode: "DELIVERY_PIPELINE",
-        deploymentDone: true,
         isCreator: true,
       },
       global: completionControlGlobal,
@@ -217,8 +206,6 @@ describe("CrCompletionStatusControl", () => {
         requestId: "cr-1",
         completionStatus: "COMPLETED",
         approvalStatus: "APPROVED",
-        workflowMode: "DELIVERY_PIPELINE",
-        deploymentDone: true,
         isCreator: true,
       },
       global: completionControlGlobal,
@@ -227,14 +214,12 @@ describe("CrCompletionStatusControl", () => {
     expect(wrapper.find("button").exists()).toBe(false);
   });
 
-  it("hides 'Mark Complete' when deployment not done", () => {
+  it("hides 'Mark Complete' when not approved", () => {
     const wrapper = mount(CrCompletionStatusControl, {
       props: {
         requestId: "cr-1",
         completionStatus: "IN_PROGRESS",
-        approvalStatus: "APPROVED",
-        workflowMode: "DELIVERY_PIPELINE",
-        deploymentDone: false,
+        approvalStatus: "PENDING",
         isCreator: true,
       },
       global: completionControlGlobal,
@@ -242,14 +227,12 @@ describe("CrCompletionStatusControl", () => {
     expect(wrapper.find("button").exists()).toBe(false);
   });
 
-  it("shows 'Mark Complete' when approval-only and approved", () => {
+  it("shows 'Mark Complete' when approved", () => {
     const wrapper = mount(CrCompletionStatusControl, {
       props: {
         requestId: "cr-1",
         completionStatus: "IN_PROGRESS",
         approvalStatus: "APPROVED",
-        workflowMode: "APPROVAL_ONLY",
-        deploymentDone: false,
         isCreator: true,
       },
       global: completionControlGlobal,
@@ -263,8 +246,6 @@ describe("CrCompletionStatusControl", () => {
         requestId: "cr-1",
         completionStatus: "IN_PROGRESS",
         approvalStatus: "APPROVED",
-        workflowMode: "DELIVERY_PIPELINE",
-        deploymentDone: true,
         isCreator: true,
       },
       global: completionControlGlobal,
