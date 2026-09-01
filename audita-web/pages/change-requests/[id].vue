@@ -42,7 +42,7 @@
     </div>
 
     <div
-      v-if="changeRequest.status === 'COMPLETED'"
+      v-if="changeRequest.completionStatus === 'COMPLETED'"
       class="rounded-lg bg-info-light border border-info/30 px-4 py-3 text-sm text-info mb-4"
     >
       This request is completed and read-only.
@@ -1108,7 +1108,7 @@ const isCreator = computed(
   () => !!changeRequest.value && changeRequest.value.createdBy === auth.userId,
 );
 const canEditCR = computed(() => {
-  if (changeRequest.value?.status === "COMPLETED") return false;
+  if (changeRequest.value?.completionStatus === "COMPLETED") return false;
   if (changeRequest.value?.status === "REJECTED") return false;
   if (changeRequest.value?.status === "CANCELLED") return false;
   if (
@@ -1131,7 +1131,7 @@ const canCancel = computed(() => {
   );
 });
 const canManageApprovers = computed(() => {
-  if (changeRequest.value?.status === "COMPLETED") return false;
+  if (changeRequest.value?.completionStatus === "COMPLETED") return false;
   if (changeRequest.value?.status === "REJECTED") return false;
   if (changeRequest.value?.status === "CANCELLED") return false;
   if (!auth.hasPermission("cr.manage_participants")) return false;
@@ -1145,7 +1145,7 @@ const approverManagementDisabledReason = computed(() => {
     return "Approver management is unavailable while loading this change request.";
   }
   if (
-    changeRequest.value.status === "COMPLETED" ||
+    changeRequest.value.completionStatus === "COMPLETED" ||
     changeRequest.value.status === "REJECTED" ||
     changeRequest.value.status === "CANCELLED"
   ) {

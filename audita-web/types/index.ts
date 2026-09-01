@@ -29,7 +29,6 @@ export type CRStatus =
   | "DRAFT"
   | "PENDING_APPROVAL"
   | "APPROVED"
-  | "COMPLETED"
   | "REJECTED"
   | "CANCELLED";
 export type Priority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
