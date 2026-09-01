@@ -191,7 +191,9 @@ class ChangeRequestControllerIdempotencyWebMvcTest {
                                 List.of("REQUESTER"), List.of(), "tenant-acme");
 
                 ChangeRequestEntity completed = changeRequest(changeRequestId, userId, "Completed CR");
-                completed.setStatus(ChangeRequestStatus.COMPLETED);
+                completed.setStatus(ChangeRequestStatus.APPROVED);
+                completed.setApprovalStatus(ChangeRequestStatus.APPROVED);
+                completed.setCompletionStatus(CompletionStatus.COMPLETED);
 
                 when(changeRequestService.completeRequest(eq(changeRequestId), eq(userId), eq("REQUESTER")))
                                 .thenReturn(completed);

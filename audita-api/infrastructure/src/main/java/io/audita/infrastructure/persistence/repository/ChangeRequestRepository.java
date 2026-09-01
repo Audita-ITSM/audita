@@ -1,6 +1,7 @@
 package io.audita.infrastructure.persistence.repository;
 
 import io.audita.domain.model.ChangeRequestStatus;
+import io.audita.domain.model.CompletionStatus;
 import io.audita.domain.model.Priority;
 import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
 import org.springframework.data.domain.Page;
@@ -54,7 +55,11 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequestEnti
 
        Page<ChangeRequestEntity> findByStatus(ChangeRequestStatus status, Pageable pageable);
 
+       Page<ChangeRequestEntity> findByCompletionStatus(CompletionStatus completionStatus, Pageable pageable);
+
        long countByStatus(ChangeRequestStatus status);
+
+       long countByCompletionStatus(CompletionStatus completionStatus);
 
        long countByStatusInAndSlaBreachedTrue(List<ChangeRequestStatus> statuses);
 
