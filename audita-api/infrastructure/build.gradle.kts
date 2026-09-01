@@ -43,6 +43,9 @@ dependencies {
     // Spring Security crypto (BCrypt password hashing)
     implementation("org.springframework.security:spring-security-crypto")
 
+    // Micrometer — application metrics (counters/timers for CR lifecycle)
+    implementation("io.micrometer:micrometer-core")
+
     testImplementation("org.springframework.boot:spring-boot-starter-test")
 }
 
