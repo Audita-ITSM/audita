@@ -3,6 +3,7 @@ package io.audita.infrastructure.persistence.entity;
 import io.audita.domain.model.ApproverStatus;
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -21,9 +22,6 @@ public class CrApproverEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;
 
-    @Column(nullable = false)
-    private int position;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ApproverStatus status = ApproverStatus.PENDING;
@@ -37,7 +35,7 @@ public class CrApproverEntity {
     private OffsetDateTime decidedAt;
 
     @Column(nullable = false, updatable = false)
-    private OffsetDateTime createdAt = OffsetDateTime.now();
+    private OffsetDateTime createdAt = OffsetDateTime.now(ZoneOffset.UTC);
 
     @Column(name = "is_sample", nullable = false)
     private boolean isSample = false;
@@ -45,10 +43,9 @@ public class CrApproverEntity {
     protected CrApproverEntity() {
     }
 
-    public CrApproverEntity(ChangeRequestEntity changeRequest, UserEntity user, int position) {
+    public CrApproverEntity(ChangeRequestEntity changeRequest, UserEntity user) {
         this.changeRequest = changeRequest;
         this.user = user;
-        this.position = position;
     }
 
     // ── Domain logic ─────────────────────────────────────────────────────────
@@ -57,14 +54,14 @@ public class CrApproverEntity {
         this.status = ApproverStatus.APPROVED;
         this.rejectionReason = null;
         this.decisionComment = normalizeComment(comment);
-        this.decidedAt = OffsetDateTime.now();
+        this.decidedAt = OffsetDateTime.now(ZoneOffset.UTC);
     }
 
     public void reject(String reason) {
         this.status = ApproverStatus.REJECTED;
         this.rejectionReason = normalizeComment(reason);
         this.decisionComment = normalizeComment(reason);
-        this.decidedAt = OffsetDateTime.now();
+        this.decidedAt = OffsetDateTime.now(ZoneOffset.UTC);
     }
 
     public void approve() {
@@ -95,14 +92,6 @@ public class CrApproverEntity {
 
     public void setUser(UserEntity user) {
         this.user = user;
-    }
-
-    public int getPosition() {
-        return position;
-    }
-
-    public void setPosition(int position) {
-        this.position = position;
     }
 
     public ApproverStatus getStatus() {

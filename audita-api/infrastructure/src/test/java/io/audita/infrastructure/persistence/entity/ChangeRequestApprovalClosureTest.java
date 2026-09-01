@@ -13,7 +13,7 @@ class ChangeRequestApprovalClosureTest {
         request.getApprovers().get(0).approve();
         request.getApprovers().get(1).reject("Needs more detail");
 
-        request.evaluateApprovalClosure();
+        request.evaluateApprovalClosure(true, false);
 
         assertThat(request.getStatus()).isEqualTo(ChangeRequestStatus.PENDING_APPROVAL);
         assertThat(request.getApprovalStatus()).isEqualTo(ChangeRequestStatus.PENDING_APPROVAL);
@@ -24,7 +24,7 @@ class ChangeRequestApprovalClosureTest {
         ChangeRequestEntity request = requestWithApprovers(2);
         request.getApprovers().forEach(approver -> approver.reject("Rejected"));
 
-        request.evaluateApprovalClosure();
+        request.evaluateApprovalClosure(true, false);
 
         assertThat(request.getStatus()).isEqualTo(ChangeRequestStatus.REJECTED);
         assertThat(request.getApprovalStatus()).isEqualTo(ChangeRequestStatus.REJECTED);
@@ -35,7 +35,7 @@ class ChangeRequestApprovalClosureTest {
         ChangeRequestEntity request = requestWithApprovers(2);
         request.getApprovers().forEach(CrApproverEntity::approve);
 
-        request.evaluateApprovalClosure();
+        request.evaluateApprovalClosure(true, false);
 
         assertThat(request.getStatus()).isEqualTo(ChangeRequestStatus.APPROVED);
         assertThat(request.getApprovalStatus()).isEqualTo(ChangeRequestStatus.APPROVED);
@@ -47,7 +47,7 @@ class ChangeRequestApprovalClosureTest {
         request.setApprovalStatus(ChangeRequestStatus.PENDING_APPROVAL);
         for (int index = 1; index <= count; index++) {
             UserEntity user = new UserEntity("approver" + index + "@example.com", "Approver " + index);
-            request.getApprovers().add(new CrApproverEntity(request, user, index));
+            request.getApprovers().add(new CrApproverEntity(request, user));
         }
         return request;
     }

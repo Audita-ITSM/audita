@@ -52,8 +52,6 @@ class ChangeRequestServiceCustomFieldValidationTest {
     @Mock
     OrgSettingRepository orgSettingRepository;
     @Mock
-    RequestDeploymentService deploymentService;
-    @Mock
     AuditLogService auditLogService;
     @Mock
     HtmlSanitizer htmlSanitizer;
@@ -110,8 +108,8 @@ class ChangeRequestServiceCustomFieldValidationTest {
         UUID fieldId = def.getId();
         when(customFieldDefinitionRepository.findById(fieldId)).thenReturn(Optional.of(def));
 
-        InvalidRequestException ex = assertThrows(InvalidRequestException.class, () ->
-                service.upsertCustomFields(requestId,
+        InvalidRequestException ex = assertThrows(InvalidRequestException.class,
+                () -> service.upsertCustomFields(requestId,
                         List.of(new ChangeRequestService.FieldValue(fieldId, "abc")), userId, "ADMIN"));
 
         assertThat(ex.getMessage()).contains("valid number");
@@ -123,8 +121,8 @@ class ChangeRequestServiceCustomFieldValidationTest {
         UUID fieldId = def.getId();
         when(customFieldDefinitionRepository.findById(fieldId)).thenReturn(Optional.of(def));
 
-        InvalidRequestException ex = assertThrows(InvalidRequestException.class, () ->
-                service.upsertCustomFields(requestId,
+        InvalidRequestException ex = assertThrows(InvalidRequestException.class,
+                () -> service.upsertCustomFields(requestId,
                         List.of(new ChangeRequestService.FieldValue(fieldId, "3")), userId, "ADMIN"));
 
         assertThat(ex.getMessage()).contains("at least 5");
@@ -136,8 +134,8 @@ class ChangeRequestServiceCustomFieldValidationTest {
         UUID fieldId = def.getId();
         when(customFieldDefinitionRepository.findById(fieldId)).thenReturn(Optional.of(def));
 
-        InvalidRequestException ex = assertThrows(InvalidRequestException.class, () ->
-                service.upsertCustomFields(requestId,
+        InvalidRequestException ex = assertThrows(InvalidRequestException.class,
+                () -> service.upsertCustomFields(requestId,
                         List.of(new ChangeRequestService.FieldValue(fieldId, "150")), userId, "ADMIN"));
 
         assertThat(ex.getMessage()).contains("at most 100");
@@ -149,8 +147,8 @@ class ChangeRequestServiceCustomFieldValidationTest {
         UUID fieldId = def.getId();
         when(customFieldDefinitionRepository.findById(fieldId)).thenReturn(Optional.of(def));
 
-        InvalidRequestException ex = assertThrows(InvalidRequestException.class, () ->
-                service.upsertCustomFields(requestId,
+        InvalidRequestException ex = assertThrows(InvalidRequestException.class,
+                () -> service.upsertCustomFields(requestId,
                         List.of(new ChangeRequestService.FieldValue(fieldId, "1.234")), userId, "ADMIN"));
 
         assertThat(ex.getMessage()).contains("2 decimal places");
@@ -176,8 +174,8 @@ class ChangeRequestServiceCustomFieldValidationTest {
         UUID fieldId = def.getId();
         when(customFieldDefinitionRepository.findById(fieldId)).thenReturn(Optional.of(def));
 
-        InvalidRequestException ex = assertThrows(InvalidRequestException.class, () ->
-                service.upsertCustomFields(requestId,
+        InvalidRequestException ex = assertThrows(InvalidRequestException.class,
+                () -> service.upsertCustomFields(requestId,
                         List.of(new ChangeRequestService.FieldValue(fieldId, null)), userId, "ADMIN"));
 
         assertThat(ex.getMessage()).contains("is required");
@@ -189,8 +187,8 @@ class ChangeRequestServiceCustomFieldValidationTest {
         UUID fieldId = def.getId();
         when(customFieldDefinitionRepository.findById(fieldId)).thenReturn(Optional.of(def));
 
-        InvalidRequestException ex = assertThrows(InvalidRequestException.class, () ->
-                service.upsertCustomFields(requestId,
+        InvalidRequestException ex = assertThrows(InvalidRequestException.class,
+                () -> service.upsertCustomFields(requestId,
                         List.of(new ChangeRequestService.FieldValue(fieldId, "   ")), userId, "ADMIN"));
 
         assertThat(ex.getMessage()).contains("is required");
@@ -215,8 +213,7 @@ class ChangeRequestServiceCustomFieldValidationTest {
         UUID badFieldId = UUID.randomUUID();
         when(customFieldDefinitionRepository.findById(badFieldId)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () ->
-                service.upsertCustomFields(requestId,
-                        List.of(new ChangeRequestService.FieldValue(badFieldId, "1")), userId, "ADMIN"));
+        assertThrows(NotFoundException.class, () -> service.upsertCustomFields(requestId,
+                List.of(new ChangeRequestService.FieldValue(badFieldId, "1")), userId, "ADMIN"));
     }
 }

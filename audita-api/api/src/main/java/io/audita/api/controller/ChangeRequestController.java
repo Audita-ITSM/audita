@@ -6,8 +6,6 @@ import io.audita.api.dto.request.AddWatchersRequest;
 import io.audita.api.dto.request.ChangeRequestDecisionRequest;
 import io.audita.api.dto.request.CreateChangeRequestRequest;
 import io.audita.api.dto.request.RejectChangeRequestRequest;
-import io.audita.api.dto.request.ReorderApproversRequest;
-import io.audita.api.dto.request.SetWorkflowModeRequest;
 import io.audita.api.dto.request.UpsertChangeRequestCustomFieldsRequest;
 import io.audita.api.dto.request.UpsertLinksRequest;
 import io.audita.api.dto.response.ActivityStreamResponse;
@@ -81,14 +79,10 @@ public class ChangeRequestController {
                                 req.title(),
                                 req.description(),
                                 req.priority(),
-                                req.riskLevel(),
-                                null,
-                                req.approvalType(),
                                 req.scheduledStart(),
                                 req.scheduledEnd(),
                                 req.affectedSystems(),
                                 createdById,
-                                req.workflowMode(),
                                 req.requestDepartmentId(),
                                 req.destinationDepartmentId(),
                                 req.requestGroupId(),
@@ -107,9 +101,6 @@ public class ChangeRequestController {
                                 req.title(),
                                 req.description(),
                                 req.priority(),
-                                req.riskLevel(),
-                                null,
-                                req.approvalType(),
                                 req.scheduledStart(),
                                 req.scheduledEnd(),
                                 req.scheduledStartProvided(),
@@ -117,7 +108,6 @@ public class ChangeRequestController {
                                 req.affectedSystems(),
                                 principal.userId(),
                                 principal.role(),
-                                req.workflowMode(),
                                 req.requestDepartmentId(),
                                 req.destinationDepartmentId(),
                                 req.requestGroupId(),
@@ -161,36 +151,19 @@ public class ChangeRequestController {
                                 changeRequestService.completeRequest(id, principal.userId(), principal.role()));
         }
 
-        @PatchMapping("/{id}/workflow-mode")
-        @PreAuthorize("@authz.hasPermission(authentication, 'cr.edit')")
-        public ChangeRequestResponse setWorkflowMode(@PathVariable UUID id,
-                        @Valid @RequestBody SetWorkflowModeRequest req,
-                        @AuthenticationPrincipal UserPrincipal principal) {
-                return ChangeRequestResponse.from(
-                                changeRequestService.setWorkflowMode(id, req.workflowMode(), principal.userId(),
-                                                principal.role()));
-        }
-
         @GetMapping
         @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
         public PageResponse<ChangeRequestResponse> list(
                         @RequestParam(required = false) ChangeRequestStatus status,
                         @RequestParam(required = false) Priority priority,
-                        @RequestParam(required = false) String category,
                         @RequestParam(required = false) UUID createdBy,
                         @PageableDefault(size = 20) Pageable pageable,
                         @AuthenticationPrincipal UserPrincipal principal) {
 
                 return PageResponse.from(
-                                changeRequestService.list(status, priority, category, createdBy, principal.userId(),
+                                changeRequestService.list(status, priority, createdBy, principal.userId(),
                                                 principal.role(), pageable),
                                 ChangeRequestResponse::from);
-        }
-
-        @GetMapping("/categories")
-        @PreAuthorize("@authz.hasPermission(authentication, 'cr.view')")
-        public List<String> listCategories() {
-                return changeRequestService.listCategories();
         }
 
         @GetMapping("/{id}")
@@ -234,28 +207,15 @@ public class ChangeRequestController {
 
         @PostMapping("/{id}/approvers/groups")
         @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
-        public ResponseEntity<List<CrApproverResponse>> addApproverGroup(@PathVariable UUID id,
+        public ResponseEntity<Void> addApproverGroup(@PathVariable UUID id,
                         @Valid @RequestBody AddApproverGroupRequest req,
                         @AuthenticationPrincipal UserPrincipal principal) {
-                List<CrApproverResponse> created = changeRequestService.addApproverGroup(
+                changeRequestService.addApproverGroup(
                                 id,
                                 req.groupId(),
-                                req.isRequired(),
                                 principal.userId(),
-                                principal.role()).stream().map(CrApproverResponse::from).toList();
-                return new ResponseEntity<>(created, HttpStatus.CREATED);
-        }
-
-        @PatchMapping("/{id}/approvers/reorder")
-        @PreAuthorize("@authz.hasPermission(authentication, 'cr.manage_participants')")
-        public List<CrApproverResponse> reorderApprovers(@PathVariable UUID id,
-                        @Valid @RequestBody ReorderApproversRequest req,
-                        @AuthenticationPrincipal UserPrincipal principal) {
-                return changeRequestService
-                                .reorderApprovers(id, req.approverIds(), principal.userId(), principal.role())
-                                .stream()
-                                .map(CrApproverResponse::from)
-                                .toList();
+                                principal.role());
+                return new ResponseEntity<>(HttpStatus.CREATED);
         }
 
         @DeleteMapping("/{id}/approvers/{approverId}")

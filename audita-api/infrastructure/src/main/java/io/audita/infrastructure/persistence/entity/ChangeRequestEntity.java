@@ -7,6 +7,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -31,20 +32,7 @@ public class ChangeRequestEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private RiskLevel riskLevel;
-
-    private String category;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private ChangeRequestStatus status = ChangeRequestStatus.DRAFT;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private ApprovalType approvalType;
-
-    @Column(nullable = false)
-    private boolean approvalLocked = false;
 
     private OffsetDateTime scheduledStart;
     private OffsetDateTime scheduledEnd;
@@ -52,8 +40,6 @@ public class ChangeRequestEntity {
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(columnDefinition = "TEXT[]")
     private String[] affectedSystems = new String[0];
-
-    private OffsetDateTime slaDeadline;
 
     @Column(nullable = false)
     private boolean slaBreached = false;
@@ -72,10 +58,6 @@ public class ChangeRequestEntity {
     @Column(name = "completion_status", nullable = false)
     private CompletionStatus completionStatus = CompletionStatus.IN_PROGRESS;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "workflow_mode", nullable = false)
-    private RequestWorkflowMode workflowMode = RequestWorkflowMode.APPROVAL_ONLY;
-
     @Column(name = "request_department_id")
     private UUID requestDepartmentId;
 
@@ -93,21 +75,21 @@ public class ChangeRequestEntity {
     private UserEntity createdBy;
 
     @Column(nullable = false, updatable = false)
-    private OffsetDateTime createdAt = OffsetDateTime.now();
+    private OffsetDateTime createdAt = OffsetDateTime.now(ZoneOffset.UTC);
 
     @Column(nullable = false)
-    private OffsetDateTime updatedAt = OffsetDateTime.now();
+    private OffsetDateTime updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
 
     @OneToMany(mappedBy = "changeRequest", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @OrderBy("position ASC")
     private List<CrApproverEntity> approvers = new ArrayList<>();
 
     public ChangeRequestEntity() {
+        // Required by JPA — do not remove.
     }
 
     @PreUpdate
     public void onUpdate() {
-        this.updatedAt = OffsetDateTime.now();
+        this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
     }
 
     // ── Domain logic ─────────────────────────────────────────────────────────
@@ -122,7 +104,7 @@ public class ChangeRequestEntity {
     }
 
     public void cancel() {
-        if (this.status.isClosed()) {
+        if (this.completionStatus == CompletionStatus.COMPLETED || this.status.isClosed()) {
             throw new InvalidStateTransitionException(
                     "Cannot cancel a closed change request. Current status: " + this.status);
         }
@@ -130,8 +112,21 @@ public class ChangeRequestEntity {
         this.approvalStatus = ChangeRequestStatus.CANCELLED;
     }
 
-    public void markApprovalLocked() {
-        this.approvalLocked = true;
+    /**
+     * Marks this request as delivered. Only an APPROVED request can be
+     * completed; completion is tracked on the dedicated completion_status
+     * column so the approval lifecycle remains untouched.
+     */
+    public void markComplete() {
+        if (this.completionStatus == CompletionStatus.COMPLETED) {
+            throw new InvalidStateTransitionException(
+                    "Change request is already completed.");
+        }
+        if (this.status != ChangeRequestStatus.APPROVED) {
+            throw new InvalidStateTransitionException(
+                    "Only APPROVED change requests can be completed. Current status: " + this.status);
+        }
+        this.completionStatus = CompletionStatus.COMPLETED;
     }
 
     public void markSlaBreached() {
@@ -139,10 +134,17 @@ public class ChangeRequestEntity {
     }
 
     /**
-     * Re-evaluates and applies closure state after every approver decision (WF-09,
-     * WF-10, WF-12).
+     * Re-evaluates and applies closure state after every approver decision.
+     * For direct approvers: all must approve for APPROVED, any rejection for
+     * REJECTED.
+     * For group approvers: at least one member per group must approve.
+     *
+     * @param allGroupsApproved true if every approver group has at least one member
+     *                          who approved;
+     *                          also true if there are no approver-groups
+     * @param anyGroupRejected  true if any approver group member rejected
      */
-    public void evaluateApprovalClosure() {
+    public void evaluateApprovalClosure(boolean allGroupsApproved, boolean anyGroupRejected) {
         if (this.status != ChangeRequestStatus.PENDING_APPROVAL) {
             return;
         }
@@ -159,11 +161,14 @@ public class ChangeRequestEntity {
                 approvedCount++;
             }
         }
-        if (approvedCount == approvers.size()) {
+        boolean allDirectApproved = approvedCount == approvers.size();
+        boolean allDirectRejected = rejectedCount == approvers.size() ||
+                (approvers.size() == 1 && rejectedCount == 1);
+
+        if (allDirectApproved && allGroupsApproved) {
             this.status = ChangeRequestStatus.APPROVED;
             this.approvalStatus = ChangeRequestStatus.APPROVED;
-        } else if (rejectedCount == approvers.size() ||
-                (approvers.size() == 1 && rejectedCount == 1)) {
+        } else if (allDirectRejected || anyGroupRejected) {
             this.status = ChangeRequestStatus.REJECTED;
             this.approvalStatus = ChangeRequestStatus.REJECTED;
         }
@@ -199,44 +204,12 @@ public class ChangeRequestEntity {
         this.priority = priority;
     }
 
-    public RiskLevel getRiskLevel() {
-        return riskLevel;
-    }
-
-    public void setRiskLevel(RiskLevel riskLevel) {
-        this.riskLevel = riskLevel;
-    }
-
-    public String getCategory() {
-        return category;
-    }
-
-    public void setCategory(String category) {
-        this.category = category;
-    }
-
     public ChangeRequestStatus getStatus() {
         return status;
     }
 
     public void setStatus(ChangeRequestStatus status) {
         this.status = status;
-    }
-
-    public ApprovalType getApprovalType() {
-        return approvalType;
-    }
-
-    public void setApprovalType(ApprovalType approvalType) {
-        this.approvalType = approvalType;
-    }
-
-    public boolean isApprovalLocked() {
-        return approvalLocked;
-    }
-
-    public void setApprovalLocked(boolean approvalLocked) {
-        this.approvalLocked = approvalLocked;
     }
 
     public OffsetDateTime getScheduledStart() {
@@ -261,14 +234,6 @@ public class ChangeRequestEntity {
 
     public void setAffectedSystems(String[] affectedSystems) {
         this.affectedSystems = affectedSystems;
-    }
-
-    public OffsetDateTime getSlaDeadline() {
-        return slaDeadline;
-    }
-
-    public void setSlaDeadline(OffsetDateTime slaDeadline) {
-        this.slaDeadline = slaDeadline;
     }
 
     public boolean isSlaBreached() {
@@ -329,14 +294,6 @@ public class ChangeRequestEntity {
 
     public void setCompletionStatus(CompletionStatus completionStatus) {
         this.completionStatus = completionStatus;
-    }
-
-    public RequestWorkflowMode getWorkflowMode() {
-        return workflowMode;
-    }
-
-    public void setWorkflowMode(RequestWorkflowMode workflowMode) {
-        this.workflowMode = workflowMode;
     }
 
     public UUID getRequestDepartmentId() {

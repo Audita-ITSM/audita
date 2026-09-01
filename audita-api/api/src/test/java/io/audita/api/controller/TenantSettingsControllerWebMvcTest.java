@@ -3,7 +3,6 @@ package io.audita.api.controller;
 import io.audita.api.security.UserPrincipal;
 import io.audita.application.port.SampleDataPort;
 import io.audita.application.port.TenantSettingsPort;
-import io.audita.domain.model.ApprovalType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -53,19 +52,16 @@ class TenantSettingsControllerWebMvcTest {
     when(tenantSettingsPort.getTenantSettings("acme")).thenReturn(
         new TenantSettingsPort.TenantSettings(
             new TenantSettingsPort.TenantProfile("Acme Corp", "acme", "cm", "admin@acme.com", "UTC", "ACTIVE"),
-            new TenantSettingsPort.WorkflowDefaults(ApprovalType.LINEAR, true),
+            new TenantSettingsPort.WorkflowDefaults(true),
             new TenantSettingsPort.SlaDefaults(72, 48, 24, 8, 1),
             new TenantSettingsPort.AutoApproverDefaults(java.util.List.of(), java.util.List.of()),
             new TenantSettingsPort.AutoWatcherDefaults(java.util.List.of(), java.util.List.of()),
-            new TenantSettingsPort.WorkflowSources(java.util.List.of(), java.util.List.of()),
-            new TenantSettingsPort.WorkflowSources(java.util.List.of(), java.util.List.of()),
             new TenantSettingsPort.AuditDefaults(24)));
 
     try {
       mockMvc.perform(get("/api/v1/settings"))
           .andExpect(status().isOk())
           .andExpect(jsonPath("$.profile.slug").value("acme"))
-          .andExpect(jsonPath("$.workflowDefaults.approvalTypeDefault").value("LINEAR"))
           .andExpect(jsonPath("$.slaDefaults.criticalHours").value(8));
     } finally {
       SecurityContextHolder.clearContext();
@@ -80,12 +76,10 @@ class TenantSettingsControllerWebMvcTest {
     when(tenantSettingsPort.getTenantSettings("acme")).thenReturn(
         new TenantSettingsPort.TenantSettings(
             new TenantSettingsPort.TenantProfile("Acme Corp", "acme", "cm", "admin@acme.com", "UTC", "ACTIVE"),
-            new TenantSettingsPort.WorkflowDefaults(ApprovalType.NON_LINEAR, false),
+            new TenantSettingsPort.WorkflowDefaults(false),
             new TenantSettingsPort.SlaDefaults(96, 72, 36, 12, 3),
             new TenantSettingsPort.AutoApproverDefaults(java.util.List.of(), java.util.List.of()),
             new TenantSettingsPort.AutoWatcherDefaults(java.util.List.of(), java.util.List.of()),
-            new TenantSettingsPort.WorkflowSources(java.util.List.of(), java.util.List.of()),
-            new TenantSettingsPort.WorkflowSources(java.util.List.of(), java.util.List.of()),
             new TenantSettingsPort.AuditDefaults(24)));
 
     String body = """
@@ -96,7 +90,6 @@ class TenantSettingsControllerWebMvcTest {
             "timezone": "UTC"
           },
           "workflowDefaults": {
-            "approvalTypeDefault": "NON_LINEAR",
             "requireDefaultApprovers": false
           },
           "autoApproverDefaults": {
@@ -125,7 +118,6 @@ class TenantSettingsControllerWebMvcTest {
           .contentType("application/json")
           .content(body))
           .andExpect(status().isOk())
-          .andExpect(jsonPath("$.workflowDefaults.approvalTypeDefault").value("NON_LINEAR"))
           .andExpect(jsonPath("$.slaDefaults.warningBeforeHours").value(3));
     } finally {
       SecurityContextHolder.clearContext();

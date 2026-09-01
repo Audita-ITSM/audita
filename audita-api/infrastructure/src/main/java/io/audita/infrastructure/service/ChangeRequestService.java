@@ -4,13 +4,10 @@ import io.audita.domain.exception.DomainNotPermittedException;
 import io.audita.domain.exception.InvalidRequestException;
 import io.audita.domain.exception.InvalidStateTransitionException;
 import io.audita.domain.exception.NotFoundException;
-import io.audita.domain.model.ApprovalType;
 import io.audita.domain.model.ApproverStatus;
 import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.CompletionStatus;
 import io.audita.domain.model.Priority;
-import io.audita.domain.model.RequestWorkflowMode;
-import io.audita.domain.model.RiskLevel;
 import io.audita.domain.model.UserStatus;
 import io.audita.infrastructure.persistence.entity.ActivityStreamEntity;
 import io.audita.infrastructure.persistence.entity.AttachmentEntity;
@@ -18,7 +15,10 @@ import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
 import io.audita.infrastructure.persistence.entity.ChangeRequestCustomFieldEntity;
 import io.audita.infrastructure.persistence.entity.CustomFieldDefinitionEntity;
 import io.audita.infrastructure.persistence.entity.CrApproverEntity;
+import io.audita.infrastructure.persistence.entity.CrApproverGroupEntity;
 import io.audita.infrastructure.persistence.entity.CrWatcherEntity;
+import io.audita.infrastructure.persistence.entity.CrWatcherGroupEntity;
+import io.audita.infrastructure.persistence.entity.GroupEntity;
 import io.audita.infrastructure.persistence.entity.OrgSettingEntity;
 import io.audita.infrastructure.persistence.entity.UserEntity;
 import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
@@ -26,12 +26,13 @@ import io.audita.infrastructure.persistence.repository.AttachmentRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestCustomFieldRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
 import io.audita.infrastructure.persistence.repository.CustomFieldDefinitionRepository;
+import io.audita.infrastructure.persistence.repository.CrApproverGroupRepository;
 import io.audita.infrastructure.persistence.repository.CrApproverRepository;
+import io.audita.infrastructure.persistence.repository.CrWatcherGroupRepository;
 import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
 import io.audita.infrastructure.persistence.repository.GroupRepository;
 import io.audita.infrastructure.persistence.repository.GroupMemberRepository;
 import io.audita.infrastructure.persistence.repository.OrgSettingRepository;
-import io.audita.infrastructure.persistence.repository.RequestUatRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import io.audita.infrastructure.security.HtmlSanitizer;
 import io.audita.infrastructure.tenant.RequestContext;
@@ -53,6 +54,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -70,24 +72,47 @@ public class ChangeRequestService {
 
     private static final Logger log = LoggerFactory.getLogger(ChangeRequestService.class);
     private static final Set<String> ELEVATED_ROLES = Set.of("ADMIN", "SUPER_ADMIN");
-    private static final Set<String> GLOBAL_VIEW_ROLES = Set.of("ADMIN", "SUPER_ADMIN", "AUDITOR");
+    private static final String ROLE_AUDITOR = "AUDITOR";
+    private static final Set<String> GLOBAL_VIEW_ROLES = Set.of("ADMIN", "SUPER_ADMIN", ROLE_AUDITOR);
     private static final String ERROR_NOT_FOUND = "NOT_FOUND";
     private static final String PAYLOAD_STATUS = "status";
     private static final String PAYLOAD_COUNT = "count";
     private static final String ENTITY_CHANGE_REQUEST = "change_request";
     private static final String PAYLOAD_APPROVER_ID = "approverId";
+    private static final String PAYLOAD_USER_ID = "userId";
+    private static final String PAYLOAD_WATCHER_USER_ID = "watcherUserId";
+    private static final String PAYLOAD_WATCHER_EMAIL = "watcherEmail";
+    private static final String PAYLOAD_GROUP_ID = "groupId";
+    private static final String PAYLOAD_GROUP_NAME = "groupName";
+
+    private static final String CR_LINK_PREFIX = "/change-requests/";
+    private static final String ACTIVITY_CR_CANCELLED = "CR_CANCELLED";
+    private static final String ACTIVITY_CR_COMPLETED = "CR_COMPLETED";
+    private static final String ACTIVITY_CR_WATCHER_ADDED = "CR_WATCHER_ADDED";
+    private static final String ACTIVITY_CR_APPROVER_GROUP_ADDED = "CR_APPROVER_GROUP_ADDED";
+    private static final String ACTIVITY_CR_WATCHER_GROUP_ADDED = "CR_WATCHER_GROUP_ADDED";
+    private static final String ACTIVITY_CR_MODIFIED_WHILE_PENDING = "CR_MODIFIED_WHILE_PENDING";
+    private static final String NOTIFICATION_APPROVAL_REQUESTED = "APPROVAL_REQUESTED";
+    private static final String NOTIFICATION_APPROVER_ADDED = "APPROVER_ADDED";
+    private static final String NOTIFICATION_CR_WATCHER_ADDED = "CR_WATCHER_ADDED";
+    private static final String NOTIFICATION_CR_CANCELLED = "CR_CANCELLED";
+    private static final String NOTIFICATION_CR_COMPLETED = "CR_COMPLETED";
+    private static final String NOTIFICATION_CR_MODIFIED = "CR_MODIFIED";
+    private static final String NOTIFICATION_APPROVAL_DECIDED = "APPROVAL_DECIDED";
+    private static final String PERMISSION_CR_VIEW_ALL = "cr.view.all";
+    private static final String ERROR_USER_NOT_FOUND = "User not found.";
     private static final String WORKFLOW_DEFAULT_APPROVER_USER_IDS_KEY = "workflow.default_approver_user_ids";
     private static final String WORKFLOW_DEFAULT_APPROVER_GROUP_IDS_KEY = "workflow.default_approver_group_ids";
     private static final String WORKFLOW_DEFAULT_WATCHER_USER_IDS_KEY = "workflow.default_watcher_user_ids";
     private static final String WORKFLOW_DEFAULT_WATCHER_GROUP_IDS_KEY = "workflow.default_watcher_group_ids";
-    private static final String WORKFLOW_DEFAULT_DEPLOYMENT_USER_IDS_KEY = "workflow.default_deployment_user_ids";
-    private static final String WORKFLOW_DEFAULT_DEPLOYMENT_GROUP_IDS_KEY = "workflow.default_deployment_group_ids";
     private static final String REQUEST_ID_PREFIX_KEY = "request.id_prefix";
     private static final String REQUEST_ID_SEQUENCE_KEY = "request.id_sequence";
 
     private final ChangeRequestRepository changeRequestRepository;
     private final CrApproverRepository crApproverRepository;
     private final CrWatcherRepository crWatcherRepository;
+    private final CrApproverGroupRepository crApproverGroupRepository;
+    private final CrWatcherGroupRepository crWatcherGroupRepository;
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final ChangeRequestCustomFieldRepository customFieldRepository;
@@ -95,13 +120,12 @@ public class ChangeRequestService {
     private final AttachmentRepository attachmentRepository;
     private final UserRepository userRepository;
     private final OrgSettingRepository orgSettingRepository;
-    private final RequestDeploymentService deploymentService;
-    private final RequestUatRepository requestUatRepository;
     private final AuditLogService auditLogService;
     private final HtmlSanitizer htmlSanitizer;
     private final NotificationService notificationService;
     private final EmailService emailService;
     private final CustomFieldDefinitionRepository customFieldDefinitionRepository;
+    private final CrMetricsService metrics;
 
     @Value("${audita.storage.local.base-path:/tmp/uploads}")
     private String storageBasePath;
@@ -115,6 +139,8 @@ public class ChangeRequestService {
     public ChangeRequestService(ChangeRequestRepository changeRequestRepository,
             CrApproverRepository crApproverRepository,
             CrWatcherRepository crWatcherRepository,
+            CrApproverGroupRepository crApproverGroupRepository,
+            CrWatcherGroupRepository crWatcherGroupRepository,
             GroupRepository groupRepository,
             GroupMemberRepository groupMemberRepository,
             ChangeRequestCustomFieldRepository customFieldRepository,
@@ -123,15 +149,16 @@ public class ChangeRequestService {
             AttachmentRepository attachmentRepository,
             UserRepository userRepository,
             OrgSettingRepository orgSettingRepository,
-            RequestDeploymentService deploymentService,
-            RequestUatRepository requestUatRepository,
             AuditLogService auditLogService,
             HtmlSanitizer htmlSanitizer,
             NotificationService notificationService,
-            EmailService emailService) {
+            EmailService emailService,
+            CrMetricsService metrics) {
         this.changeRequestRepository = changeRequestRepository;
         this.crApproverRepository = crApproverRepository;
         this.crWatcherRepository = crWatcherRepository;
+        this.crApproverGroupRepository = crApproverGroupRepository;
+        this.crWatcherGroupRepository = crWatcherGroupRepository;
         this.groupRepository = groupRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.customFieldRepository = customFieldRepository;
@@ -140,35 +167,27 @@ public class ChangeRequestService {
         this.attachmentRepository = attachmentRepository;
         this.userRepository = userRepository;
         this.orgSettingRepository = orgSettingRepository;
-        this.deploymentService = deploymentService;
-        this.requestUatRepository = requestUatRepository;
         this.auditLogService = auditLogService;
         this.htmlSanitizer = htmlSanitizer;
         this.notificationService = notificationService;
         this.emailService = emailService;
+        this.metrics = metrics;
     }
 
     public ChangeRequestEntity create(CreateRequest request) {
         log.debug("create: title={}, actor={}", request.title(), request.createdById());
         UserEntity createdBy = userRepository.findById(request.createdById())
-                .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, "User not found."));
+                .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, ERROR_USER_NOT_FOUND));
 
         ChangeRequestEntity changeRequest = new ChangeRequestEntity();
         changeRequest.setTitle(request.title());
         changeRequest.setDescription(sanitizeRichText(request.description()));
         changeRequest.setPriority(request.priority() != null ? request.priority() : Priority.LOW);
-        changeRequest.setRiskLevel(request.riskLevel() != null ? request.riskLevel() : RiskLevel.LOW);
-        changeRequest.setCategory(request.category());
-        changeRequest.setApprovalType(
-                request.approvalType() != null ? request.approvalType() : ApprovalType.NON_LINEAR);
         changeRequest.setScheduledStart(request.scheduledStart());
         changeRequest.setScheduledEnd(request.scheduledEnd());
         changeRequest.setCreatedBy(createdBy);
         changeRequest.setAffectedSystems(normalizeAffectedSystems(request.affectedSystems()));
         changeRequest.setDisplayId(generateDisplayId());
-        if (request.workflowMode() != null) {
-            changeRequest.setWorkflowMode(request.workflowMode());
-        }
         changeRequest.setRequestDepartmentId(request.requestDepartmentId());
         changeRequest.setDestinationDepartmentId(request.destinationDepartmentId());
         changeRequest.setRequestGroupId(request.requestGroupId());
@@ -176,9 +195,6 @@ public class ChangeRequestService {
         ChangeRequestEntity created = changeRequestRepository.save(changeRequest);
         ensureDefaultApprovers(created);
         ensureDefaultWatchers(created);
-        if (created.getWorkflowMode() == RequestWorkflowMode.DELIVERY_PIPELINE) {
-            ensureDefaultDeploymentWatchers(created);
-        }
         logActivity(created, createdBy, "CR_CREATED", Map.of(PAYLOAD_STATUS, created.getStatus().name()));
         auditLogService.log("CR_CREATED", ENTITY_CHANGE_REQUEST, created.getId(),
                 createdBy.getId(), createdBy.getEmail(),
@@ -191,12 +207,24 @@ public class ChangeRequestService {
     public ChangeRequestEntity update(UpdateRequest request) {
         ChangeRequestEntity current = getById(request.id());
         assertCanMutate(current, request.actorUserId(), request.actorRole());
-        assertNotCompleted(current);
-        if (current.getStatus() != ChangeRequestStatus.DRAFT) {
+
+        ChangeRequestStatus status = current.getStatus();
+        if (status == ChangeRequestStatus.DRAFT) {
+            applyDraftUpdate(current, request);
+        } else if (status == ChangeRequestStatus.PENDING_APPROVAL) {
+            applyPendingUpdate(current, request);
+        } else {
             throw new InvalidStateTransitionException("CR_NOT_EDITABLE",
-                    "Change request can only be edited while in DRAFT status.");
+                    "Change request can only be edited while in DRAFT or PENDING_APPROVAL status.");
         }
 
+        ChangeRequestEntity updated = changeRequestRepository.save(current);
+        logActivity(updated, updated.getCreatedBy(), "CR_UPDATED", Map.of(PAYLOAD_STATUS, updated.getStatus().name()));
+        initializeCreator(updated);
+        return updated;
+    }
+
+    private void applyDraftUpdate(ChangeRequestEntity current, UpdateRequest request) {
         if (request.title() != null) {
             current.setTitle(request.title());
         }
@@ -206,18 +234,6 @@ public class ChangeRequestService {
         if (request.priority() != null) {
             current.setPriority(request.priority());
         }
-        if (request.riskLevel() != null) {
-            current.setRiskLevel(request.riskLevel());
-        }
-        if (request.category() != null) {
-            current.setCategory(request.category());
-        }
-        if (request.approvalType() != null) {
-            if (current.isApprovalLocked()) {
-                throw new InvalidStateTransitionException("Approval type is locked and cannot be changed.");
-            }
-            current.setApprovalType(request.approvalType());
-        }
         if (request.scheduledStartProvided()) {
             current.setScheduledStart(request.scheduledStart());
         }
@@ -226,9 +242,6 @@ public class ChangeRequestService {
         }
         if (request.affectedSystems() != null) {
             current.setAffectedSystems(normalizeAffectedSystems(request.affectedSystems()));
-        }
-        if (request.workflowMode() != null) {
-            current.setWorkflowMode(request.workflowMode());
         }
         if (request.requestDepartmentId() != null) {
             current.setRequestDepartmentId(request.requestDepartmentId());
@@ -242,11 +255,43 @@ public class ChangeRequestService {
         if (request.destinationGroupId() != null) {
             current.setDestinationGroupId(request.destinationGroupId());
         }
+    }
 
-        ChangeRequestEntity updated = changeRequestRepository.save(current);
-        logActivity(updated, updated.getCreatedBy(), "CR_UPDATED", Map.of(PAYLOAD_STATUS, updated.getStatus().name()));
-        initializeCreator(updated);
-        return updated;
+    private void applyPendingUpdate(ChangeRequestEntity current, UpdateRequest request) {
+        if (request.title() != null && !request.title().equals(current.getTitle())) {
+            throw new InvalidStateTransitionException("TITLE_LOCKED",
+                    "Title cannot be changed after submission.");
+        }
+        if (request.description() != null) {
+            current.setDescription(sanitizeRichText(request.description()));
+        }
+        if (request.scheduledStartProvided()) {
+            current.setScheduledStart(request.scheduledStart());
+        }
+        if (request.scheduledEndProvided()) {
+            current.setScheduledEnd(request.scheduledEnd());
+        }
+        if (request.affectedSystems() != null) {
+            current.setAffectedSystems(normalizeAffectedSystems(request.affectedSystems()));
+        }
+        notifyApproversOfModification(current);
+        logActivity(current, current.getCreatedBy(), ACTIVITY_CR_MODIFIED_WHILE_PENDING,
+                Map.of(PAYLOAD_STATUS, current.getStatus().name()));
+        auditLogService.log(ACTIVITY_CR_MODIFIED_WHILE_PENDING, ENTITY_CHANGE_REQUEST, current.getId(),
+                request.actorUserId(), resolveActorEmail(request.actorUserId()),
+                Map.of(PAYLOAD_STATUS, current.getStatus().name()),
+                RequestContext.getCurrentIp());
+    }
+
+    private void notifyApproversOfModification(ChangeRequestEntity current) {
+        List<CrApproverEntity> existingApprovers = crApproverRepository
+                .findByChangeRequestIdOrderByCreatedAtAsc(current.getId());
+        for (CrApproverEntity approver : existingApprovers) {
+            notificationService.createAndPush(approver.getUser().getId(), NOTIFICATION_CR_MODIFIED,
+                    "Request modified: " + current.getTitle(),
+                    "A change request you are reviewing has been updated.",
+                    CR_LINK_PREFIX + current.getId());
+        }
     }
 
     public ChangeRequestEntity submit(UUID id, UUID actorUserId, String actorRole) {
@@ -261,20 +306,27 @@ public class ChangeRequestService {
                     "Add at least one approver before submitting this change request.");
         }
         changeRequest.submit();
-        changeRequest.setSlaDeadline(OffsetDateTime.now().plusHours(resolveSlaHours(changeRequest.getPriority())));
+        // Set date defaults: start = now if blank, end = start + 14 days if blank
+        if (changeRequest.getScheduledStart() == null) {
+            changeRequest.setScheduledStart(OffsetDateTime.now(ZoneOffset.UTC));
+        }
+        if (changeRequest.getScheduledEnd() == null) {
+            changeRequest.setScheduledEnd(changeRequest.getScheduledStart().plusDays(14));
+        }
         ChangeRequestEntity submitted = changeRequestRepository.save(changeRequest);
+        metrics.increment("cr.submitted");
         logActivity(submitted, submitted.getCreatedBy(), "CR_SUBMITTED",
                 Map.of(PAYLOAD_STATUS, submitted.getStatus().name()));
         auditLogService.log("CR_SUBMITTED", ENTITY_CHANGE_REQUEST, submitted.getId(),
                 actorUserId, submitted.getCreatedBy() != null ? submitted.getCreatedBy().getEmail() : null,
                 Map.of(PAYLOAD_STATUS, "PENDING_APPROVAL"), RequestContext.getCurrentIp());
         List<CrApproverEntity> submitApprovers = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(submitted.getId());
+                .findByChangeRequestIdOrderByCreatedAtAsc(submitted.getId());
         for (CrApproverEntity approver : submitApprovers) {
-            notificationService.createAndPush(approver.getUser().getId(), "APPROVAL_REQUESTED",
+            notificationService.createAndPush(approver.getUser().getId(), NOTIFICATION_APPROVAL_REQUESTED,
                     "Approval needed: " + submitted.getTitle(),
                     "Your review is needed for this change request.",
-                    "/change-requests/" + submitted.getId());
+                    CR_LINK_PREFIX + submitted.getId());
             emailService.sendApprovalRequestEmail(approver.getUser().getEmail(),
                     approver.getUser().getFullName(), submitted.getTitle(), submitted.getId().toString());
         }
@@ -298,17 +350,17 @@ public class ChangeRequestService {
         if (comment != null && !comment.isBlank()) {
             cancellationPayload.put("comment", comment.trim());
         }
-        logActivity(cancelled, cancelled.getCreatedBy(), "CR_CANCELLED", cancellationPayload);
-        auditLogService.log("CR_CANCELLED", ENTITY_CHANGE_REQUEST, cancelled.getId(),
+        logActivity(cancelled, cancelled.getCreatedBy(), ACTIVITY_CR_CANCELLED, cancellationPayload);
+        auditLogService.log(ACTIVITY_CR_CANCELLED, ENTITY_CHANGE_REQUEST, cancelled.getId(),
                 actorUserId, cancelled.getCreatedBy() != null ? cancelled.getCreatedBy().getEmail() : null,
                 Map.of(PAYLOAD_STATUS, "CANCELLED"), RequestContext.getCurrentIp());
         List<CrApproverEntity> cancelApprovers = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(cancelled.getId());
+                .findByChangeRequestIdOrderByCreatedAtAsc(cancelled.getId());
         for (CrApproverEntity approver : cancelApprovers) {
-            notificationService.createAndPush(approver.getUser().getId(), "CR_CANCELLED",
+            notificationService.createAndPush(approver.getUser().getId(), NOTIFICATION_CR_CANCELLED,
                     "Request cancelled: " + cancelled.getTitle(),
                     "This change request has been cancelled.",
-                    "/change-requests/" + cancelled.getId());
+                    CR_LINK_PREFIX + cancelled.getId());
             emailService.sendCrCancelledEmail(approver.getUser().getEmail(),
                     approver.getUser().getFullName(), cancelled.getTitle(),
                     cancelled.getId().toString(),
@@ -320,45 +372,28 @@ public class ChangeRequestService {
         log.info("CR completeRequest: id={}, actor={}", requestId, actorUserId);
         ChangeRequestEntity cr = getById(requestId);
         assertCanMutate(cr, actorUserId, actorRole);
-        assertNotCompleted(cr);
 
-        if (cr.getWorkflowMode() == RequestWorkflowMode.APPROVAL_ONLY) {
-            if (cr.getApprovalStatus() != ChangeRequestStatus.APPROVED) {
-                throw new InvalidStateTransitionException(
-                        "Approval-only requests must be approved before completion.");
-            }
-        } else if (cr.getWorkflowMode() == RequestWorkflowMode.DELIVERY_PIPELINE) {
-            if (cr.getApprovalStatus() != ChangeRequestStatus.APPROVED) {
-                throw new InvalidStateTransitionException(
-                        "Delivery pipeline requests must be approved before completion.");
-            }
-            if (!deploymentService.isDeploymentDone(requestId)) {
-                throw new InvalidStateTransitionException(
-                        "Deployment must be fully approved before the request can be completed.");
-            }
-            if (requestUatRepository.findByRequestId(requestId)
-                    .map(uat -> !"PASSED".equals(uat.getStatus()))
-                    .orElse(true)) {
-                throw new InvalidStateTransitionException(
-                        "QA must be signed off and passed before the request can be completed.");
-            }
+        if (cr.getStatus() != ChangeRequestStatus.APPROVED) {
+            throw new InvalidStateTransitionException("CR_NOT_APPROVED",
+                    "Requests must be approved before completion.");
         }
 
-        cr.setCompletionStatus(CompletionStatus.COMPLETED);
+        cr.markComplete();
         ChangeRequestEntity updated = changeRequestRepository.save(cr);
-        logActivity(updated, updated.getCreatedBy(), "REQ_COMPLETION_STATUS_CHANGED",
-                Map.of("completionStatus", "COMPLETED"));
-        auditLogService.log("REQ_COMPLETION_STATUS_CHANGED", ENTITY_CHANGE_REQUEST, updated.getId(),
+        metrics.increment("cr.completed");
+        logActivity(updated, updated.getCreatedBy(), ACTIVITY_CR_COMPLETED,
+                Map.of(PAYLOAD_STATUS, "COMPLETED"));
+        auditLogService.log(ACTIVITY_CR_COMPLETED, ENTITY_CHANGE_REQUEST, updated.getId(),
                 actorUserId, resolveActorEmail(actorUserId),
-                Map.of("completionStatus", "COMPLETED", "workflowMode", updated.getWorkflowMode().name()),
+                Map.of(PAYLOAD_STATUS, "COMPLETED"),
                 RequestContext.getCurrentIp());
         List<CrApproverEntity> completeApprovers = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(updated.getId());
+                .findByChangeRequestIdOrderByCreatedAtAsc(updated.getId());
         for (CrApproverEntity approver : completeApprovers) {
-            notificationService.createAndPush(approver.getUser().getId(), "CR_COMPLETED",
+            notificationService.createAndPush(approver.getUser().getId(), NOTIFICATION_CR_COMPLETED,
                     "Request completed: " + updated.getTitle(),
                     "This change request has been completed.",
-                    "/change-requests/" + updated.getId());
+                    CR_LINK_PREFIX + updated.getId());
             emailService.sendCrCompletedEmail(approver.getUser().getEmail(),
                     approver.getUser().getFullName(), updated.getTitle(), updated.getId().toString());
         }
@@ -366,35 +401,9 @@ public class ChangeRequestService {
         return updated;
     }
 
-    public ChangeRequestEntity setWorkflowMode(UUID requestId, RequestWorkflowMode mode,
-            UUID actorUserId, String actorRole) {
-        if (mode == null) {
-            throw new InvalidRequestException("INVALID_INPUT", "Workflow mode is required.");
-        }
-        ChangeRequestEntity cr = getById(requestId);
-        assertCanMutate(cr, actorUserId, actorRole);
-        assertNotCompleted(cr);
-
-        if (cr.getStatus() != ChangeRequestStatus.DRAFT) {
-            throw new InvalidStateTransitionException(
-                    "Workflow mode can only be changed while the request is in DRAFT status.");
-        }
-
-        cr.setWorkflowMode(mode);
-        ChangeRequestEntity updated = changeRequestRepository.save(cr);
-        logActivity(updated, updated.getCreatedBy(), "REQ_WORKFLOW_MODE_CHANGED",
-                Map.of("workflowMode", mode.name()));
-        auditLogService.log("REQ_WORKFLOW_MODE_CHANGED", ENTITY_CHANGE_REQUEST, updated.getId(),
-                actorUserId, resolveActorEmail(actorUserId),
-                Map.of("workflowMode", mode.name()), RequestContext.getCurrentIp());
-        initializeCreator(updated);
-        return updated;
-    }
-
     @Transactional(readOnly = true)
     public Page<ChangeRequestEntity> list(ChangeRequestStatus status,
             Priority priority,
-            String category,
             UUID createdBy,
             UUID viewerId,
             String viewerRole,
@@ -403,7 +412,6 @@ public class ChangeRequestService {
         return changeRequestRepository.findAllFiltered(
                 status,
                 priority,
-                category,
                 createdBy,
                 viewerId,
                 viewerHasGlobalAccess,
@@ -416,25 +424,15 @@ public class ChangeRequestService {
     }
 
     @Transactional(readOnly = true)
-    public List<String> listCategories() {
-        return changeRequestRepository.findDistinctCategories().stream()
-                .flatMap(raw -> java.util.Arrays.stream(raw.split(",")))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .distinct()
-                .sorted()
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
     public ChangeRequestEntity getById(UUID id, UUID viewerId, String viewerRole) {
         ChangeRequestEntity changeRequest = getById(id);
-        if (!hasGlobalViewAccess(viewerRole) && !isViewerAllowed(changeRequest, viewerId)) {
+        boolean globalAccess = hasGlobalViewAccess(viewerRole);
+        if (!globalAccess && !isViewerAllowed(changeRequest, viewerId)) {
             throw new DomainNotPermittedException(ERROR_NOT_FOUND, "Change request not found.");
         }
-        // Draft CRs are private to their creator. Return NOT_FOUND (not 403) to
-        // avoid leaking that the resource exists to users who cannot see it.
-        if (changeRequest.getStatus() == ChangeRequestStatus.DRAFT &&
+        // Draft CRs are private to their creator, except for users with global
+        // view access (e.g. auditors, admins) who need full visibility.
+        if (!globalAccess && changeRequest.getStatus() == ChangeRequestStatus.DRAFT &&
                 (changeRequest.getCreatedBy() == null || !changeRequest.getCreatedBy().getId().equals(viewerId))) {
             throw new DomainNotPermittedException(ERROR_NOT_FOUND, "Change request not found.");
         }
@@ -444,10 +442,11 @@ public class ChangeRequestService {
     @Transactional(readOnly = true)
     public ChangeRequestEntity getById(UUID id, UUID viewerId, Set<String> viewerPermissions) {
         ChangeRequestEntity changeRequest = getById(id);
-        if (!hasGlobalViewAccess(viewerPermissions) && !isViewerAllowed(changeRequest, viewerId)) {
+        boolean globalAccess = hasGlobalViewAccess(viewerPermissions);
+        if (!globalAccess && !isViewerAllowed(changeRequest, viewerId)) {
             throw new DomainNotPermittedException(ERROR_NOT_FOUND, "Change request not found.");
         }
-        if (changeRequest.getStatus() == ChangeRequestStatus.DRAFT &&
+        if (!globalAccess && changeRequest.getStatus() == ChangeRequestStatus.DRAFT &&
                 (changeRequest.getCreatedBy() == null || !changeRequest.getCreatedBy().getId().equals(viewerId))) {
             throw new DomainNotPermittedException(ERROR_NOT_FOUND, "Change request not found.");
         }
@@ -466,7 +465,7 @@ public class ChangeRequestService {
     @Transactional(readOnly = true)
     public List<CrApproverEntity> listApprovers(UUID changeRequestId) {
         getById(changeRequestId);
-        return crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId);
+        return crApproverRepository.findByChangeRequestIdOrderByCreatedAtAsc(changeRequestId);
     }
 
     @Transactional(readOnly = true)
@@ -488,24 +487,25 @@ public class ChangeRequestService {
         log.debug("addWatchers: crId={}, count={}, actor={}", crId, totalCandidates, actorUserId);
         ChangeRequestEntity cr = getById(crId, actorUserId, actorPermissions);
         assertCanMutate(cr, actorUserId, actorPermissions);
-        assertNotCompleted(cr);
-
-        List<UserEntity> requestedUsers = resolveActiveWatcherUsers(userIds, groupIds);
+        assertWatcherManagementAllowed(cr);
 
         List<CrWatcherEntity> added = new ArrayList<>();
-        for (UserEntity user : requestedUsers) {
-            UUID userId = user.getId();
+        addIndividualWatchers(cr, crId, userIds, actorUserId, added);
+        addWatcherGroups(cr, crId, groupIds, actorUserId);
+
+        log.info("Added {} watchers to CR {}", added.size(), crId);
+        return added;
+    }
+
+    private void addIndividualWatchers(ChangeRequestEntity cr, UUID crId, List<UUID> userIds,
+            UUID actorUserId, List<CrWatcherEntity> added) {
+        List<UUID> safeUserIds = userIds == null ? List.of() : userIds;
+        for (UUID userId : safeUserIds) {
             if (crWatcherRepository.existsByChangeRequestIdAndUserId(crId, userId)) {
                 continue;
             }
-            CrApproverEntity existingApprover = cr.getApprovers().stream()
-                    .filter(a -> a.getUser().getId().equals(userId))
-                    .findFirst().orElse(null);
-            if (existingApprover != null) {
-                cr.getApprovers().remove(existingApprover);
-                crApproverRepository.delete(existingApprover);
-                resequenceApprovers(crId);
-            }
+            UserEntity user = userRepository.findById(userId)
+                    .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, ERROR_USER_NOT_FOUND));
             if (isAuditor(user)) {
                 throw new DomainNotPermittedException("FORBIDDEN",
                         "Auditors cannot be added as watchers.");
@@ -514,20 +514,51 @@ public class ChangeRequestService {
             crWatcherRepository.save(watcher);
             added.add(watcher);
 
-            auditLogService.log("CR_WATCHER_ADDED", ENTITY_CHANGE_REQUEST, crId, actorUserId,
+            auditLogService.log(ACTIVITY_CR_WATCHER_ADDED, ENTITY_CHANGE_REQUEST, crId, actorUserId,
                     resolveActorEmail(actorUserId),
-                    Map.of("watcherUserId", userId, "watcherEmail", user.getEmail()),
+                    Map.of(PAYLOAD_WATCHER_USER_ID, userId, PAYLOAD_WATCHER_EMAIL, user.getEmail()),
                     RequestContext.getCurrentIp());
-            logActivity(cr, cr.getCreatedBy(), "CR_WATCHER_ADDED",
-                    Map.of("watcherUserId", userId, "watcherEmail", user.getEmail()));
+            logActivity(cr, cr.getCreatedBy(), ACTIVITY_CR_WATCHER_ADDED,
+                    Map.of(PAYLOAD_WATCHER_USER_ID, userId, PAYLOAD_WATCHER_EMAIL, user.getEmail()));
             if (cr.getStatus() != ChangeRequestStatus.DRAFT) {
-                notificationService.createAndPush(userId, "CR_WATCHER_ADDED",
+                notificationService.createAndPush(userId, NOTIFICATION_CR_WATCHER_ADDED,
                         "Added as Watcher", "You have been added as a watcher to: " + cr.getTitle(),
-                        "/change-requests/" + crId);
+                        CR_LINK_PREFIX + crId);
             }
         }
-        log.info("Added {} watchers to CR {}", added.size(), crId);
-        return added;
+    }
+
+    private void addWatcherGroups(ChangeRequestEntity cr, UUID crId, List<UUID> groupIds, UUID actorUserId) {
+        List<UUID> safeGroupIds = groupIds == null ? List.of() : groupIds;
+        for (UUID groupId : safeGroupIds) {
+            if (crWatcherGroupRepository.existsByChangeRequestIdAndGroupId(crId, groupId)) {
+                continue;
+            }
+            GroupEntity group = groupRepository.findById(groupId)
+                    .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, "Group not found."));
+            CrWatcherGroupEntity watcherGroup = new CrWatcherGroupEntity(cr, group);
+            crWatcherGroupRepository.save(watcherGroup);
+
+            auditLogService.log(ACTIVITY_CR_WATCHER_GROUP_ADDED, ENTITY_CHANGE_REQUEST, crId, actorUserId,
+                    resolveActorEmail(actorUserId),
+                    Map.of(PAYLOAD_GROUP_ID, groupId.toString(), PAYLOAD_GROUP_NAME, group.getName()),
+                    RequestContext.getCurrentIp());
+            logActivity(cr, cr.getCreatedBy(), ACTIVITY_CR_WATCHER_GROUP_ADDED,
+                    Map.of(PAYLOAD_GROUP_ID, groupId.toString(), PAYLOAD_GROUP_NAME, group.getName()));
+            if (cr.getStatus() != ChangeRequestStatus.DRAFT) {
+                notifyGroupMembersOfWatcherAddition(cr, crId, groupId);
+            }
+        }
+    }
+
+    private void notifyGroupMembersOfWatcherAddition(ChangeRequestEntity cr, UUID crId, UUID groupId) {
+        List<UserEntity> groupMembers = groupMemberRepository
+                .findDistinctUsersByGroupIdInAndUserStatus(List.of(groupId), UserStatus.ACTIVE);
+        for (UserEntity member : groupMembers) {
+            notificationService.createAndPush(member.getId(), NOTIFICATION_CR_WATCHER_ADDED,
+                    "Added as Watcher via group", "You have been added as a watcher to: " + cr.getTitle(),
+                    CR_LINK_PREFIX + crId);
+        }
     }
 
     @Transactional
@@ -535,16 +566,16 @@ public class ChangeRequestService {
         log.debug("removeWatcher: crId={}, userId={}, actor={}", crId, userId, actorUserId);
         ChangeRequestEntity cr = getById(crId, actorUserId, actorPermissions);
         assertCanMutate(cr, actorUserId, actorPermissions);
-        assertNotCompleted(cr);
+        assertWatcherManagementAllowed(cr);
         CrWatcherEntity watcher = crWatcherRepository.findByCrIdAndUserId(crId, userId)
                 .orElseThrow(() -> new NotFoundException("WATCHER_NOT_FOUND", "Watcher not found"));
         crWatcherRepository.delete(watcher);
         auditLogService.log("CR_WATCHER_REMOVED", ENTITY_CHANGE_REQUEST, crId, actorUserId,
                 resolveActorEmail(actorUserId),
-                Map.of("watcherUserId", userId),
+                Map.of(PAYLOAD_WATCHER_USER_ID, userId),
                 RequestContext.getCurrentIp());
         logActivity(cr, cr.getCreatedBy(), "CR_WATCHER_REMOVED",
-                Map.of("watcherUserId", userId));
+                Map.of(PAYLOAD_WATCHER_USER_ID, userId));
         log.info("Removed watcher {} from CR {}", userId, crId);
     }
 
@@ -553,26 +584,22 @@ public class ChangeRequestService {
         log.debug("moveWatcherToApprover: crId={}, userId={}, actor={}", crId, userId, actorUserId);
         ChangeRequestEntity cr = getById(crId, actorUserId, actorPermissions);
         assertCanMutate(cr, actorUserId, actorPermissions);
-        assertNotCompleted(cr);
+        assertApproverManagementAllowed(cr);
         CrWatcherEntity watcher = crWatcherRepository.findByCrIdAndUserId(crId, userId)
                 .orElseThrow(() -> new NotFoundException("WATCHER_NOT_FOUND", "Watcher not found"));
         UserEntity promotedUser = watcher.getUser();
         crWatcherRepository.delete(watcher);
 
-        int nextPosition = cr.getApprovers().stream()
-                .mapToInt(CrApproverEntity::getPosition)
-                .max()
-                .orElse(0) + 1;
-        CrApproverEntity approver = new CrApproverEntity(cr, promotedUser, nextPosition);
+        CrApproverEntity approver = new CrApproverEntity(cr, promotedUser);
         approver.setStatus(ApproverStatus.PENDING);
         crApproverRepository.save(approver);
 
         auditLogService.log("CR_WATCHER_PROMOTED", ENTITY_CHANGE_REQUEST, crId, actorUserId,
                 resolveActorEmail(actorUserId),
-                Map.of("userId", userId, "newPosition", nextPosition),
+                Map.of(PAYLOAD_USER_ID, userId),
                 RequestContext.getCurrentIp());
         logActivity(cr, cr.getCreatedBy(), "CR_WATCHER_PROMOTED",
-                Map.of("userId", userId, "newPosition", nextPosition));
+                Map.of(PAYLOAD_USER_ID, userId));
         log.info("Moved watcher {} to approver on CR {}", userId, crId);
     }
 
@@ -581,7 +608,7 @@ public class ChangeRequestService {
         log.debug("moveApproverToWatcher: crId={}, approverId={}, actor={}", crId, approverId, actorUserId);
         ChangeRequestEntity cr = getById(crId, actorUserId, actorPermissions);
         assertCanMutate(cr, actorUserId, actorPermissions);
-        assertNotCompleted(cr);
+        assertApproverManagementAllowed(cr);
         CrApproverEntity approver = cr.getApprovers().stream()
                 .filter(a -> a.getId().equals(approverId))
                 .findFirst()
@@ -600,18 +627,17 @@ public class ChangeRequestService {
         UUID movedUserId = movedUser.getId();
         cr.getApprovers().remove(approver);
         crApproverRepository.delete(approver);
-        resequenceApprovers(crId);
-        cr.evaluateApprovalClosure();
+        evaluateApprovalClosureWithGroups(cr);
 
         CrWatcherEntity watcher = new CrWatcherEntity(cr, movedUser);
         crWatcherRepository.save(watcher);
 
         auditLogService.log("CR_APPROVER_DEMOTED", ENTITY_CHANGE_REQUEST, crId, actorUserId,
                 resolveActorEmail(actorUserId),
-                Map.of("userId", movedUserId),
+                Map.of(PAYLOAD_USER_ID, movedUserId),
                 RequestContext.getCurrentIp());
         logActivity(cr, cr.getCreatedBy(), "CR_APPROVER_DEMOTED",
-                Map.of("userId", movedUserId));
+                Map.of(PAYLOAD_USER_ID, movedUserId));
         log.info("Moved approver {} to watcher on CR {}", approverId, crId);
     }
 
@@ -622,13 +648,12 @@ public class ChangeRequestService {
         log.debug("addApprover: crId={}, userId={}, actor={}", changeRequestId, userId, actorUserId);
         ChangeRequestEntity changeRequest = getById(changeRequestId);
         assertCanMutate(changeRequest, actorUserId, actorRole);
-        assertNotCompleted(changeRequest);
         assertApproverManagementAllowed(changeRequest);
 
         UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, "User not found."));
+                .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, ERROR_USER_NOT_FOUND));
 
-        if (user.getRoles().stream().anyMatch(r -> "AUDITOR".equalsIgnoreCase(r.getName()))) {
+        if (user.getRoles().stream().anyMatch(r -> ROLE_AUDITOR.equalsIgnoreCase(r.getName()))) {
             throw new DomainNotPermittedException("FORBIDDEN",
                     "Users with the Auditor role cannot be added as approvers.");
         }
@@ -642,20 +667,19 @@ public class ChangeRequestService {
             crWatcherRepository.delete(existingWatcher);
         }
 
-        int position = crApproverRepository.countByChangeRequestId(changeRequestId) + 1;
-        CrApproverEntity approver = new CrApproverEntity(changeRequest, user, position);
+        CrApproverEntity approver = new CrApproverEntity(changeRequest, user);
         CrApproverEntity created = crApproverRepository.save(approver);
         logActivity(changeRequest, changeRequest.getCreatedBy(), "CR_APPROVER_ADDED",
-                Map.of(PAYLOAD_APPROVER_ID, created.getId().toString(), "userId", userId.toString()));
+                Map.of(PAYLOAD_APPROVER_ID, created.getId().toString(), PAYLOAD_USER_ID, userId.toString()));
         auditLogService.log("CR_APPROVER_ADDED", ENTITY_CHANGE_REQUEST, changeRequestId,
                 actorUserId, resolveActorEmail(actorUserId),
-                Map.of(PAYLOAD_APPROVER_ID, created.getId().toString(), "userId", userId.toString()),
+                Map.of(PAYLOAD_APPROVER_ID, created.getId().toString(), PAYLOAD_USER_ID, userId.toString()),
                 RequestContext.getCurrentIp());
         if (changeRequest.getStatus() != ChangeRequestStatus.DRAFT) {
-            notificationService.createAndPush(user.getId(), "APPROVER_ADDED",
+            notificationService.createAndPush(user.getId(), NOTIFICATION_APPROVER_ADDED,
                     "Added as approver: " + changeRequest.getTitle(),
                     "You have been added as an approver.",
-                    "/change-requests/" + changeRequestId);
+                    CR_LINK_PREFIX + changeRequestId);
             emailService.sendApprovalRequestEmail(user.getEmail(), user.getFullName(),
                     changeRequest.getTitle(), changeRequestId.toString());
         }
@@ -663,71 +687,52 @@ public class ChangeRequestService {
                 .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, "Approver not found."));
     }
 
-    public List<CrApproverEntity> addApproverGroup(UUID changeRequestId,
+    public CrApproverGroupEntity addApproverGroup(UUID changeRequestId,
             UUID groupId,
-            boolean isRequired,
             UUID actorUserId,
             String actorRole) {
         ChangeRequestEntity changeRequest = getById(changeRequestId);
         assertCanMutate(changeRequest, actorUserId, actorRole);
-        assertNotCompleted(changeRequest);
         assertApproverManagementAllowed(changeRequest);
 
-        if (!groupRepository.existsById(groupId)) {
-            throw new DomainNotPermittedException(ERROR_NOT_FOUND, "Group not found.");
+        GroupEntity group = groupRepository.findById(groupId)
+                .orElseThrow(() -> new DomainNotPermittedException(ERROR_NOT_FOUND, "Group not found."));
+
+        // Duplicate check: group already an approver
+        if (crApproverGroupRepository.existsByChangeRequestIdAndGroupId(changeRequestId, groupId)) {
+            throw new DomainNotPermittedException("DUPLICATE_APPROVER_GROUP",
+                    "This group is already an approver on this change request.");
         }
 
-        List<UserEntity> groupUsers = groupMemberRepository
-                .findDistinctUsersByGroupIdInAndUserStatus(List.of(groupId), UserStatus.ACTIVE);
-        if (groupUsers.isEmpty()) {
-            return List.of();
-        }
+        CrApproverGroupEntity approverGroup = new CrApproverGroupEntity(changeRequest, group);
+        CrApproverGroupEntity saved = crApproverGroupRepository.save(approverGroup);
 
-        List<CrApproverEntity> existing = crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId);
-        Set<UUID> existingUserIds = existing.stream()
-                .map(entry -> entry.getUser().getId())
-                .collect(java.util.stream.Collectors.toSet());
-
-        int nextPosition = existing.size() + 1;
-        List<CrApproverEntity> additions = new java.util.ArrayList<>();
-        for (UserEntity user : groupUsers.stream().sorted(java.util.Comparator.comparing(UserEntity::getFullName))
-                .toList()) {
-            if (existingUserIds.contains(user.getId())) {
-                continue;
-            }
-            additions.add(new CrApproverEntity(changeRequest, user, nextPosition++));
-        }
-        if (additions.isEmpty()) {
-            return List.of();
-        }
-
-        List<CrApproverEntity> saved = crApproverRepository.saveAll(additions);
-        logActivity(changeRequest, changeRequest.getCreatedBy(), "CR_APPROVER_GROUP_ADDED",
-                Map.of("groupId", groupId.toString(), PAYLOAD_COUNT, saved.size()));
-        auditLogService.log("CR_APPROVER_GROUP_ADDED", ENTITY_CHANGE_REQUEST, changeRequestId,
+        logActivity(changeRequest, changeRequest.getCreatedBy(), ACTIVITY_CR_APPROVER_GROUP_ADDED,
+                Map.of(PAYLOAD_GROUP_ID, groupId.toString(), PAYLOAD_GROUP_NAME, group.getName()));
+        auditLogService.log(ACTIVITY_CR_APPROVER_GROUP_ADDED, ENTITY_CHANGE_REQUEST, changeRequestId,
                 actorUserId, resolveActorEmail(actorUserId),
-                Map.of("groupId", groupId.toString(), PAYLOAD_COUNT, saved.size(), "isRequired", isRequired),
+                Map.of(PAYLOAD_GROUP_ID, groupId.toString(), PAYLOAD_GROUP_NAME, group.getName()),
                 RequestContext.getCurrentIp());
+
+        // Notify group members if not in DRAFT
         if (changeRequest.getStatus() != ChangeRequestStatus.DRAFT) {
-            for (CrApproverEntity a : saved) {
-                notificationService.createAndPush(a.getUser().getId(), "APPROVER_ADDED",
-                        "Added as approver: " + changeRequest.getTitle(),
-                        "You have been added as an approver via group.",
-                        "/change-requests/" + changeRequestId);
-                emailService.sendApprovalRequestEmail(a.getUser().getEmail(), a.getUser().getFullName(),
-                        changeRequest.getTitle(), changeRequest.getId().toString());
+            List<UserEntity> groupMembers = groupMemberRepository
+                    .findDistinctUsersByGroupIdInAndUserStatus(List.of(groupId), UserStatus.ACTIVE);
+            for (UserEntity member : groupMembers) {
+                notificationService.createAndPush(member.getId(), NOTIFICATION_APPROVER_ADDED,
+                        "Added as approver via group: " + changeRequest.getTitle(),
+                        "You have been added as an approver via group '" + group.getName() + "'.",
+                        CR_LINK_PREFIX + changeRequestId);
+                emailService.sendApprovalRequestEmail(member.getEmail(), member.getFullName(),
+                        changeRequest.getTitle(), changeRequestId.toString());
             }
         }
-        Set<UUID> savedIds = saved.stream().map(CrApproverEntity::getId).collect(java.util.stream.Collectors.toSet());
-        return crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId).stream()
-                .filter(a -> savedIds.contains(a.getId()))
-                .toList();
+        return saved;
     }
 
     public void removeApprover(UUID changeRequestId, UUID approverId, UUID actorUserId, String actorRole) {
         ChangeRequestEntity changeRequest = getById(changeRequestId);
         assertCanMutate(changeRequest, actorUserId, actorRole);
-        assertNotCompleted(changeRequest);
         assertApproverManagementAllowed(changeRequest);
 
         CrApproverEntity approver = crApproverRepository.findById(approverId)
@@ -751,44 +756,7 @@ public class ChangeRequestService {
         auditLogService.log("CR_APPROVER_REMOVED", ENTITY_CHANGE_REQUEST, changeRequestId,
                 actorUserId, resolveActorEmail(actorUserId),
                 Map.of(PAYLOAD_APPROVER_ID, approverId.toString()), RequestContext.getCurrentIp());
-        changeRequest.evaluateApprovalClosure();
-        resequenceApprovers(changeRequestId);
-    }
-
-    public List<CrApproverEntity> reorderApprovers(UUID changeRequestId,
-            List<UUID> approverIds,
-            UUID actorUserId,
-            String actorRole) {
-        ChangeRequestEntity changeRequest = getById(changeRequestId);
-        assertCanMutate(changeRequest, actorUserId, actorRole);
-        assertNotCompleted(changeRequest);
-        assertApproverManagementAllowed(changeRequest);
-
-        List<CrApproverEntity> existing = crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId);
-        if (existing.size() != approverIds.size()) {
-            throw new InvalidRequestException("INVALID_ORDER",
-                    "Approver order payload does not match approver set.");
-        }
-
-        for (int i = 0; i < approverIds.size(); i++) {
-            UUID approverId = approverIds.get(i);
-            CrApproverEntity approver = existing.stream()
-                    .filter(a -> a.getId().equals(approverId))
-                    .findFirst()
-                    .orElseThrow(() -> new InvalidRequestException("INVALID_ORDER",
-                            "Approver order contains unknown IDs."));
-            approver.setPosition(i + 1);
-        }
-
-        List<CrApproverEntity> saved = crApproverRepository.saveAll(existing).stream()
-                .sorted(Comparator.comparingInt(CrApproverEntity::getPosition))
-                .toList();
-        logActivity(changeRequest, changeRequest.getCreatedBy(), "CR_APPROVERS_REORDERED",
-                Map.of(PAYLOAD_COUNT, saved.size()));
-        auditLogService.log("CR_APPROVERS_REORDERED", ENTITY_CHANGE_REQUEST, changeRequestId,
-                actorUserId, resolveActorEmail(actorUserId),
-                Map.of(PAYLOAD_COUNT, saved.size()), RequestContext.getCurrentIp());
-        return saved;
+        evaluateApprovalClosureWithGroups(changeRequest);
     }
 
     @Transactional(readOnly = true)
@@ -820,7 +788,7 @@ public class ChangeRequestService {
             Set<String> roleNames = user.getRoles().stream()
                     .map(io.audita.infrastructure.persistence.entity.RoleEntity::getName)
                     .collect(Collectors.toSet());
-            if (roleNames.stream().anyMatch(r -> "AUDITOR".equalsIgnoreCase(r))) {
+            if (roleNames.stream().anyMatch(r -> ROLE_AUDITOR.equalsIgnoreCase(r))) {
                 return;
             }
             String displayRole = roleNames.stream().findFirst().orElse(null);
@@ -855,19 +823,11 @@ public class ChangeRequestService {
         UserEntity actor = approver.getUser();
         assertCreatorSelfApprovalRule(changeRequest, actorUserId, actor);
 
-        if (changeRequest.getApprovalType() == ApprovalType.LINEAR) {
-            CrApproverEntity next = nextPendingApprover(changeRequestId);
-            if (next != null && !next.getId().equals(approver.getId())) {
-                throw new DomainNotPermittedException("OUT_OF_SEQUENCE",
-                        "Only the next pending approver can act in LINEAR mode.");
-            }
-        }
-
         approver.approve(comment);
-        changeRequest.markApprovalLocked();
-        changeRequest.evaluateApprovalClosure();
+        evaluateApprovalClosureWithGroups(changeRequest);
         crApproverRepository.save(approver);
         ChangeRequestEntity updated = changeRequestRepository.save(changeRequest);
+        metrics.increment("cr.approved");
         Map<String, Object> approvalPayload = new HashMap<>();
         approvalPayload.put(PAYLOAD_APPROVER_ID, approver.getId().toString());
         approvalPayload.put(PAYLOAD_STATUS, updated.getStatus().name());
@@ -880,10 +840,10 @@ public class ChangeRequestService {
                 Map.of(PAYLOAD_APPROVER_ID, approver.getId().toString(), PAYLOAD_STATUS, updated.getStatus().name()),
                 RequestContext.getCurrentIp());
         if (updated.getCreatedBy() != null) {
-            notificationService.createAndPush(updated.getCreatedBy().getId(), "APPROVAL_DECIDED",
+            notificationService.createAndPush(updated.getCreatedBy().getId(), NOTIFICATION_APPROVAL_DECIDED,
                     actor.getFullName() + " approved " + updated.getTitle(),
                     "The change request has been approved.",
-                    "/change-requests/" + updated.getId());
+                    CR_LINK_PREFIX + updated.getId());
             emailService.sendApprovalDecisionEmail(updated.getCreatedBy().getEmail(),
                     updated.getCreatedBy().getFullName(), updated.getTitle(),
                     updated.getId().toString(), "approved", actor.getFullName());
@@ -903,19 +863,11 @@ public class ChangeRequestService {
         UserEntity actor = approver.getUser();
         assertCreatorSelfApprovalRule(changeRequest, actorUserId, actor);
 
-        if (changeRequest.getApprovalType() == ApprovalType.LINEAR) {
-            CrApproverEntity next = nextPendingApprover(changeRequestId);
-            if (next != null && !next.getId().equals(approver.getId())) {
-                throw new DomainNotPermittedException("OUT_OF_SEQUENCE",
-                        "Only the next pending approver can act in LINEAR mode.");
-            }
-        }
-
         approver.reject(reason);
-        changeRequest.markApprovalLocked();
-        changeRequest.evaluateApprovalClosure();
+        evaluateApprovalClosureWithGroups(changeRequest);
         crApproverRepository.save(approver);
         ChangeRequestEntity updated = changeRequestRepository.save(changeRequest);
+        metrics.increment("cr.rejected");
         Map<String, Object> rejectionPayload = new HashMap<>();
         rejectionPayload.put(PAYLOAD_APPROVER_ID, approver.getId().toString());
         rejectionPayload.put(PAYLOAD_STATUS, updated.getStatus().name());
@@ -928,10 +880,10 @@ public class ChangeRequestService {
                 rejectionPayload,
                 RequestContext.getCurrentIp());
         if (updated.getCreatedBy() != null) {
-            notificationService.createAndPush(updated.getCreatedBy().getId(), "APPROVAL_DECIDED",
+            notificationService.createAndPush(updated.getCreatedBy().getId(), NOTIFICATION_APPROVAL_DECIDED,
                     actor.getFullName() + " rejected " + updated.getTitle(),
                     "The change request has been rejected. Reason: " + (reason != null ? reason : "No reason provided"),
-                    "/change-requests/" + updated.getId());
+                    CR_LINK_PREFIX + updated.getId());
             emailService.sendApprovalDecisionEmail(updated.getCreatedBy().getEmail(),
                     updated.getCreatedBy().getFullName(), updated.getTitle(),
                     updated.getId().toString(), "rejected", actor.getFullName());
@@ -1130,14 +1082,10 @@ public class ChangeRequestService {
     public record CreateRequest(String title,
             String description,
             Priority priority,
-            RiskLevel riskLevel,
-            String category,
-            ApprovalType approvalType,
             OffsetDateTime scheduledStart,
             OffsetDateTime scheduledEnd,
             List<String> affectedSystems,
             UUID createdById,
-            RequestWorkflowMode workflowMode,
             UUID requestDepartmentId,
             UUID destinationDepartmentId,
             UUID requestGroupId,
@@ -1148,9 +1096,6 @@ public class ChangeRequestService {
             String title,
             String description,
             Priority priority,
-            RiskLevel riskLevel,
-            String category,
-            ApprovalType approvalType,
             OffsetDateTime scheduledStart,
             OffsetDateTime scheduledEnd,
             boolean scheduledStartProvided,
@@ -1158,7 +1103,6 @@ public class ChangeRequestService {
             List<String> affectedSystems,
             UUID actorUserId,
             String actorRole,
-            RequestWorkflowMode workflowMode,
             UUID requestDepartmentId,
             UUID destinationDepartmentId,
             UUID requestGroupId,
@@ -1172,22 +1116,6 @@ public class ChangeRequestService {
         }
     }
 
-    private CrApproverEntity nextPendingApprover(UUID changeRequestId) {
-        return crApproverRepository.findByChangeRequestIdOrderByPositionAsc(changeRequestId).stream()
-                .filter(a -> a.getStatus() == ApproverStatus.PENDING)
-                .findFirst()
-                .orElse(null);
-    }
-
-    private void resequenceApprovers(UUID changeRequestId) {
-        List<CrApproverEntity> approvers = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(changeRequestId);
-        for (int i = 0; i < approvers.size(); i++) {
-            approvers.get(i).setPosition(i + 1);
-        }
-        crApproverRepository.saveAll(approvers);
-    }
-
     private void ensureDefaultApprovers(ChangeRequestEntity changeRequest) {
         UUID changeRequestId = changeRequest.getId();
         List<UUID> configuredUserIds = resolveUuidListSetting(WORKFLOW_DEFAULT_APPROVER_USER_IDS_KEY);
@@ -1198,7 +1126,7 @@ public class ChangeRequestService {
         }
 
         List<CrApproverEntity> existingApprovers = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(changeRequestId);
+                .findByChangeRequestIdOrderByCreatedAtAsc(changeRequestId);
         Map<UUID, CrApproverEntity> existingByUserId = existingApprovers.stream()
                 .collect(java.util.stream.Collectors.toMap(
                         approver -> approver.getUser().getId(),
@@ -1221,7 +1149,6 @@ public class ChangeRequestService {
                 .sorted(java.util.Comparator.comparing(UserEntity::getFullName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
 
-        int nextPosition = existingApprovers.size() + 1;
         List<CrApproverEntity> newApprovers = new java.util.ArrayList<>();
         for (UserEntity user : eligibleUsers) {
             if (existingByUserId.containsKey(user.getId())) {
@@ -1230,8 +1157,7 @@ public class ChangeRequestService {
 
             CrApproverEntity approver = new CrApproverEntity(
                     changeRequest,
-                    user,
-                    nextPosition++);
+                    user);
             newApprovers.add(approver);
         }
 
@@ -1258,7 +1184,7 @@ public class ChangeRequestService {
                 .map(watcher -> watcher.getUser().getId())
                 .collect(Collectors.toSet());
         Set<UUID> existingApproverUserIds = crApproverRepository
-                .findByChangeRequestIdOrderByPositionAsc(changeRequestId)
+                .findByChangeRequestIdOrderByCreatedAtAsc(changeRequestId)
                 .stream()
                 .map(approver -> approver.getUser().getId())
                 .collect(Collectors.toSet());
@@ -1286,20 +1212,6 @@ public class ChangeRequestService {
         logActivity(changeRequest, changeRequest.getCreatedBy(), "CR_WATCHERS_AUTO_ADDED", Map.of(
                 PAYLOAD_COUNT, newWatchers.size(),
                 PAYLOAD_STATUS, changeRequest.getStatus().name()));
-    }
-
-    private void ensureDefaultDeploymentWatchers(ChangeRequestEntity changeRequest) {
-        List<UUID> userIds = resolveUuidListSetting(WORKFLOW_DEFAULT_DEPLOYMENT_USER_IDS_KEY);
-        List<UUID> groupIds = resolveUuidListSetting(WORKFLOW_DEFAULT_DEPLOYMENT_GROUP_IDS_KEY);
-        for (UserEntity user : resolveActiveWatcherUsers(userIds, groupIds)) {
-            UUID userId = user.getId();
-            if (crWatcherRepository.existsByChangeRequestIdAndUserId(changeRequest.getId(), userId) ||
-                    changeRequest.getApprovers().stream().anyMatch(a -> a.getUser().getId().equals(userId)) ||
-                    isAuditor(user)) {
-                continue;
-            }
-            crWatcherRepository.save(new CrWatcherEntity(changeRequest, user));
-        }
     }
 
     private List<UserEntity> resolveActiveWatcherUsers(List<UUID> userIds, List<UUID> groupIds) {
@@ -1350,6 +1262,54 @@ public class ChangeRequestService {
         }
     }
 
+    /**
+     * Evaluates approval closure with group-awareness.
+     * A group is approved when ANY of its members has a direct APPROVED approver
+     * row.
+     * A group is rejected when ANY of its members has a direct REJECTED approver
+     * row.
+     */
+    private void evaluateApprovalClosureWithGroups(ChangeRequestEntity changeRequest) {
+        List<CrApproverGroupEntity> approverGroups = crApproverGroupRepository
+                .findByChangeRequestId(changeRequest.getId());
+        boolean allGroupsApproved = true;
+        boolean anyGroupRejected = false;
+        for (CrApproverGroupEntity ag : approverGroups) {
+            GroupApprovalResult result = evaluateGroupApproval(changeRequest, ag);
+            if (!result.approved()) {
+                allGroupsApproved = false;
+            }
+            if (result.rejected()) {
+                anyGroupRejected = true;
+            }
+        }
+        changeRequest.evaluateApprovalClosure(allGroupsApproved, anyGroupRejected);
+    }
+
+    private GroupApprovalResult evaluateGroupApproval(ChangeRequestEntity changeRequest, CrApproverGroupEntity ag) {
+        List<UserEntity> groupMembers = groupMemberRepository
+                .findDistinctUsersByGroupIdInAndUserStatus(
+                        List.of(ag.getGroup().getId()), UserStatus.ACTIVE);
+        boolean groupHasApproval = false;
+        boolean groupHasRejection = false;
+        for (UserEntity member : groupMembers) {
+            var directApprover = crApproverRepository.findByChangeRequestIdAndUserId(
+                    changeRequest.getId(), member.getId());
+            if (directApprover.isPresent()) {
+                if (directApprover.get().getStatus() == ApproverStatus.APPROVED) {
+                    groupHasApproval = true;
+                }
+                if (directApprover.get().getStatus() == ApproverStatus.REJECTED) {
+                    groupHasRejection = true;
+                }
+            }
+        }
+        return new GroupApprovalResult(groupHasApproval, groupHasRejection);
+    }
+
+    private record GroupApprovalResult(boolean approved, boolean rejected) {
+    }
+
     private void initializeActivityActor(ActivityStreamEntity activityStream) {
         UserEntity actor = activityStream.getActor();
         if (actor != null) {
@@ -1374,7 +1334,7 @@ public class ChangeRequestService {
     }
 
     private void assertCanMutate(ChangeRequestEntity changeRequest, UUID actorUserId, Set<String> actorPermissions) {
-        if (actorPermissions != null && actorPermissions.contains("cr.view.all")) {
+        if (actorPermissions != null && actorPermissions.contains(PERMISSION_CR_VIEW_ALL)) {
             return;
         }
         UserEntity createdBy = changeRequest.getCreatedBy();
@@ -1389,7 +1349,7 @@ public class ChangeRequestService {
     private void assertCanMutate(ChangeRequestEntity changeRequest, UUID actorUserId, String actorRole) {
         Set<String> perms = new HashSet<>();
         if (actorRole != null && ELEVATED_ROLES.contains(actorRole.toUpperCase())) {
-            perms.add("cr.view.all");
+            perms.add(PERMISSION_CR_VIEW_ALL);
         }
         assertCanMutate(changeRequest, actorUserId, perms);
     }
@@ -1419,7 +1379,7 @@ public class ChangeRequestService {
     }
 
     private boolean hasGlobalViewAccess(Set<String> viewerPermissions) {
-        return viewerPermissions != null && viewerPermissions.contains("cr.view.all");
+        return viewerPermissions != null && viewerPermissions.contains(PERMISSION_CR_VIEW_ALL);
     }
 
     private boolean hasGlobalViewAccess(String viewerRole) {
@@ -1428,9 +1388,18 @@ public class ChangeRequestService {
     }
 
     private void assertApproverManagementAllowed(ChangeRequestEntity changeRequest) {
-        if (!changeRequest.getStatus().isEditable()) {
+        ChangeRequestStatus status = changeRequest.getStatus();
+        if (status != ChangeRequestStatus.DRAFT && status != ChangeRequestStatus.PENDING_APPROVAL) {
             throw new InvalidStateTransitionException("APPROVER_MUTATION_CLOSED",
-                    "Approvers can only be modified while the change request is open.");
+                    "Approvers can only be modified while the change request is in DRAFT or PENDING_APPROVAL.");
+        }
+    }
+
+    private void assertWatcherManagementAllowed(ChangeRequestEntity changeRequest) {
+        ChangeRequestStatus status = changeRequest.getStatus();
+        if (status == ChangeRequestStatus.REJECTED || status == ChangeRequestStatus.CANCELLED) {
+            throw new InvalidStateTransitionException("WATCHER_MUTATION_CLOSED",
+                    "Watchers cannot be modified on a rejected or cancelled request.");
         }
     }
 
@@ -1454,13 +1423,20 @@ public class ChangeRequestService {
         if (crWatcherRepository.existsByChangeRequestIdAndUserId(changeRequest.getId(), viewerId)) {
             return true;
         }
-        return deploymentService.getByRequestId(changeRequest.getId())
-                .map(d -> d.getAssignee() != null && d.getAssignee().getId().equals(viewerId))
-                .orElse(false);
+        // Check group-level participation: is the viewer a member of any approver or
+        // watcher group?
+        List<UUID> approverGroupIds = crApproverGroupRepository.findGroupIdsByChangeRequestId(changeRequest.getId());
+        if (!approverGroupIds.isEmpty()
+                && groupMemberRepository.existsByGroupIdInAndUserId(approverGroupIds, viewerId)) {
+            return true;
+        }
+        List<UUID> watcherGroupIds = crWatcherGroupRepository.findGroupIdsByChangeRequestId(changeRequest.getId());
+        return !watcherGroupIds.isEmpty()
+                && groupMemberRepository.existsByGroupIdInAndUserId(watcherGroupIds, viewerId);
     }
 
     private boolean isAuditor(UserEntity user) {
-        return user.getRoles().stream().anyMatch(r -> "AUDITOR".equalsIgnoreCase(r.getName()));
+        return user.getRoles().stream().anyMatch(r -> ROLE_AUDITOR.equalsIgnoreCase(r.getName()));
     }
 
     private boolean isAllowedMimeType(String mimeType) {
@@ -1610,34 +1586,5 @@ public class ChangeRequestService {
         long next = sequence + 1;
         orgSettingRepository.save(new OrgSettingEntity(REQUEST_ID_SEQUENCE_KEY, Long.toString(next)));
         return prefix + "-" + String.format("%06d", next);
-    }
-
-    private long resolveSlaHours(Priority priority) {
-        if (priority == null) {
-            return 48;
-        }
-        String key = switch (priority) {
-            case CRITICAL -> "sla.deadline_hours.critical";
-            case HIGH -> "sla.deadline_hours.high";
-            case MEDIUM -> "sla.deadline_hours.medium";
-            case LOW -> "sla.deadline_hours.low";
-        };
-        long defaultHours = switch (priority) {
-            case CRITICAL -> 8;
-            case HIGH -> 24;
-            case MEDIUM -> 48;
-            case LOW -> 72;
-        };
-        return orgSettingRepository.findById(key)
-                .map(setting -> setting.getValue().trim())
-                .map(value -> {
-                    try {
-                        long parsed = Long.parseLong(value);
-                        return parsed > 0 ? parsed : defaultHours;
-                    } catch (NumberFormatException _) {
-                        return defaultHours;
-                    }
-                })
-                .orElse(defaultHours);
     }
 }

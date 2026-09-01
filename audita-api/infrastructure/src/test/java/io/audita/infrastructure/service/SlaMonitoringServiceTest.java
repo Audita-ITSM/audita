@@ -1,9 +1,7 @@
 package io.audita.infrastructure.service;
 
-import io.audita.domain.model.ApprovalType;
 import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.Priority;
-import io.audita.domain.model.RiskLevel;
 import io.audita.domain.model.TenantStatus;
 import io.audita.infrastructure.persistence.entity.ChangeRequestEntity;
 import io.audita.infrastructure.persistence.entity.CrApproverEntity;
@@ -27,6 +25,7 @@ import org.springframework.transaction.TransactionStatus;
 
 import java.time.OffsetDateTime;
 import java.time.Duration;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -66,21 +65,17 @@ class SlaMonitoringServiceTest {
     void evaluate_emits_warning_notifications_without_breach_email() {
         ChangeRequestEntity cr = warningCr();
         UserEntity creator = cr.getCreatedBy();
-        UserEntity approverUser = user("approver@example.com", "Approver Two");
         TenantEntity tenant = activeTenant();
 
-        CrApproverEntity approver = new CrApproverEntity(cr, approverUser, 1);
         when(tenantRepository.findByStatus(TenantStatus.ACTIVE)).thenReturn(List.of(tenant));
         when(orgSettingRepository.findById("sla.warning_before_hours")).thenReturn(Optional.empty());
         when(changeRequestRepository.findSlaWarning(any(), any())).thenReturn(List.of(cr));
         when(changeRequestRepository.findSlaBreached(any())).thenReturn(List.of());
-        when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(cr.getId())).thenReturn(List.of(approver));
 
         slaMonitoringService.evaluate();
 
         verify(activityStreamRepository).save(any());
         verify(notificationService).createAndPush(eq(creator.getId()), eq("SLA_WARNING"), any(), any(), any());
-        verify(notificationService).createAndPush(eq(approverUser.getId()), eq("SLA_WARNING"), any(), any(), any());
     }
 
     @Test
@@ -93,7 +88,6 @@ class SlaMonitoringServiceTest {
         when(orgSettingRepository.findById("sla.warning_before_hours")).thenReturn(Optional.empty());
         when(changeRequestRepository.findSlaWarning(any(), any())).thenReturn(List.of());
         when(changeRequestRepository.findSlaBreached(any())).thenReturn(List.of(cr));
-        when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(cr.getId())).thenReturn(List.of());
 
         slaMonitoringService.evaluate();
 
@@ -116,7 +110,6 @@ class SlaMonitoringServiceTest {
                 .thenReturn(Optional.of(new OrgSettingEntity("sla.warning_before_hours", "3")));
         when(changeRequestRepository.findSlaWarning(any(), any())).thenReturn(List.of(cr));
         when(changeRequestRepository.findSlaBreached(any())).thenReturn(List.of());
-        when(crApproverRepository.findByChangeRequestIdOrderByPositionAsc(cr.getId())).thenReturn(List.of());
 
         slaMonitoringService.evaluate();
 
@@ -133,11 +126,9 @@ class SlaMonitoringServiceTest {
         ReflectionTestUtils.setField(cr, "id", UUID.randomUUID());
         cr.setTitle("Firewall update");
         cr.setPriority(Priority.HIGH);
-        cr.setRiskLevel(RiskLevel.MEDIUM);
-        cr.setApprovalType(ApprovalType.LINEAR);
         cr.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
-        cr.setSlaDeadline(OffsetDateTime.now().plusMinutes(30));
         cr.setCreatedBy(user("creator@example.com", "Creator One"));
+        cr.setScheduledEnd(OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(30));
         return cr;
     }
 

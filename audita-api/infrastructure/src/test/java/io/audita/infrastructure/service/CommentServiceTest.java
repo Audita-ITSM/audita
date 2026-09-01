@@ -7,6 +7,7 @@ import io.audita.infrastructure.persistence.repository.ActivityStreamRepository;
 import io.audita.infrastructure.persistence.repository.ChangeRequestRepository;
 import io.audita.infrastructure.persistence.repository.CommentMentionRepository;
 import io.audita.infrastructure.persistence.repository.CommentRepository;
+import io.audita.infrastructure.persistence.repository.CrWatcherRepository;
 import io.audita.infrastructure.persistence.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,15 +32,24 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CommentServiceTest {
 
-    @Mock ChangeRequestRepository changeRequestRepository;
-    @Mock CommentRepository commentRepository;
-    @Mock CommentMentionRepository commentMentionRepository;
-    @Mock UserRepository userRepository;
-    @Mock ActivityStreamRepository activityStreamRepository;
-    @Mock NotificationService notificationService;
-    @Mock EmailService emailService;
-    @Mock MentionNotifier mentionNotifier;
-    @Mock MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
+    @Mock
+    ChangeRequestRepository changeRequestRepository;
+    @Mock
+    CommentRepository commentRepository;
+    @Mock
+    CommentMentionRepository commentMentionRepository;
+    @Mock
+    CrWatcherRepository crWatcherRepository;
+    @Mock
+    UserRepository userRepository;
+    @Mock
+    ActivityStreamRepository activityStreamRepository;
+    @Mock
+    NotificationService notificationService;
+    @Mock
+    MentionNotifier mentionNotifier;
+    @Mock
+    MentionWatcherEnrollmentService mentionWatcherEnrollmentService;
 
     @InjectMocks
     CommentService commentService;
@@ -77,8 +87,7 @@ class CommentServiceTest {
         CommentEntity created = commentService.create(
                 crId,
                 authorId,
-                "Hello team @bob@example.com"
-        );
+                "Hello team @bob@example.com");
 
         assertThat(created.getBody()).contains("Hello");
         assertThat(created.getBody()).doesNotContain("<script>");
@@ -93,6 +102,48 @@ class CommentServiceTest {
                 eq(Set.of(mentioned)));
         verify(commentMentionRepository).save(any());
         verify(activityStreamRepository).save(any());
+    }
+
+    @Test
+    void create_resolves_data_id_mentions_and_enrolls_watchers() {
+        UUID crId = UUID.randomUUID();
+        UUID authorId = UUID.randomUUID();
+        UUID mentionedId = UUID.randomUUID();
+
+        ChangeRequestEntity cr = new ChangeRequestEntity();
+        ReflectionTestUtils.setField(cr, "id", crId);
+        cr.setTitle("Redis upgrade");
+
+        UserEntity author = new UserEntity("author@example.com", "Author One");
+        ReflectionTestUtils.setField(author, "id", authorId);
+
+        UserEntity mentioned = new UserEntity("bob@example.com", "Bob Two");
+        ReflectionTestUtils.setField(mentioned, "id", mentionedId);
+
+        String mentionHtml = "<p>Please review <span data-type=\"mention\" class=\"mention\" "
+                + "data-id=\"" + mentionedId + "\" data-label=\"Bob Two\">@Bob Two</span></p>";
+
+        when(changeRequestRepository.findById(crId)).thenReturn(Optional.of(cr));
+        when(userRepository.findById(authorId)).thenReturn(Optional.of(author));
+        when(mentionNotifier.processMentions(
+                eq(mentionHtml),
+                eq(authorId),
+                eq("Redis upgrade"),
+                eq("/change-requests/" + crId)))
+                .thenReturn(Set.of(mentioned));
+        when(commentRepository.save(any(CommentEntity.class))).thenAnswer(inv -> {
+            CommentEntity c = inv.getArgument(0);
+            ReflectionTestUtils.setField(c, "id", UUID.randomUUID());
+            return c;
+        });
+
+        commentService.create(crId, authorId, mentionHtml);
+
+        verify(mentionWatcherEnrollmentService).ensureMentionedUsersCanViewRequest(
+                eq(cr),
+                eq(authorId),
+                eq(Set.of(mentioned)));
+        verify(commentMentionRepository).save(any());
     }
 
     @Test

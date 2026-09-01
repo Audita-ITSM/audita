@@ -22,14 +22,16 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Comprehensive E2E test covering every implemented endpoint across all sprints:
+ * Comprehensive E2E test covering every implemented endpoint across all
+ * sprints:
  *
- *  Sprint 1 — Platform bootstrap, super admin auth (login / refresh / logout)
- *  Sprint 2 — Tenant provisioning, user invite/accept, roles, groups
- *  Sprint 3 — Change request full lifecycle (create → update → submit → approve/reject)
- *             Attachments, custom fields, approver management, activity stream
- *  Sprint 4 — Comments, notifications, SSE stream token
- *  Sprint 5 — Audit trail, admin settings, password reset flow
+ * Sprint 1 — Platform bootstrap, super admin auth (login / refresh / logout)
+ * Sprint 2 — Tenant provisioning, user invite/accept, roles, groups
+ * Sprint 3 — Change request full lifecycle (create → update → submit →
+ * approve/reject)
+ * Attachments, custom fields, approver management, activity stream
+ * Sprint 4 — Comments, notifications, SSE stream token
+ * Sprint 5 — Audit trail, admin settings, password reset flow
  *
  * Tests are ordered and share state via static fields — each test builds on the
  * state set up by the previous one (realistic user journey).
@@ -37,13 +39,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * All Hibernate naming-strategy and JPQL issues that surface here are
  * caught and fixed in the production codebase.
  */
-@SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {
-            "spring.task.scheduling.enabled=false",
-            "audita.storage.local.base-path=/tmp/audita-test-uploads"
-        }
-)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "spring.task.scheduling.enabled=false",
+        "audita.storage.local.base-path=/tmp/audita-test-uploads"
+})
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AllSprintsE2ETest {
@@ -51,13 +50,14 @@ class AllSprintsE2ETest {
     // ── Testcontainers ────────────────────────────────────────────────────────
 
     @SuppressWarnings("resource")
-    static final PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16")
-                    .withDatabaseName("audita_all_sprints")
-                    .withUsername("audita")
-                    .withPassword("secret");
+    static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16")
+            .withDatabaseName("audita_all_sprints")
+            .withUsername("audita")
+            .withPassword("secret");
 
-    static { postgres.start(); }
+    static {
+        postgres.start();
+    }
 
     @DynamicPropertySource
     static void configureDatasource(DynamicPropertyRegistry r) {
@@ -66,12 +66,13 @@ class AllSprintsE2ETest {
         r.add("spring.datasource.password", postgres::getPassword);
     }
 
-    @LocalServerPort int port;
+    @LocalServerPort
+    int port;
 
     // ── Shared state set by earlier tests ─────────────────────────────────────
 
     // Super admin
-    String saEmail    = "superadmin@audita.io";
+    String saEmail = "superadmin@audita.io";
     String saPassword = "SuperAdmin@Platform1!";
     String saToken;
 
@@ -81,22 +82,22 @@ class AllSprintsE2ETest {
     String tenantId;
 
     // Org admin
-    String adminEmail    = "admin@acme.test";
-    String adminName     = "Alice Admin";
+    String adminEmail = "admin@acme.test";
+    String adminName = "Alice Admin";
     String adminPassword = "Admin@Acme1!Pass";
     String adminToken;
     String adminUserId;
 
     // Org approver
-    String approverEmail    = "approver@acme.test";
-    String approverName     = "Bob Approver";
+    String approverEmail = "approver@acme.test";
+    String approverName = "Bob Approver";
     String approverPassword = "Approver@Acme1!Pass";
     String approverToken;
     String approverUserId;
 
     // Org requester
-    String requesterEmail    = "requester@acme.test";
-    String requesterName     = "Carol Requester";
+    String requesterEmail = "requester@acme.test";
+    String requesterName = "Carol Requester";
     String requesterPassword = "Requester@Acme1!Pass";
     String requesterToken;
     String requesterUserId;
@@ -116,20 +117,22 @@ class AllSprintsE2ETest {
     // ── Infrastructure ────────────────────────────────────────────────────────
 
     final ObjectMapper mapper = new ObjectMapper();
-    final HttpClient  http    = HttpClient.newHttpClient();
+    final HttpClient http = HttpClient.newHttpClient();
 
     // ═══════════════════════════════════════════════════════════════════════════
     // SPRINT 1 — Bootstrap & Super Admin Auth
     // ═══════════════════════════════════════════════════════════════════════════
 
-    @Test @Order(10)
+    @Test
+    @Order(10)
     void s1_bootstrap_status_not_done() throws Exception {
         var r = getAnon("/api/platform/v1/bootstrap/status");
         assertThat(r.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(r.body()).get("onboardingCompleted").asBoolean()).isFalse();
     }
 
-    @Test @Order(11)
+    @Test
+    @Order(11)
     void s1_bootstrap_super_admin() throws Exception {
         String body = json("""
                 {"fullName":"Platform Admin","email":"%s","password":"%s"}
@@ -140,7 +143,8 @@ class AllSprintsE2ETest {
                 .isEqualTo(200);
     }
 
-    @Test @Order(12)
+    @Test
+    @Order(12)
     void s1_bootstrap_idempotent_returns_error() throws Exception {
         String body = json("""
                 {"fullName":"Another","email":"other@x.com","password":"%s"}
@@ -149,27 +153,32 @@ class AllSprintsE2ETest {
         assertThat(r.statusCode()).isIn(400, 403, 409);
     }
 
-    @Test @Order(13)
+    @Test
+    @Order(13)
     void s1_bootstrap_status_is_done() throws Exception {
         var r = getAnon("/api/platform/v1/bootstrap/status");
         assertThat(mapper.readTree(r.body()).get("onboardingCompleted").asBoolean()).isTrue();
     }
 
-    @Test @Order(14)
+    @Test
+    @Order(14)
     void s1_super_admin_login() throws Exception {
         saToken = loginAndGetToken("", saEmail, saPassword);
         assertThat(saToken).isNotBlank();
     }
 
-    @Test @Order(15)
+    @Test
+    @Order(15)
     void s1_token_refresh() throws Exception {
-        // The refresh cookie is set via HttpOnly cookie; use logout to test that path instead.
+        // The refresh cookie is set via HttpOnly cookie; use logout to test that path
+        // instead.
         // Verify access token is still valid by calling a protected endpoint.
         var r = getWithToken("/api/platform/v1/bootstrap/status", "", saToken);
         assertThat(r.statusCode()).isEqualTo(200);
     }
 
-    @Test @Order(75)
+    @Test
+    @Order(75)
     void s5_forgot_password_flow() throws Exception {
         // Run after tenant + admin user exist so the full flow can be exercised.
         String body = json("""
@@ -186,7 +195,8 @@ class AllSprintsE2ETest {
     // SPRINT 2 — Tenant + User Management
     // ═══════════════════════════════════════════════════════════════════════════
 
-    @Test @Order(20)
+    @Test
+    @Order(20)
     void s2_provision_tenant() throws Exception {
         String body = json("""
                 {"name":"%s","slug":"%s","adminEmail":"%s","adminFullName":"%s"}
@@ -201,7 +211,8 @@ class AllSprintsE2ETest {
         assertThat(t.get("status").asText()).isEqualTo("ACTIVE");
     }
 
-    @Test @Order(21)
+    @Test
+    @Order(21)
     void s2_list_tenants() throws Exception {
         var r = getWithToken("/api/platform/v1/tenants", "", saToken);
         assertThat(r.statusCode()).isEqualTo(200);
@@ -209,14 +220,16 @@ class AllSprintsE2ETest {
         assertThat(page.get("totalElements").asInt()).isGreaterThanOrEqualTo(1);
     }
 
-    @Test @Order(22)
+    @Test
+    @Order(22)
     void s2_get_tenant_by_id() throws Exception {
         var r = getWithToken("/api/platform/v1/tenants/" + tenantId, "", saToken);
         assertThat(r.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(r.body()).get("id").asText()).isEqualTo(tenantId);
     }
 
-    @Test @Order(23)
+    @Test
+    @Order(23)
     void s2_update_tenant() throws Exception {
         String body = json("""
                 {"name":"Acme Corporation"}
@@ -227,7 +240,8 @@ class AllSprintsE2ETest {
                 .isEqualTo(200);
     }
 
-    @Test @Order(24)
+    @Test
+    @Order(24)
     void s2_add_allowed_domain() throws Exception {
         String body = json("""
                 {"domain":"acme.test"}
@@ -236,13 +250,15 @@ class AllSprintsE2ETest {
         assertThat(r.statusCode()).isIn(200, 201);
     }
 
-    @Test @Order(25)
+    @Test
+    @Order(25)
     void s2_list_domains() throws Exception {
         var r = getWithToken("/api/platform/v1/tenants/" + tenantId + "/domains", "", saToken);
         assertThat(r.statusCode()).isEqualTo(200);
     }
 
-    @Test @Order(26)
+    @Test
+    @Order(26)
     void s2_normalize_roles_and_accept_admin_invite() throws Exception {
         // Role names must be UPPERCASE for Spring Security hasAnyRole() checks
         normalizeRoleNames(orgSlug);
@@ -259,7 +275,8 @@ class AllSprintsE2ETest {
                 .isEqualTo(200);
     }
 
-    @Test @Order(27)
+    @Test
+    @Order(27)
     void s2_admin_login() throws Exception {
         adminToken = loginAndGetToken(orgSlug, adminEmail, adminPassword);
         assertThat(adminToken).isNotBlank();
@@ -274,13 +291,15 @@ class AllSprintsE2ETest {
         assertThat(adminUserId).isNotBlank();
     }
 
-    @Test @Order(28)
+    @Test
+    @Order(28)
     void s2_list_roles() throws Exception {
         var r = getWithToken("/api/v1/roles", orgSlug, adminToken);
         assertThat(r.statusCode()).isEqualTo(200);
     }
 
-    @Test @Order(29)
+    @Test
+    @Order(29)
     void s2_invite_approver_and_accept() throws Exception {
         String approverRoleId = readRoleId(orgSlug, "REQUESTER");
         String body = json("""
@@ -302,7 +321,8 @@ class AllSprintsE2ETest {
         assertThat(approverToken).isNotBlank();
     }
 
-    @Test @Order(30)
+    @Test
+    @Order(30)
     void s2_invite_requester_and_accept() throws Exception {
         String requesterRoleId = readRoleId(orgSlug, "REQUESTER");
         String body = json("""
@@ -332,14 +352,16 @@ class AllSprintsE2ETest {
         }
     }
 
-    @Test @Order(31)
+    @Test
+    @Order(31)
     void s2_get_user_by_id() throws Exception {
         var r = getWithToken("/api/v1/users/" + adminUserId, orgSlug, adminToken);
         assertThat(r.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(r.body()).get("email").asText()).isEqualTo(adminEmail);
     }
 
-    @Test @Order(32)
+    @Test
+    @Order(32)
     void s2_update_user() throws Exception {
         String body = json("""
                 {"fullName":"Alice Admin (Updated)"}
@@ -350,7 +372,8 @@ class AllSprintsE2ETest {
                 .isEqualTo(200);
     }
 
-    @Test @Order(33)
+    @Test
+    @Order(33)
     void s2_deactivate_and_reactivate_user() throws Exception {
         // Deactivate requester (void return → 200 or 204 with no body)
         var deact = postWithToken("/api/v1/users/" + requesterUserId + "/deactivate", orgSlug, "{}", adminToken);
@@ -372,11 +395,13 @@ class AllSprintsE2ETest {
         var userR2 = getWithToken("/api/v1/users/" + requesterUserId, orgSlug, adminToken);
         assertThat(mapper.readTree(userR2.body()).get("status").asText()).isEqualTo("ACTIVE");
 
-        // Refresh requester token — tokenVersion was incremented by deactivate+reactivate
+        // Refresh requester token — tokenVersion was incremented by
+        // deactivate+reactivate
         requesterToken = loginAndGetToken(orgSlug, requesterEmail, requesterPassword);
     }
 
-    @Test @Order(34)
+    @Test
+    @Order(34)
     void s2_create_group_and_manage_members() throws Exception {
         String body = json("""
                 {"name":"Platform Engineers","description":"Core infra team"}
@@ -403,7 +428,8 @@ class AllSprintsE2ETest {
                 .isIn(200, 201, 204);
 
         // List members
-        assertThat(getWithToken("/api/v1/groups/" + groupId + "/members", orgSlug, adminToken).statusCode()).isEqualTo(200);
+        assertThat(getWithToken("/api/v1/groups/" + groupId + "/members", orgSlug, adminToken).statusCode())
+                .isEqualTo(200);
 
         // Remove member
         var removeR = deleteWithToken("/api/v1/groups/" + groupId + "/members/" + approverUserId, orgSlug, adminToken);
@@ -423,7 +449,8 @@ class AllSprintsE2ETest {
     // SPRINT 3 — Change Request Lifecycle
     // ═══════════════════════════════════════════════════════════════════════════
 
-    @Test @Order(40)
+    @Test
+    @Order(40)
     void s3_create_change_request() throws Exception {
         String body = json("""
                 {
@@ -446,21 +473,24 @@ class AllSprintsE2ETest {
         assertThat(crId).isNotBlank();
     }
 
-    @Test @Order(41)
+    @Test
+    @Order(41)
     void s3_list_change_requests() throws Exception {
         var r = getWithToken("/api/v1/change-requests", orgSlug, requesterToken);
         assertThat(r.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(r.body()).get("totalElements").asInt()).isGreaterThanOrEqualTo(1);
     }
 
-    @Test @Order(42)
+    @Test
+    @Order(42)
     void s3_get_change_request_by_id() throws Exception {
         var r = getWithToken("/api/v1/change-requests/" + crId, orgSlug, requesterToken);
         assertThat(r.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(r.body()).get("id").asText()).isEqualTo(crId);
     }
 
-    @Test @Order(43)
+    @Test
+    @Order(43)
     void s3_update_change_request() throws Exception {
         String body = json("""
                 {
@@ -476,7 +506,8 @@ class AllSprintsE2ETest {
         assertThat(mapper.readTree(r.body()).get("priority").asText()).isEqualTo("CRITICAL");
     }
 
-    @Test @Order(44)
+    @Test
+    @Order(44)
     void s3_add_approver_to_cr() throws Exception {
         String body = json("""
                 {"userId":"%s","isRequired":true}
@@ -489,7 +520,8 @@ class AllSprintsE2ETest {
         approverEntityId = approver.get("id").asText();
     }
 
-    @Test @Order(45)
+    @Test
+    @Order(45)
     void s3_list_approvers() throws Exception {
         var r = getWithToken("/api/v1/change-requests/" + crId + "/approvers", orgSlug, adminToken);
         assertThat(r.statusCode()).isEqualTo(200);
@@ -498,7 +530,8 @@ class AllSprintsE2ETest {
         assertThat(approvers.size()).isGreaterThanOrEqualTo(1);
     }
 
-    @Test @Order(46)
+    @Test
+    @Order(46)
     void s3_upload_attachment() throws Exception {
         // Multipart upload — build request manually
         String boundary = "----Boundary" + UUID.randomUUID().toString().replace("-", "");
@@ -520,27 +553,31 @@ class AllSprintsE2ETest {
                 .build();
 
         var r = http.send(req, HttpResponse.BodyHandlers.ofString());
-        // Storage directory may not exist in the test environment — accept 201 (success) or
+        // Storage directory may not exist in the test environment — accept 201
+        // (success) or
         // 403 UPLOAD_FAILED (storage write failure) but never a 5xx server crash.
         assertThat(r.statusCode())
                 .withFailMessage("Upload attachment returned unexpected status: %s — %s", r.statusCode(), r.body())
                 .isLessThan(500);
     }
 
-    @Test @Order(47)
+    @Test
+    @Order(47)
     void s3_list_attachments() throws Exception {
         var r = getWithToken("/api/v1/change-requests/" + crId + "/attachments", orgSlug, requesterToken);
         assertThat(r.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(r.body()).isArray()).isTrue();
     }
 
-    @Test @Order(48)
+    @Test
+    @Order(48)
     void s3_get_activity_stream() throws Exception {
         var r = getWithToken("/api/v1/change-requests/" + crId + "/activity", orgSlug, requesterToken);
         assertThat(r.statusCode()).isEqualTo(200);
     }
 
-    @Test @Order(49)
+    @Test
+    @Order(49)
     void s3_submit_change_request() throws Exception {
         var r = post("/api/v1/change-requests/" + crId + "/submit", orgSlug, "{}", requesterToken);
         assertThat(r.statusCode())
@@ -549,7 +586,8 @@ class AllSprintsE2ETest {
         assertThat(mapper.readTree(r.body()).get("status").asText()).isEqualTo("PENDING_APPROVAL");
     }
 
-    @Test @Order(50)
+    @Test
+    @Order(50)
     void s3_approver_approves_cr() throws Exception {
         var r = post("/api/v1/change-requests/" + crId + "/approve", orgSlug, "{}", approverToken);
         assertThat(r.statusCode())
@@ -560,7 +598,8 @@ class AllSprintsE2ETest {
         assertThat(status).isEqualTo("APPROVED");
     }
 
-    @Test @Order(51)
+    @Test
+    @Order(51)
     void s3_cr_rejection_flow() throws Exception {
         // Create a fresh CR and reject it
         String body = json("""
@@ -596,7 +635,8 @@ class AllSprintsE2ETest {
         assertThat(mapper.readTree(rejectR.body()).get("status").asText()).isEqualTo("REJECTED");
     }
 
-    @Test @Order(52)
+    @Test
+    @Order(52)
     void s3_cancel_change_request() throws Exception {
         // Create a new DRAFT CR and cancel it
         String body = json("""
@@ -626,7 +666,8 @@ class AllSprintsE2ETest {
     // SPRINT 4 — Comments & Notifications
     // ═══════════════════════════════════════════════════════════════════════════
 
-    @Test @Order(60)
+    @Test
+    @Order(60)
     void s4_post_comment_on_cr() throws Exception {
         // Use the first APPROVED CR
         String body = json("""
@@ -638,14 +679,16 @@ class AllSprintsE2ETest {
                 .isEqualTo(201);
     }
 
-    @Test @Order(61)
+    @Test
+    @Order(61)
     void s4_list_comments() throws Exception {
         var r = getWithToken("/api/v1/change-requests/" + crId + "/comments", orgSlug, requesterToken);
         assertThat(r.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(r.body()).isArray()).isTrue();
     }
 
-    @Test @Order(62)
+    @Test
+    @Order(62)
     void s4_list_notifications() throws Exception {
         var r = getWithToken("/api/v1/notifications", orgSlug, requesterToken);
         assertThat(r.statusCode()).isEqualTo(200);
@@ -653,13 +696,15 @@ class AllSprintsE2ETest {
         // May be empty or have notifications — just ensure 200
     }
 
-    @Test @Order(63)
+    @Test
+    @Order(63)
     void s4_notifications_read_all() throws Exception {
         var r = postWithToken("/api/v1/notifications/read-all", orgSlug, "{}", requesterToken);
         assertThat(r.statusCode()).isIn(200, 204);
     }
 
-    @Test @Order(64)
+    @Test
+    @Order(64)
     void s4_issue_sse_stream_token() throws Exception {
         var r = postWithToken("/api/v1/notifications/stream-token", orgSlug, "{}", requesterToken);
         assertThat(r.statusCode())
@@ -668,18 +713,23 @@ class AllSprintsE2ETest {
         // Response field is 'streamToken' (per StreamTokenResponse record)
         String streamToken = mapper.readTree(r.body()).get("streamToken").asText();
         assertThat(streamToken).isNotBlank();
-        // We don't connect to the SSE stream in tests because it's a never-ending connection.
-        // Token issuance being successful (non-blank JWT) is sufficient to verify the endpoint works.
+        // We don't connect to the SSE stream in tests because it's a never-ending
+        // connection.
+        // Token issuance being successful (non-blank JWT) is sufficient to verify the
+        // endpoint works.
     }
 
-    // SSE stream connection tests are intentionally omitted — SSE is a long-lived connection
-    // that would block the test suite indefinitely. Token issuance is verified in s4_issue_sse_stream_token.
+    // SSE stream connection tests are intentionally omitted — SSE is a long-lived
+    // connection
+    // that would block the test suite indefinitely. Token issuance is verified in
+    // s4_issue_sse_stream_token.
 
     // ═══════════════════════════════════════════════════════════════════════════
     // SPRINT 5 — Admin settings, audit trail
     // ═══════════════════════════════════════════════════════════════════════════
 
-    @Test @Order(70)
+    @Test
+    @Order(70)
     void s5_delete_allowed_domain() throws Exception {
         // List domains first to get the id
         var listR = getWithToken("/api/platform/v1/tenants/" + tenantId + "/domains", "", saToken);
@@ -692,7 +742,8 @@ class AllSprintsE2ETest {
         }
     }
 
-    @Test @Order(71)
+    @Test
+    @Order(71)
     void s5_delete_group() throws Exception {
         var r = deleteWithToken("/api/v1/groups/" + groupId, orgSlug, adminToken);
         assertThat(r.statusCode())
@@ -700,13 +751,15 @@ class AllSprintsE2ETest {
                 .isIn(200, 204);
     }
 
-    @Test @Order(72)
+    @Test
+    @Order(72)
     void s5_super_admin_logout() throws Exception {
         var r = post("/api/v1/auth/logout", "", "{}", saToken);
         assertThat(r.statusCode()).isIn(200, 204);
     }
 
-    @Test @Order(73)
+    @Test
+    @Order(73)
     void s5_admin_logout() throws Exception {
         var r = post("/api/v1/auth/logout", orgSlug, "{}", adminToken);
         assertThat(r.statusCode()).isIn(200, 204);
@@ -718,15 +771,14 @@ class AllSprintsE2ETest {
 
     String s15CrId;
 
-    @Test @Order(80)
+    @Test
+    @Order(80)
     void s15_create_request_with_workflow_mode() throws Exception {
         String body = json("""
                 {
                   "title": "Sprint 15 Workflow Test",
-                  "description": "Testing workflowMode field",
-                  "priority": "MEDIUM",
-                  "riskLevel": "MEDIUM",
-                  "workflowMode": "DELIVERY_PIPELINE"
+                  "description": "Testing PM flow create",
+                  "priority": "MEDIUM"
                 }
                 """);
         var r = post("/api/v1/change-requests", orgSlug, body, requesterToken);
@@ -737,10 +789,10 @@ class AllSprintsE2ETest {
         JsonNode cr = mapper.readTree(r.body());
         s15CrId = cr.get("id").asText();
         assertThat(cr.get("displayId").asText()).isNotBlank();
-        assertThat(cr.get("workflowMode").asText()).isEqualTo("DELIVERY_PIPELINE");
     }
 
-    @Test @Order(81)
+    @Test
+    @Order(81)
     void s15_verify_display_id_format() throws Exception {
         var r = getWithToken("/api/v1/change-requests/" + s15CrId, orgSlug, requesterToken);
         assertThat(r.statusCode())
@@ -752,20 +804,21 @@ class AllSprintsE2ETest {
         assertThat(displayId).matches("^[A-Z]+-\\d{6}$");
     }
 
-    @Test @Order(82)
+    @Test
+    @Order(82)
     void s15_update_workflow_mode_in_draft() throws Exception {
         String body = json("""
                 {
-                  "workflowMode": "APPROVAL_ONLY"
+                  "description": "Updated description in draft"
                 }
                 """);
         var r = patchWithToken("/api/v1/change-requests/" + s15CrId, orgSlug, body, requesterToken);
         assertThat(r.statusCode())
-                .withFailMessage("Update workflowMode failed: %s", r.body())
+                .withFailMessage("Update in draft failed: %s", r.body())
                 .isEqualTo(200);
 
         JsonNode cr = mapper.readTree(r.body());
-        assertThat(cr.get("workflowMode").asText()).isEqualTo("APPROVAL_ONLY");
+        assertThat(cr.get("description").asText()).contains("Updated description");
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -786,8 +839,10 @@ class AllSprintsE2ETest {
         HttpRequest.Builder b = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + path))
                 .GET();
-        if (slug != null && !slug.isEmpty()) b.header("X-Tenant-Slug", slug);
-        if (token != null) b.header("Authorization", "Bearer " + token);
+        if (slug != null && !slug.isEmpty())
+            b.header("X-Tenant-Slug", slug);
+        if (token != null)
+            b.header("Authorization", "Bearer " + token);
         return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     }
 
@@ -796,8 +851,10 @@ class AllSprintsE2ETest {
                 .uri(URI.create("http://localhost:" + port + path))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body));
-        if (slug != null && !slug.isEmpty()) b.header("X-Tenant-Slug", slug);
-        if (token != null) b.header("Authorization", "Bearer " + token);
+        if (slug != null && !slug.isEmpty())
+            b.header("X-Tenant-Slug", slug);
+        if (token != null)
+            b.header("Authorization", "Bearer " + token);
         return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     }
 
@@ -810,8 +867,10 @@ class AllSprintsE2ETest {
                 .uri(URI.create("http://localhost:" + port + path))
                 .header("Content-Type", "application/json")
                 .method("PATCH", HttpRequest.BodyPublishers.ofString(body));
-        if (slug != null && !slug.isEmpty()) b.header("X-Tenant-Slug", slug);
-        if (token != null) b.header("Authorization", "Bearer " + token);
+        if (slug != null && !slug.isEmpty())
+            b.header("X-Tenant-Slug", slug);
+        if (token != null)
+            b.header("Authorization", "Bearer " + token);
         return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     }
 
@@ -819,8 +878,10 @@ class AllSprintsE2ETest {
         HttpRequest.Builder b = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + path))
                 .DELETE();
-        if (slug != null && !slug.isEmpty()) b.header("X-Tenant-Slug", slug);
-        if (token != null) b.header("Authorization", "Bearer " + token);
+        if (slug != null && !slug.isEmpty())
+            b.header("X-Tenant-Slug", slug);
+        if (token != null)
+            b.header("Authorization", "Bearer " + token);
         return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     }
 
@@ -835,7 +896,9 @@ class AllSprintsE2ETest {
         return mapper.readTree(r.body()).get("accessToken").asText();
     }
 
-    private String json(String s) { return s.strip(); }
+    private String json(String s) {
+        return s.strip();
+    }
 
     // ═══════════════════════════════════════════════════════════════════════════
     // DB helpers
@@ -843,8 +906,8 @@ class AllSprintsE2ETest {
 
     private void normalizeRoleNames(String slug) throws Exception {
         try (Connection c = connection();
-             PreparedStatement ps = c.prepareStatement(
-                     "UPDATE \"" + slug + "\".roles SET name = UPPER(name)")) {
+                PreparedStatement ps = c.prepareStatement(
+                        "UPDATE \"" + slug + "\".roles SET name = UPPER(name)")) {
             ps.executeUpdate();
         }
     }
@@ -855,10 +918,10 @@ class AllSprintsE2ETest {
         String rawToken = UUID.randomUUID().toString();
         String tokenHash = sha256b64(rawToken);
         try (Connection c = connection();
-             PreparedStatement ps = c.prepareStatement(
-                     "INSERT INTO \"" + slug + "\".invite_tokens " +
-                     "(id, user_id, token_hash, expires_at, used) " +
-                     "VALUES (gen_random_uuid(), ?::uuid, ?, NOW() + INTERVAL '48 hours', false)")) {
+                PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO \"" + slug + "\".invite_tokens " +
+                                "(id, user_id, token_hash, expires_at, used) " +
+                                "VALUES (gen_random_uuid(), ?::uuid, ?, NOW() + INTERVAL '48 hours', false)")) {
             ps.setString(1, userId);
             ps.setString(2, tokenHash);
             ps.executeUpdate();
@@ -873,8 +936,8 @@ class AllSprintsE2ETest {
 
     private String queryString(String sql) throws Exception {
         try (Connection c = connection();
-             Statement s = c.createStatement();
-             ResultSet rs = s.executeQuery(sql)) {
+                Statement s = c.createStatement();
+                ResultSet rs = s.executeQuery(sql)) {
             assertThat(rs.next()).as("Expected row: %s", sql).isTrue();
             return rs.getString(1);
         }

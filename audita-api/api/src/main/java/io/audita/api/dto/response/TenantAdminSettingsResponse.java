@@ -1,7 +1,5 @@
 package io.audita.api.dto.response;
 
-import io.audita.domain.model.ApprovalType;
-
 import java.util.List;
 import java.util.UUID;
 
@@ -13,8 +11,6 @@ public record TenantAdminSettingsResponse(
                 SlaDefaults slaDefaults,
                 AutoApproverDefaults autoApproverDefaults,
                 AutoWatcherDefaults autoWatcherDefaults,
-                WorkflowSources defaultUatSources,
-                WorkflowSources defaultDeploymentSources,
                 AuditDefaults auditDefaults,
                 boolean sampleDataImported) {
         public record OrganizationProfile(
@@ -39,7 +35,6 @@ public record TenantAdminSettingsResponse(
         }
 
         public record WorkflowDefaults(
-                        ApprovalType approvalTypeDefault,
                         boolean requireDefaultApprovers) {
         }
 
@@ -57,11 +52,6 @@ public record TenantAdminSettingsResponse(
         }
 
         public record AutoWatcherDefaults(
-                        List<UUID> userIds,
-                        List<UUID> groupIds) {
-        }
-
-        public record WorkflowSources(
                         List<UUID> userIds,
                         List<UUID> groupIds) {
         }

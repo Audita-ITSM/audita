@@ -1,17 +1,16 @@
 package io.audita.infrastructure.persistence.entity;
 
-import io.audita.domain.model.ApprovalType;
+import io.audita.domain.exception.InvalidStateTransitionException;
 import io.audita.domain.model.ApproverStatus;
 import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.CompletionStatus;
 import io.audita.domain.model.Priority;
-import io.audita.domain.model.RequestWorkflowMode;
-import io.audita.domain.model.RiskLevel;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ChangeRequestEntityTest {
@@ -37,7 +36,7 @@ class ChangeRequestEntityTest {
 
         changeRequest.getApprovers().add(a1);
         changeRequest.getApprovers().add(a2);
-        changeRequest.evaluateApprovalClosure();
+        changeRequest.evaluateApprovalClosure(true, false);
 
         assertEquals(ChangeRequestStatus.APPROVED, changeRequest.getStatus());
     }
@@ -51,7 +50,7 @@ class ChangeRequestEntityTest {
         a1.setStatus(ApproverStatus.REJECTED);
         changeRequest.getApprovers().add(a1);
 
-        changeRequest.evaluateApprovalClosure();
+        changeRequest.evaluateApprovalClosure(true, false);
 
         assertEquals(ChangeRequestStatus.REJECTED, changeRequest.getStatus());
     }
@@ -68,7 +67,7 @@ class ChangeRequestEntityTest {
         changeRequest.getApprovers().add(a1);
         changeRequest.getApprovers().add(a2);
 
-        changeRequest.evaluateApprovalClosure();
+        changeRequest.evaluateApprovalClosure(true, false);
 
         assertEquals(ChangeRequestStatus.PENDING_APPROVAL, changeRequest.getStatus());
     }
@@ -82,7 +81,7 @@ class ChangeRequestEntityTest {
         a1.setStatus(ApproverStatus.APPROVED);
         changeRequest.getApprovers().add(a1);
 
-        changeRequest.evaluateApprovalClosure();
+        changeRequest.evaluateApprovalClosure(true, false);
 
         assertEquals(ChangeRequestStatus.APPROVED, changeRequest.getStatus());
         assertEquals(ChangeRequestStatus.APPROVED, changeRequest.getApprovalStatus());
@@ -93,7 +92,7 @@ class ChangeRequestEntityTest {
         ChangeRequestEntity changeRequest = baseChangeRequest();
         changeRequest.setStatus(ChangeRequestStatus.PENDING_APPROVAL);
 
-        changeRequest.evaluateApprovalClosure();
+        changeRequest.evaluateApprovalClosure(true, false);
 
         assertEquals(ChangeRequestStatus.PENDING_APPROVAL, changeRequest.getStatus());
     }
@@ -103,7 +102,8 @@ class ChangeRequestEntityTest {
     @Test
     void displayIdDefaultsToNull() {
         ChangeRequestEntity changeRequest = new ChangeRequestEntity();
-        // Migration assumption: display_id is nullable; populated by service layer after insert.
+        // Migration assumption: display_id is nullable; populated by service layer
+        // after insert.
         assertNull(changeRequest.getDisplayId());
     }
 
@@ -117,7 +117,8 @@ class ChangeRequestEntityTest {
     @Test
     void approvalStatusDefaultsToDraft() {
         ChangeRequestEntity changeRequest = new ChangeRequestEntity();
-        // Migration assumption: approval_status DEFAULT 'DRAFT' mirrors legacy status column.
+        // Migration assumption: approval_status DEFAULT 'DRAFT' mirrors legacy status
+        // column.
         assertEquals(ChangeRequestStatus.DRAFT, changeRequest.getApprovalStatus());
     }
 
@@ -126,34 +127,6 @@ class ChangeRequestEntityTest {
         ChangeRequestEntity changeRequest = new ChangeRequestEntity();
         changeRequest.setApprovalStatus(ChangeRequestStatus.PENDING_APPROVAL);
         assertEquals(ChangeRequestStatus.PENDING_APPROVAL, changeRequest.getApprovalStatus());
-    }
-
-    @Test
-    void completionStatusDefaultsToInProgress() {
-        ChangeRequestEntity changeRequest = new ChangeRequestEntity();
-        // Migration assumption: completion_status DEFAULT 'IN_PROGRESS' for all existing rows.
-        assertEquals(CompletionStatus.IN_PROGRESS, changeRequest.getCompletionStatus());
-    }
-
-    @Test
-    void completionStatusCanBeSetAndRetrieved() {
-        ChangeRequestEntity changeRequest = new ChangeRequestEntity();
-        changeRequest.setCompletionStatus(CompletionStatus.COMPLETED);
-        assertEquals(CompletionStatus.COMPLETED, changeRequest.getCompletionStatus());
-    }
-
-    @Test
-    void workflowModeDefaultsToApprovalOnly() {
-        ChangeRequestEntity changeRequest = new ChangeRequestEntity();
-        // Migration assumption: workflow_mode DEFAULT 'APPROVAL_ONLY' preserves legacy behaviour.
-        assertEquals(RequestWorkflowMode.APPROVAL_ONLY, changeRequest.getWorkflowMode());
-    }
-
-    @Test
-    void workflowModeCanBeSetAndRetrieved() {
-        ChangeRequestEntity changeRequest = new ChangeRequestEntity();
-        changeRequest.setWorkflowMode(RequestWorkflowMode.DELIVERY_PIPELINE);
-        assertEquals(RequestWorkflowMode.DELIVERY_PIPELINE, changeRequest.getWorkflowMode());
     }
 
     // ── RW15-001: dual-status sync ─────────────────────────────────────────────
@@ -178,7 +151,7 @@ class ChangeRequestEntityTest {
         a1.setStatus(ApproverStatus.APPROVED);
         changeRequest.getApprovers().add(a1);
 
-        changeRequest.evaluateApprovalClosure();
+        changeRequest.evaluateApprovalClosure(true, false);
 
         assertEquals(ChangeRequestStatus.APPROVED, changeRequest.getStatus());
         assertEquals(ChangeRequestStatus.APPROVED, changeRequest.getApprovalStatus());
@@ -187,12 +160,62 @@ class ChangeRequestEntityTest {
     @Test
     void cancelSyncsApprovalStatus() {
         ChangeRequestEntity changeRequest = baseChangeRequest();
-        changeRequest.submit();
 
+        changeRequest.submit();
         changeRequest.cancel();
 
         assertEquals(ChangeRequestStatus.CANCELLED, changeRequest.getStatus());
         assertEquals(ChangeRequestStatus.CANCELLED, changeRequest.getApprovalStatus());
+    }
+
+    // ── completion_status model ────────────────────────────────────────────────
+
+    @Test
+    void completionStatusDefaultsToInProgress() {
+        ChangeRequestEntity changeRequest = new ChangeRequestEntity();
+        assertEquals(CompletionStatus.IN_PROGRESS, changeRequest.getCompletionStatus());
+    }
+
+    @Test
+    void markCompleteSetsCompletionStatusOnly() {
+        ChangeRequestEntity changeRequest = baseChangeRequest();
+        changeRequest.submit();
+        changeRequest.setStatus(ChangeRequestStatus.APPROVED);
+        changeRequest.setApprovalStatus(ChangeRequestStatus.APPROVED);
+
+        changeRequest.markComplete();
+
+        assertEquals(CompletionStatus.COMPLETED, changeRequest.getCompletionStatus());
+        assertEquals(ChangeRequestStatus.APPROVED, changeRequest.getStatus());
+        assertEquals(ChangeRequestStatus.APPROVED, changeRequest.getApprovalStatus());
+    }
+
+    @Test
+    void markCompleteRejectsNonApprovedRequest() {
+        ChangeRequestEntity changeRequest = baseChangeRequest();
+
+        assertThrows(InvalidStateTransitionException.class, changeRequest::markComplete);
+        assertEquals(CompletionStatus.IN_PROGRESS, changeRequest.getCompletionStatus());
+    }
+
+    @Test
+    void markCompleteIsIdempotentGuarded() {
+        ChangeRequestEntity changeRequest = baseChangeRequest();
+        changeRequest.setStatus(ChangeRequestStatus.APPROVED);
+        changeRequest.setApprovalStatus(ChangeRequestStatus.APPROVED);
+        changeRequest.markComplete();
+
+        assertThrows(InvalidStateTransitionException.class, changeRequest::markComplete);
+    }
+
+    @Test
+    void cancelRejectsCompletedRequest() {
+        ChangeRequestEntity changeRequest = baseChangeRequest();
+        changeRequest.setStatus(ChangeRequestStatus.APPROVED);
+        changeRequest.setApprovalStatus(ChangeRequestStatus.APPROVED);
+        changeRequest.markComplete();
+
+        assertThrows(InvalidStateTransitionException.class, changeRequest::cancel);
     }
 
     // ── RW15-002: department FK fields ──────────────────────────────────────────
@@ -229,8 +252,6 @@ class ChangeRequestEntityTest {
         ChangeRequestEntity changeRequest = new ChangeRequestEntity();
         changeRequest.setTitle("Upgrade core switch firmware");
         changeRequest.setPriority(Priority.HIGH);
-        changeRequest.setRiskLevel(RiskLevel.MEDIUM);
-        changeRequest.setApprovalType(ApprovalType.LINEAR);
         return changeRequest;
     }
 }

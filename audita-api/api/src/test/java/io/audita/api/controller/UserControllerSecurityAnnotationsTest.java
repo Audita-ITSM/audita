@@ -31,7 +31,7 @@ class UserControllerSecurityAnnotationsTest {
 
         assertMutatingMethodsExcludeAuditor(ChangeRequestController.class, Set.of(
                 "create", "update", "submit", "cancel",
-                "addApprover", "reorderApprovers", "removeApprover",
+                "addApprover", "addApproverGroup", "removeApprover",
                 "approve", "reject", "upsertCustomFields", "uploadAttachment"));
     }
 

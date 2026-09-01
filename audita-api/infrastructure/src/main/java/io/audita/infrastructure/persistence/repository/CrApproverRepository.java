@@ -11,13 +11,14 @@ import java.util.UUID;
 public interface CrApproverRepository extends JpaRepository<CrApproverEntity, UUID> {
 
     long deleteByIsSampleTrue();
+
     long countByIsSampleTrue();
 
-    @EntityGraph(attributePaths = {"user", "user.roles"})
+    @EntityGraph(attributePaths = { "user", "user.roles" })
     Optional<CrApproverEntity> findWithUserAndRolesById(UUID id);
 
-    @EntityGraph(attributePaths = {"user", "user.roles"})
-    List<CrApproverEntity> findByChangeRequestIdOrderByPositionAsc(UUID changeRequestId);
+    @EntityGraph(attributePaths = { "user", "user.roles" })
+    List<CrApproverEntity> findByChangeRequestIdOrderByCreatedAtAsc(UUID changeRequestId);
 
     Optional<CrApproverEntity> findByChangeRequestIdAndUserId(UUID changeRequestId, UUID userId);
 

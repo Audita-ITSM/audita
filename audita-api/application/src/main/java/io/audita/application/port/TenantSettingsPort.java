@@ -1,7 +1,5 @@
 package io.audita.application.port;
 
-import io.audita.domain.model.ApprovalType;
-
 import java.util.List;
 import java.util.UUID;
 
@@ -21,10 +19,6 @@ public interface TenantSettingsPort {
 
         void updateAutoWatcherDefaults(String tenantSlug, AutoWatcherDefaults autoWatcherDefaults);
 
-        void updateDefaultUatSources(String tenantSlug, WorkflowSources sources);
-
-        void updateDefaultDeploymentSources(String tenantSlug, WorkflowSources sources);
-
         record TenantProfile(
                         String name,
                         String slug,
@@ -42,7 +36,6 @@ public interface TenantSettingsPort {
         }
 
         record WorkflowDefaults(
-                        ApprovalType approvalTypeDefault,
                         boolean requireDefaultApprovers) {
         }
 
@@ -79,8 +72,6 @@ public interface TenantSettingsPort {
                         SlaDefaults slaDefaults,
                         AutoApproverDefaults autoApproverDefaults,
                         AutoWatcherDefaults autoWatcherDefaults,
-                        WorkflowSources defaultUatSources,
-                        WorkflowSources defaultDeploymentSources,
                         AuditDefaults auditDefaults) {
         }
 }
