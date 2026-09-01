@@ -1,5 +1,6 @@
 package io.audita.infrastructure.persistence.entity;
 
+import io.audita.domain.exception.InvalidStateTransitionException;
 import io.audita.domain.model.ApproverStatus;
 import io.audita.domain.model.ChangeRequestStatus;
 import io.audita.domain.model.CompletionStatus;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ChangeRequestEntityTest {
@@ -164,6 +166,56 @@ class ChangeRequestEntityTest {
 
         assertEquals(ChangeRequestStatus.CANCELLED, changeRequest.getStatus());
         assertEquals(ChangeRequestStatus.CANCELLED, changeRequest.getApprovalStatus());
+    }
+
+    // ── completion_status model ────────────────────────────────────────────────
+
+    @Test
+    void completionStatusDefaultsToInProgress() {
+        ChangeRequestEntity changeRequest = new ChangeRequestEntity();
+        assertEquals(CompletionStatus.IN_PROGRESS, changeRequest.getCompletionStatus());
+    }
+
+    @Test
+    void markCompleteSetsCompletionStatusOnly() {
+        ChangeRequestEntity changeRequest = baseChangeRequest();
+        changeRequest.submit();
+        changeRequest.setStatus(ChangeRequestStatus.APPROVED);
+        changeRequest.setApprovalStatus(ChangeRequestStatus.APPROVED);
+
+        changeRequest.markComplete();
+
+        assertEquals(CompletionStatus.COMPLETED, changeRequest.getCompletionStatus());
+        assertEquals(ChangeRequestStatus.APPROVED, changeRequest.getStatus());
+        assertEquals(ChangeRequestStatus.APPROVED, changeRequest.getApprovalStatus());
+    }
+
+    @Test
+    void markCompleteRejectsNonApprovedRequest() {
+        ChangeRequestEntity changeRequest = baseChangeRequest();
+
+        assertThrows(InvalidStateTransitionException.class, changeRequest::markComplete);
+        assertEquals(CompletionStatus.IN_PROGRESS, changeRequest.getCompletionStatus());
+    }
+
+    @Test
+    void markCompleteIsIdempotentGuarded() {
+        ChangeRequestEntity changeRequest = baseChangeRequest();
+        changeRequest.setStatus(ChangeRequestStatus.APPROVED);
+        changeRequest.setApprovalStatus(ChangeRequestStatus.APPROVED);
+        changeRequest.markComplete();
+
+        assertThrows(InvalidStateTransitionException.class, changeRequest::markComplete);
+    }
+
+    @Test
+    void cancelRejectsCompletedRequest() {
+        ChangeRequestEntity changeRequest = baseChangeRequest();
+        changeRequest.setStatus(ChangeRequestStatus.APPROVED);
+        changeRequest.setApprovalStatus(ChangeRequestStatus.APPROVED);
+        changeRequest.markComplete();
+
+        assertThrows(InvalidStateTransitionException.class, changeRequest::cancel);
     }
 
     // ── RW15-002: department FK fields ──────────────────────────────────────────

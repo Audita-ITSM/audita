@@ -54,6 +54,10 @@ public class ChangeRequestEntity {
     @Column(name = "approval_status", nullable = false)
     private ChangeRequestStatus approvalStatus = ChangeRequestStatus.DRAFT;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "completion_status", nullable = false)
+    private CompletionStatus completionStatus = CompletionStatus.IN_PROGRESS;
+
     @Column(name = "request_department_id")
     private UUID requestDepartmentId;
 
@@ -100,12 +104,29 @@ public class ChangeRequestEntity {
     }
 
     public void cancel() {
-        if (this.status.isClosed()) {
+        if (this.completionStatus == CompletionStatus.COMPLETED || this.status.isClosed()) {
             throw new InvalidStateTransitionException(
                     "Cannot cancel a closed change request. Current status: " + this.status);
         }
         this.status = ChangeRequestStatus.CANCELLED;
         this.approvalStatus = ChangeRequestStatus.CANCELLED;
+    }
+
+    /**
+     * Marks this request as delivered. Only an APPROVED request can be
+     * completed; completion is tracked on the dedicated completion_status
+     * column so the approval lifecycle remains untouched.
+     */
+    public void markComplete() {
+        if (this.completionStatus == CompletionStatus.COMPLETED) {
+            throw new InvalidStateTransitionException(
+                    "Change request is already completed.");
+        }
+        if (this.status != ChangeRequestStatus.APPROVED) {
+            throw new InvalidStateTransitionException(
+                    "Only APPROVED change requests can be completed. Current status: " + this.status);
+        }
+        this.completionStatus = CompletionStatus.COMPLETED;
     }
 
     public void markSlaBreached() {
@@ -265,6 +286,14 @@ public class ChangeRequestEntity {
 
     public void setApprovalStatus(ChangeRequestStatus approvalStatus) {
         this.approvalStatus = approvalStatus;
+    }
+
+    public CompletionStatus getCompletionStatus() {
+        return completionStatus;
+    }
+
+    public void setCompletionStatus(CompletionStatus completionStatus) {
+        this.completionStatus = completionStatus;
     }
 
     public UUID getRequestDepartmentId() {
