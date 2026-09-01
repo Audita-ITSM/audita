@@ -6,6 +6,7 @@ import io.audita.domain.exception.InvalidStateTransitionException;
 import io.audita.domain.exception.NotFoundException;
 import io.audita.domain.model.ApproverStatus;
 import io.audita.domain.model.ChangeRequestStatus;
+import io.audita.domain.model.CompletionStatus;
 import io.audita.domain.model.Priority;
 import io.audita.domain.model.UserStatus;
 import io.audita.infrastructure.persistence.entity.ActivityStreamEntity;
@@ -377,7 +378,7 @@ public class ChangeRequestService {
                     "Requests must be approved before completion.");
         }
 
-        cr.setStatus(ChangeRequestStatus.COMPLETED);
+        cr.markComplete();
         ChangeRequestEntity updated = changeRequestRepository.save(cr);
         metrics.increment("cr.completed");
         logActivity(updated, updated.getCreatedBy(), ACTIVITY_CR_COMPLETED,
@@ -1326,7 +1327,7 @@ public class ChangeRequestService {
     }
 
     private void assertNotCompleted(ChangeRequestEntity changeRequest) {
-        if (changeRequest.getStatus() == ChangeRequestStatus.COMPLETED) {
+        if (changeRequest.getCompletionStatus() == CompletionStatus.COMPLETED) {
             throw new InvalidStateTransitionException("REQUEST_COMPLETED",
                     "This request is completed and read-only.");
         }

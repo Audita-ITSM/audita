@@ -490,7 +490,6 @@ public class SampleDataService implements SampleDataPort {
                                 ChangeRequestStatus.DRAFT,
                                 ChangeRequestStatus.PENDING_APPROVAL,
                                 ChangeRequestStatus.APPROVED,
-                                ChangeRequestStatus.COMPLETED,
                                 ChangeRequestStatus.REJECTED,
                                 ChangeRequestStatus.CANCELLED
                 };
@@ -524,6 +523,10 @@ public class SampleDataService implements SampleDataPort {
                         OffsetDateTime end = start.plusDays(1L + rng.nextInt(14));
                         ChangeRequestEntity cr = createCR(title, desc, priority, status, creator, sys,
                                         new ScheduleWindow(start, end));
+                        // Roughly one in four approved sample requests is delivered.
+                        if (status == ChangeRequestStatus.APPROVED && rng.nextInt(4) == 0) {
+                                cr.setCompletionStatus(CompletionStatus.COMPLETED);
+                        }
                         crs.put("sample_" + extra, cr);
                 }
 
