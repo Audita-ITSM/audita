@@ -1,9 +1,16 @@
--- V15: Promote COMPLETED to a top-level ChangeRequestStatus.
--- Migrates rows where completion_status = 'COMPLETED' and status = 'APPROVED'
--- to status = 'COMPLETED'. The completion_status column is kept (dormant) for
--- one release and will be dropped in V18.
-
-UPDATE change_requests
-SET status = 'COMPLETED'
-WHERE completion_status = 'COMPLETED'
-  AND status = 'APPROVED';
+-- V15: COMPLETED promotion (retracted).
+--
+-- This migration originally promoted rows from status = 'APPROVED' to
+-- status = 'COMPLETED' based on completion_status. That design was reverted:
+-- the entity layer (ChangeRequestStatus) only permits
+-- DRAFT / PENDING_APPROVAL / APPROVED / REJECTED / CANCELLED, and completion
+-- is tracked on the completion_status column (restored by V19).
+--
+-- Writing 'COMPLETED' into status violates the chk_cr_status constraint
+-- (see V1__create_tenant_schema.sql) on databases that contain matching
+-- rows (e.g. production). Fresh databases pass vacuously because the table
+-- is empty, which is why the failure only surfaced in production.
+--
+-- This migration is therefore intentionally a no-op: rows keep
+-- status = 'APPROVED' and completion remains on completion_status.
+SELECT 1; -- NOSONAR

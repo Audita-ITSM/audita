@@ -92,6 +92,30 @@ public class ChangeRequestEntity {
         this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
     }
 
+    /**
+     * Validates the persisted status against chk_cr_status (see
+     * V1__create_tenant_schema.sql) before insert/update, surfacing an
+     * invalid lifecycle state as a domain error instead of a SQL constraint
+     * violation (SQLState 23514) at flush time.
+     */
+    @PrePersist
+    @PreUpdate
+    public void validateStatusInvariant() {
+        if (status == null || approvalStatus == null || completionStatus == null) {
+            throw new InvalidStateTransitionException(
+                    "Change request lifecycle fields must not be null.");
+        }
+        boolean validStatus = status == ChangeRequestStatus.DRAFT
+                || status == ChangeRequestStatus.PENDING_APPROVAL
+                || status == ChangeRequestStatus.APPROVED
+                || status == ChangeRequestStatus.REJECTED
+                || status == ChangeRequestStatus.CANCELLED;
+        if (!validStatus) {
+            throw new InvalidStateTransitionException(
+                    "Status " + status + " is not a valid change request status.");
+        }
+    }
+
     // ── Domain logic ─────────────────────────────────────────────────────────
 
     public void submit() {
