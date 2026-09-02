@@ -87,20 +87,21 @@ public class ChangeRequestEntity {
         // Required by JPA — do not remove.
     }
 
-    @PreUpdate
-    public void onUpdate() {
-        this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
-    }
-
     /**
-     * Validates the persisted status against chk_cr_status (see
-     * V1__create_tenant_schema.sql) before insert/update, surfacing an
-     * invalid lifecycle state as a domain error instead of a SQL constraint
-     * violation (SQLState 23514) at flush time.
+     * Single {@code @PreUpdate} callback for this entity: refreshes the
+     * updatedAt timestamp and validates the persisted status against
+     * chk_cr_status (see V1__create_tenant_schema.sql) before insert/update,
+     * surfacing an invalid lifecycle state as a domain error instead of a SQL
+     * constraint violation (SQLState 23514) at flush time.
+     * <p>
+     * JPA permits at most one callback method per lifecycle event per entity
+     * class, so timestamp refresh and validation must share this method.
      */
     @PrePersist
     @PreUpdate
     public void validateStatusInvariant() {
+        this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
+
         if (status == null || approvalStatus == null || completionStatus == null) {
             throw new InvalidStateTransitionException(
                     "Change request lifecycle fields must not be null.");
