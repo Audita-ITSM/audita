@@ -13,6 +13,7 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -21,7 +22,8 @@ import java.util.List;
  * migration was introduced (e.g. {@code V6__add_user_roles.sql}) receive the
  * same schema updates as newly provisioned tenants.
  * <p>
- * Implemented as {@link SmartLifecycle} with a high negative phase so migrations
+ * Implemented as {@link SmartLifecycle} with a high negative phase so
+ * migrations
  * run <em>before</em> scheduled jobs (e.g. {@code SlaMonitoringService}) start.
  * <p>
  * Uses a PostgreSQL advisory lock to prevent multiple container replicas from
@@ -51,17 +53,20 @@ public class TenantMigrationStartupRunner implements SmartLifecycle {
     private final FlywayTenantMigrator flywayTenantMigrator;
     private final DataSource dataSource;
     private final boolean enabled;
+    private final boolean failFast;
 
     private volatile boolean running = false;
 
     public TenantMigrationStartupRunner(TenantRepository tenantRepository,
-                                        FlywayTenantMigrator flywayTenantMigrator,
-                                        DataSource dataSource,
-                                        @Value("${audita.migration.startup.enabled:true}") boolean enabled) {
+            FlywayTenantMigrator flywayTenantMigrator,
+            DataSource dataSource,
+            @Value("${audita.migration.startup.enabled:true}") boolean enabled,
+            @Value("${audita.migration.startup.fail-fast:true}") boolean failFast) {
         this.tenantRepository = tenantRepository;
         this.flywayTenantMigrator = flywayTenantMigrator;
         this.dataSource = dataSource;
         this.enabled = enabled;
+        this.failFast = failFast;
     }
 
     @Override
@@ -86,11 +91,20 @@ public class TenantMigrationStartupRunner implements SmartLifecycle {
         running = true;
     }
 
+    /**
+     * Whether a failed tenant migration should abort application startup.
+     * Defaults to {@code true} — serving traffic against a half-migrated
+     * tenant schema produces confusing runtime SQL errors (e.g. missing
+     * tables) that reach end users. Set
+     * {@code audita.migration.startup.fail-fast=false} only when a degraded
+     * partial startup is explicitly preferred over downtime.
+     */
+
     private boolean acquireLock() {
         try (Connection connection = dataSource.getConnection();
-             Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery(
-                     "SELECT pg_try_advisory_lock(" + TENANT_MIGRATION_LOCK_ID + ")")) {
+                Statement stmt = connection.createStatement();
+                ResultSet rs = stmt.executeQuery(
+                        "SELECT pg_try_advisory_lock(" + TENANT_MIGRATION_LOCK_ID + ")")) {
             if (rs.next()) {
                 boolean acquired = rs.getBoolean(1);
                 if (acquired) {
@@ -106,7 +120,7 @@ public class TenantMigrationStartupRunner implements SmartLifecycle {
 
     private void releaseLock() {
         try (Connection connection = dataSource.getConnection();
-             Statement stmt = connection.createStatement()) {
+                Statement stmt = connection.createStatement()) {
             stmt.executeQuery("SELECT pg_advisory_unlock(" + TENANT_MIGRATION_LOCK_ID + ")");
             log.debug("Released advisory lock {} for tenant migrations.", TENANT_MIGRATION_LOCK_ID);
         } catch (SQLException e) {
@@ -122,16 +136,33 @@ public class TenantMigrationStartupRunner implements SmartLifecycle {
         }
 
         log.info("Running pending Flyway migrations for {} existing tenant(s)...", tenants.size());
+        List<String> failedSlugs = new ArrayList<>();
         for (TenantEntity tenant : tenants) {
             String slug = tenant.getSlug();
             try {
                 flywayTenantMigrator.migrate(slug);
             } catch (Exception e) {
                 log.error("Failed to migrate tenant schema on startup: slug={}", slug, e);
-                // Continue with other tenants — do not fail the entire startup.
+                failedSlugs.add(slug);
+                if (!failFast) {
+                    // Continue with other tenants — do not fail the entire startup.
+                    continue;
+                }
+                // Abort immediately: a half-migrated schema must not receive
+                // traffic. stop() is invoked via the lifecycle contract when
+                // the thrown exception tears the context down.
+                throw new IllegalStateException(
+                        "Tenant migration failed for schema '" + slug
+                                + "'; aborting startup to prevent serving a partially migrated schema.",
+                        e);
             }
         }
-        log.info("Startup tenant migrations complete.");
+        if (!failedSlugs.isEmpty()) {
+            throw new IllegalStateException(
+                    "Startup tenant migrations failed for tenant schema(s): " + failedSlugs
+                            + ". See earlier log entries for root causes.");
+        }
+        log.info("Startup tenant migrations complete for {} tenant(s).", tenants.size());
     }
 
     @Override

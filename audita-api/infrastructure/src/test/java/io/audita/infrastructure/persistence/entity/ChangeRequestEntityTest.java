@@ -248,6 +248,42 @@ class ChangeRequestEntityTest {
         assertEquals(deptId, changeRequest.getDestinationDepartmentId());
     }
 
+    // ── chk_cr_status persistence invariant (@PrePersist/@PreUpdate) ───────────
+
+    @Test
+    void validateStatusInvariantAcceptsAllValidStatuses() {
+        for (ChangeRequestStatus valid : ChangeRequestStatus.values()) {
+            ChangeRequestEntity changeRequest = new ChangeRequestEntity();
+            changeRequest.setStatus(valid);
+            changeRequest.setApprovalStatus(valid);
+            changeRequest.validateStatusInvariant();
+        }
+    }
+
+    @Test
+    void validateStatusInvariantRejectsNullStatus() {
+        ChangeRequestEntity changeRequest = new ChangeRequestEntity();
+        changeRequest.setStatus(null);
+
+        assertThrows(InvalidStateTransitionException.class, changeRequest::validateStatusInvariant);
+    }
+
+    @Test
+    void validateStatusInvariantRejectsNullApprovalStatus() {
+        ChangeRequestEntity changeRequest = new ChangeRequestEntity();
+        changeRequest.setApprovalStatus(null);
+
+        assertThrows(InvalidStateTransitionException.class, changeRequest::validateStatusInvariant);
+    }
+
+    @Test
+    void validateStatusInvariantRejectsNullCompletionStatus() {
+        ChangeRequestEntity changeRequest = new ChangeRequestEntity();
+        changeRequest.setCompletionStatus(null);
+
+        assertThrows(InvalidStateTransitionException.class, changeRequest::validateStatusInvariant);
+    }
+
     private ChangeRequestEntity baseChangeRequest() {
         ChangeRequestEntity changeRequest = new ChangeRequestEntity();
         changeRequest.setTitle("Upgrade core switch firmware");

@@ -11,8 +11,9 @@ import javax.sql.DataSource;
 /**
  * Applies per-tenant Flyway migrations.
  * Called on:
- *  1. Application startup — migrates all existing tenant schemas via {@link TenantMigrationStartupRunner}.
- *  2. Tenant provisioning — migrates the newly created schema.
+ * 1. Application startup — migrates all existing tenant schemas via
+ * {@link TenantMigrationStartupRunner}.
+ * 2. Tenant provisioning — migrates the newly created schema.
  *
  * Migrations are loaded from db/migration/tenant/ on the classpath.
  */
@@ -43,9 +44,14 @@ public class FlywayTenantMigrator {
         try {
             flyway.migrate();
         } catch (FlywayException e) {
-            log.warn("Flyway migration failed for tenant {}, repairing and retrying", tenantSlug, e);
-            flyway.repair();
-            flyway.migrate();
+            // Do NOT silently repair + retry: a failed migration is rolled back
+            // transactionally by Flyway/PostgreSQL, so there is no failed-marker
+            // row to repair. A real failure (e.g. a constraint violation) will
+            // deterministically fail again on retry, and swallowing it here
+            // masks the root cause from callers (startup runner / provisioning).
+            // Propagate so the caller can fail fast or provision-time rollback.
+            log.error("Flyway migration failed for tenant schema: {}", tenantSlug, e);
+            throw e;
         }
 
         log.info("Flyway migrations complete for tenant: {}", tenantSlug);
