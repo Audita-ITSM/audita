@@ -5,9 +5,9 @@ dependencies {
     annotationProcessor(platform("org.springframework.boot:spring-boot-dependencies:4.1.0"))
 
     constraints {
-        implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.23")
-        implementation("org.apache.tomcat.embed:tomcat-embed-el:11.0.23")
-        implementation("org.apache.tomcat.embed:tomcat-embed-websocket:11.0.23")
+        implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.25")
+        implementation("org.apache.tomcat.embed:tomcat-embed-el:11.0.25")
+        implementation("org.apache.tomcat.embed:tomcat-embed-websocket:11.0.25")
 
         implementation("io.netty:netty-codec-compression:4.2.16.Final")
         implementation("io.netty:netty-codec-http:4.2.16.Final")
