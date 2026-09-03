@@ -1,11 +1,10 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1
 
 # ── Build stage ─────────────────────────────────────────────────────────────────
-FROM node:24.18.0-bookworm-slim AS builder
-ARG APP_VERSION
+FROM dhi.io/node:24-alpine-dev AS builder
 WORKDIR /app
 
-RUN npm install -g pnpm@11.2.2
+RUN npm install -g pnpm@11.24.0 --ignore-scripts
 
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml ./
 RUN --mount=type=cache,target=/pnpm/store,sharing=locked \
@@ -22,7 +21,7 @@ RUN --mount=type=cache,target=/pnpm/store,sharing=locked \
 LABEL org.opencontainers.image.authors="Patrick Aziken <onaziken@gmail.com>"
 
 # ── Runtime stage ───────────────────────────────────────────────────────────────
-FROM node:24.18.0-alpine3.24
+FROM dhi.io/node:24-alpine
 WORKDIR /app
 
 COPY --from=builder --chown=65532:65532 /app/.output ./
@@ -32,5 +31,5 @@ EXPOSE 3000
 ENV HOST=0.0.0.0
 ENV HOSTNAME=0.0.0.0
 ENV NODE_ENV=production
-ENV NUXT_PUBLIC_APP_VERSION=${APP_VERSION}
+ENV NUXT_PUBLIC_APP_VERSION=1.0.0
 CMD ["node", "server/index.mjs"]
