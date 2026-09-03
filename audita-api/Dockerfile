@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # ── Build stage ─────────────────────────────────────────────────────────────────
-FROM dhi.io/gradle:9-jdk25-debian-dev AS builder
+FROM dhi.io/eclipse-temurin:25-jdk-alpine-dev AS builder
 WORKDIR /app
 
 ENV GRADLE_OPTS="-Dorg.gradle.wrapper.networkTimeout=60000 -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000"
@@ -28,7 +28,7 @@ COPY api/src api/src
 RUN sh -c 'for i in 1 2 3; do ./gradlew :api:bootJar --no-daemon && exit 0; sleep 5; done; exit 1'
 
 # ── Runtime stage ────────────────────────────────────────────────────────────────
-FROM dhi.io/gradle:9-jdk25-debian-dev
+FROM dhi.io/eclipse-temurin:25-alpine
 WORKDIR /app
 
 COPY --from=builder --chown=65532:65532 /app/api/build/libs/audita-api.jar app.jar
