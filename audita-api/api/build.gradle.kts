@@ -10,7 +10,7 @@ dependencies {
         implementation("org.apache.tomcat.embed:tomcat-embed-websocket:11.0.25")
 
         implementation("io.netty:netty-codec-compression:4.2.16.Final")
-        implementation("io.netty:netty-codec-http:4.2.16.Final")
+        implementation("io.netty:netty-codec-http:4.2.22.Final")
         implementation("io.netty:netty-codec-http2:4.2.16.Final")
 
         // CVE-2026-54428 — DoS via oversized HTTP/2 HPACK header
