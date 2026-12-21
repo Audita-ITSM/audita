@@ -38,7 +38,7 @@
     "@tiptap/vue-3": "^3.31.0",
     "date-fns": "^4.4.0",
     "flatpickr": "^4.6.13",
-    "nuxt": "^4.5.2",
+    "nuxt": "^4.6.4",
     "nuxt-security": "^2.6.0",
     "pinia": "^4.0.3",
     "tippy.js": "^6.3.7",
